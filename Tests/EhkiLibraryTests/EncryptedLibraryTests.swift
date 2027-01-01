@@ -381,6 +381,26 @@ struct LimitTests {
         #expect(folder.itemFiles().count == 1)
     }
 
+    @Test(arguments: [(HistoryLimit.ninetyDays, 90.0), (.oneEightyDays, 180), (.year, 365)])
+    func aLongerLimitRemovesOnlyWhatIsOlder(limit: HistoryLimit, days: Double) async throws {
+        let library = try open()
+        try await library.add(item("old", at: -(days + 1) * 86_400))
+        try await library.add(item("recent", at: -(days - 1) * 86_400))
+        try await library.apply(limit)
+        #expect(try await library.all().map(\.text) == ["recent"])
+        #expect(try await open().all().map(\.text) == ["recent"])
+        #expect(folder.itemFiles().count == 1)
+    }
+
+    @Test func itAsksOnlyWhenSomethingMayBeDeleted() {
+        #expect(HistoryLimit.ninetyDays.mayDelete(after: .forever))
+        #expect(HistoryLimit.ninetyDays.mayDelete(after: .year))
+        #expect(HistoryLimit.year.mayDelete(after: .off))
+        #expect(!HistoryLimit.ninetyDays.mayDelete(after: .thirtyDays))
+        #expect(!HistoryLimit.forever.mayDelete(after: .thirtyDays))
+        #expect(!HistoryLimit.off.mayDelete(after: .forever))
+    }
+
     @Test func itemsExpireWhileTheAppStaysOpen() async throws {
         let library = try open()
         try await library.apply(.thirtyDays)

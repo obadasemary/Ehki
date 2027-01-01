@@ -140,6 +140,7 @@ private struct PrivacySettings: View {
     let model: AppModel
     @State private var isDeleting = false
     @State private var isShortening = false
+    @State private var shorter = HistoryLimit.thirtyDays
 
     var body: some View {
         HistoryProblem(history: model.history)
@@ -150,11 +151,14 @@ private struct PrivacySettings: View {
             ) {
                 Picker("Keep history", selection: Binding(get: { model.settings.historyLimit }, set: { choose($0) })) {
                     Text("Until I delete it").tag(HistoryLimit.forever)
+                    Text("1 year").tag(HistoryLimit.year)
+                    Text("180 days").tag(HistoryLimit.oneEightyDays)
+                    Text("90 days").tag(HistoryLimit.ninetyDays)
                     Text("30 days").tag(HistoryLimit.thirtyDays)
                     Text("Off").tag(HistoryLimit.off)
                 }
-                .confirmationDialog("Keep only the last 30 days?", isPresented: $isShortening) {
-                    Button("Delete older dictations", role: .destructive) { model.keepHistory(.thirtyDays) }
+                .confirmationDialog(question, isPresented: $isShortening) {
+                    Button("Delete older dictations", role: .destructive) { model.keepHistory(shorter) }
                 } message: {
                     Text("Anything older is deleted now, and cannot be brought back.")
                 }
@@ -177,7 +181,21 @@ private struct PrivacySettings: View {
     }
 
     private func choose(_ limit: HistoryLimit) {
-        if limit == .thirtyDays { isShortening = true } else { model.keepHistory(limit) }
+        guard limit.mayDelete(after: model.settings.historyLimit) else {
+            model.keepHistory(limit)
+            return
+        }
+        shorter = limit
+        isShortening = true
+    }
+
+    private var question: LocalizedStringKey {
+        switch shorter {
+        case .ninetyDays: "Keep only the last 90 days?"
+        case .oneEightyDays: "Keep only the last 180 days?"
+        case .year: "Keep only the last 365 days?"
+        default: "Keep only the last 30 days?"
+        }
     }
 }
 

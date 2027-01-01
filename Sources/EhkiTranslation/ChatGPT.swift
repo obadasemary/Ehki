@@ -38,7 +38,6 @@ public actor ChatGPT: TranslationService {
     private static let endedCodes: Set<String> = [
         "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused",
     ]
-    private static let quickEfforts = ["none", "minimal", "low"]
     private static let refreshesBefore: TimeInterval = 120
     private static let pauseAfterLimit: TimeInterval = 60
 
@@ -189,7 +188,9 @@ public actor ChatGPT: TranslationService {
         guard let list = try? JSONDecoder().decode(ModelList.self, from: data) else { throw TranslationProblem.failed }
         return list.models.filter { $0.visibility == "list" }.map { model in
             let efforts = Set(model.supported_reasoning_levels?.map(\.effort) ?? [])
-            return TranslationModel(id: model.slug, name: model.display_name ?? model.slug, effort: Self.quickEfforts.first(where: efforts.contains))
+            return TranslationModel(
+                id: model.slug, name: model.display_name ?? model.slug, efforts: TranslationEffort.allCases.filter { efforts.contains($0.rawValue) }
+            )
         }
     }
 

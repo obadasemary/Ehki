@@ -29,6 +29,22 @@ struct TranslationSettings: View {
                     Toggle("Write in English", isOn: $translation.isOn).toggleStyle(.switch).tint(Palette.on)
                 }
                 Setting(title: "Model", detail: "The ones your account offers.") { models }
+                if let model = translation.model, model.efforts.count > 1 {
+                    Setting(
+                        title: "Thinking",
+                        detail: "The lowest is the fastest and uses the least of your plan. A high one can take too long, and then your words are written as spoken."
+                    ) {
+                        Picker("Thinking", selection: $translation.effort) {
+                            ForEach(model.efforts, id: \.self) { effort in
+                                if effort == model.efforts.first {
+                                    (Text(effort.name) + Text(verbatim: " · ") + Text("fastest")).tag(Optional(effort))
+                                } else {
+                                    Text(effort.name).tag(Optional(effort))
+                                }
+                            }
+                        }
+                    }
+                }
             }
             Text("When this is on, the text of a dictation goes to OpenAI through your ChatGPT account, and Ehki asks OpenAI not to store it. Your voice stays on this Mac, and text for a password field is not sent.")
                 .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
@@ -87,6 +103,20 @@ struct TranslationSettings: View {
             Picker("Model", selection: Bindable(translation).model) {
                 ForEach(translation.models) { Text(verbatim: $0.name).tag(Optional($0)) }
             }
+        }
+    }
+}
+
+private extension TranslationEffort {
+    var name: LocalizedStringKey {
+        switch self {
+        case .none: "No thinking"
+        case .minimal: "Minimal"
+        case .low: "Low"
+        case .medium: "Medium"
+        case .high: "High"
+        case .xhigh: "Very high"
+        case .max: "Highest"
         }
     }
 }

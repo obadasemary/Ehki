@@ -13,7 +13,7 @@ struct NumbersPage: View {
 
     private var history: History { model.history }
     private var offered: [Numbers.Period] { Numbers.Period.offered(with: history.limit) }
-    private var period: Numbers.Period { offered.contains(model.navigation.period) ? model.navigation.period : .thirtyDays }
+    private var period: Numbers.Period { offered.contains(model.navigation.period) ? model.navigation.period : offered.last ?? .thirtyDays }
 
     var body: some View {
         PageView(title: "Numbers") {
@@ -40,7 +40,14 @@ struct NumbersPage: View {
             ForEach(offered, id: \.self) { Text($0.title).tag($0) }
         }
         .labelsHidden().fixedSize()
-        if isNarrow { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+        if isNarrow {
+            picker.pickerStyle(.menu)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                picker.pickerStyle(.segmented)
+                picker.pickerStyle(.menu)
+            }
+        }
     }
 
     @ViewBuilder
@@ -378,6 +385,9 @@ extension Numbers.Period {
         case .today: "Today"
         case .sevenDays: "7 days"
         case .thirtyDays: "30 days"
+        case .ninetyDays: "90 days"
+        case .oneEightyDays: "180 days"
+        case .year: "1 year"
         case .all: "All time"
         }
     }
@@ -389,6 +399,9 @@ extension Numbers {
         case .today: String(localized: "Today")
         case .sevenDays: String(localized: "Last 7 days")
         case .thirtyDays: String(localized: "Last 30 days")
+        case .ninetyDays: String(localized: "Last 90 days")
+        case .oneEightyDays: String(localized: "Last 180 days")
+        case .year: String(localized: "Last 365 days")
         case .all: String(localized: "Since \(start.shortDay)")
         }
     }

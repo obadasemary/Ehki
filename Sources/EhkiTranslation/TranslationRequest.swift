@@ -46,7 +46,7 @@ struct TranslationRequest: Sendable {
     func data() throws -> Data {
         try JSONEncoder().encode(Body(
             model: model.id, instructions: Self.instructions, input: [.init(role: "user", content: Self.opening + text + Self.closing)],
-            reasoning: model.effort.map(Body.Reasoning.init), store: false, stream: true
+            reasoning: model.effort.map { .init(effort: $0.rawValue) }, store: false, stream: true
         ))
     }
 }

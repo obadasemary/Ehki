@@ -74,6 +74,9 @@ struct NumbersTests {
                 #expect(zip(result.bars, result.bars.dropFirst()).allSatisfy { $0.end == $1.start })
                 if period == .sevenDays { #expect(result.bars.count == 7) }
                 if period == .thirtyDays { #expect(result.bars.count == 30) }
+                if period == .ninetyDays { #expect((13...14).contains(result.bars.count)) }
+                if period == .oneEightyDays { #expect((26...27).contains(result.bars.count)) }
+                if period == .year { #expect((12...13).contains(result.bars.count)) }
             }
         }
     }
@@ -221,6 +224,21 @@ struct StreakTests {
         #expect(short?.current == 3 && short?.currentMayBeLonger == false && short?.bestMayBeLonger == false)
         #expect(short?.since == at(2026, 12, 2, 0))
         #expect(numbers(days(Array(0...30)), now: now).streak?.current == 31)
+    }
+
+    @Test(arguments: [(HistoryLimit.ninetyDays, 90), (.oneEightyDays, 180), (.year, 365)])
+    func aLongerLimitWorksLikeThirtyDays(limit: HistoryLimit, kept: Int) {
+        let streak = numbers(days(Array(0...kept)), now: now, limit: limit).streak
+        #expect(streak?.current == kept && streak?.currentMayBeLonger == true)
+        let offered = Numbers.Period.offered(with: limit)
+        #expect(offered.last?.days == kept && !offered.contains(.all))
+    }
+
+    @Test func longPeriodsCountWholeDays() {
+        let all = days(Array(0..<400))
+        #expect(numbers(all, .ninetyDays, now: now).dictations == 90)
+        #expect(numbers(all, .oneEightyDays, now: now).dictations == 180)
+        #expect(numbers(all, .year, now: now).dictations == 365)
     }
 
     @Test func withHistoryOffThereIsNoCurrentStreak() {

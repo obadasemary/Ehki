@@ -35,7 +35,25 @@ public struct Dictation: Identifiable, Equatable, Sendable {
 public enum HistoryLimit: String, CaseIterable, Sendable {
     case forever
     case thirtyDays
+    case ninetyDays
+    case oneEightyDays
+    case year
     case off
+
+    public var days: Int? {
+        switch self {
+        case .thirtyDays: 30
+        case .ninetyDays: 90
+        case .oneEightyDays: 180
+        case .year: 365
+        case .forever, .off: nil
+        }
+    }
+
+    public func mayDelete(after current: HistoryLimit) -> Bool {
+        guard let days else { return false }
+        return current.days.map { days < $0 } ?? true
+    }
 }
 
 public protocol DictationLibrary: Sendable {

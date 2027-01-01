@@ -5,10 +5,26 @@ public struct Numbers: Equatable, Sendable {
         case today
         case sevenDays
         case thirtyDays
+        case ninetyDays
+        case oneEightyDays
+        case year
         case all
 
+        public var days: Int? {
+            switch self {
+            case .today: 1
+            case .sevenDays: 7
+            case .thirtyDays: 30
+            case .ninetyDays: 90
+            case .oneEightyDays: 180
+            case .year: 365
+            case .all: nil
+            }
+        }
+
         public static func offered(with limit: HistoryLimit) -> [Period] {
-            limit == .thirtyDays ? [.today, .sevenDays, .thirtyDays] : allCases
+            guard let kept = limit.days else { return allCases }
+            return allCases.filter { $0.days.map { $0 <= kept } ?? false }
         }
     }
 
@@ -84,12 +100,7 @@ public struct Numbers: Equatable, Sendable {
         let today = calendar.dayStart(now)
         let tomorrow = calendar.nextDay(today)
         let oldest = calendar.dayStart(tallies.first?.date ?? now)
-        let start = switch period {
-        case .today: today
-        case .sevenDays: calendar.day(6, before: today)
-        case .thirtyDays: calendar.day(29, before: today)
-        case .all: min(oldest, today)
-        }
+        let start = period.days.map { calendar.day($0 - 1, before: today) } ?? min(oldest, today)
         let end = period == .all ? max(tomorrow, tallies.last.map { calendar.nextDay(calendar.dayStart($0.date)) } ?? tomorrow) : tomorrow
         let counted = tallies.filter { $0.date >= start && $0.date < end }
         let isEnough = counted.count >= Self.enoughForChart
@@ -125,6 +136,8 @@ public struct Numbers: Equatable, Sendable {
         switch period {
         case .today: return .hour
         case .sevenDays, .thirtyDays: return .day
+        case .ninetyDays, .oneEightyDays: return .weekOfYear
+        case .year: return .month
         case .all:
             let days = calendar.dateComponents([.day], from: start, to: end).day ?? 0
             return days <= 31 ? .day : days <= 183 ? .weekOfYear : days <= 1830 ? .month : .year
@@ -169,7 +182,7 @@ public struct Numbers: Equatable, Sendable {
     }
 
     private static func streak(_ tallies: [Tally], limit: HistoryLimit, today: Date, _ calendar: Calendar) -> Streak? {
-        let edge = limit == .thirtyDays ? calendar.day(29, before: today) : nil
+        let edge = limit.days.map { calendar.day($0 - 1, before: today) }
         var days: [Date] = []
         var dayEnd = Date.distantPast
         for tally in tallies where tally.date >= dayEnd {

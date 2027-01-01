@@ -51,6 +51,8 @@ extension Demo {
         let cases: [(String, [Dictation], Numbers.Period, HistoryLimit, Double, Double)] = [
             ("many-7", many, .sevenDays, .forever, 860, 1_240), ("many-30", many, .thirtyDays, .forever, 860, 1_240),
             ("many-all", many, .all, .forever, 860, 1_240), ("many-today", invented(days: 3, perDay: 12), .today, .forever, 860, 1_240),
+            ("many-90", many, .ninetyDays, .forever, 860, 1_240), ("many-180", many, .oneEightyDays, .forever, 860, 1_240),
+            ("many-year", invented(days: 330, perDay: 2), .year, .forever, 860, 1_240),
             ("many-narrow", many, .thirtyDays, .forever, 480, 1_480), ("few", Array(invented(days: 2, perDay: 2).prefix(3)), .sevenDays, .forever, 860, 760),
             ("empty", [], .sevenDays, .forever, 860, 460), ("off-empty", [], .sevenDays, .off, 860, 460),
             ("off-kept", old, .all, .off, 860, 1_140), ("limit-30", invented(days: 30, perDay: 3), .all, .thirtyDays, 860, 1_240),

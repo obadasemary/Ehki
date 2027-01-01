@@ -60,6 +60,23 @@ final class TranslationSettingsTests {
         #expect(!later.isWelcoming)
     }
 
+    @Test func theLowestThinkingIsUsedUntilThePersonChooses() async {
+        let service = DemoTranslation()
+        let translation = await connected(service)
+        #expect(translation.effort == .low)
+        translation.effort = .high
+        let later = self.translation(service)
+        #expect(later.effort == .high)
+        later.model = TranslationModel(id: "other", name: "Other", efforts: [.minimal, .low])
+        #expect(later.effort == .minimal)
+    }
+
+    @Test func aModelSavedByAnOlderEhkiStillOpens() throws {
+        defaults.set(Data(#"{"id":"first","name":"GPT Example","effort":"low"}"#.utf8), forKey: "translationModel")
+        let model = try #require(translation(DemoTranslation()).model)
+        #expect(model.id == "first" && model.effort == .low && model.efforts.isEmpty)
+    }
+
     @Test(arguments: [true, false])
     func disconnectingTurnsItOff(isConfirmed: Bool) async {
         let translation = await connected(DemoTranslation(isConfirmed: isConfirmed))

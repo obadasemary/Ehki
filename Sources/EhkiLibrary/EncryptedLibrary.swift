@@ -17,7 +17,6 @@ public actor EncryptedLibrary: DictationLibrary {
         }
     }
 
-    private static let thirtyDays: TimeInterval = 30 * 86_400
 
     private let files: LibraryFiles
     private let key: SymmetricKey
@@ -105,8 +104,8 @@ public actor EncryptedLibrary: DictationLibrary {
 
     private func current() throws -> [Entry] {
         let entries = try loaded ?? load()
-        guard limit == .thirtyDays else { return entries }
-        let oldest = now() - Self.thirtyDays
+        guard let days = limit.days else { return entries }
+        let oldest = now() - Double(days) * 86_400
         let expired = entries.reversed().prefix { $0.dictation.date < oldest }.map(\.dictation.id)
         guard !expired.isEmpty else { return entries }
         try remove(Set(expired), from: entries)

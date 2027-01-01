@@ -15,15 +15,40 @@ public protocol Translating: Sendable {
     func translate(_ text: String) async throws -> String
 }
 
+public enum TranslationEffort: String, Codable, CaseIterable, Sendable {
+    case none
+    case minimal
+    case low
+    case medium
+    case high
+    case xhigh
+    case max
+}
+
 public struct TranslationModel: Codable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String
-    public let effort: String?
+    public let efforts: [TranslationEffort]
+    public let effort: TranslationEffort?
 
-    public init(id: String, name: String, effort: String? = nil) {
+    public init(id: String, name: String, efforts: [TranslationEffort] = [], effort: TranslationEffort? = nil) {
         self.id = id
         self.name = name
-        self.effort = effort
+        self.efforts = efforts
+        self.effort = effort ?? efforts.first
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        efforts = (try? values.decode([TranslationEffort].self, forKey: .efforts)) ?? []
+        effort = try? values.decode(TranslationEffort.self, forKey: .effort)
+    }
+
+    public func thinking(_ wanted: TranslationEffort?) -> TranslationModel {
+        guard let wanted, efforts.contains(wanted) else { return self }
+        return TranslationModel(id: id, name: name, efforts: efforts, effort: wanted)
     }
 }
 

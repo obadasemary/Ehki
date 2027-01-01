@@ -29,6 +29,8 @@ final class Translation {
     var isOn: Bool { didSet { defaults.set(isOn, forKey: "translatesToEnglish") } }
     var model: TranslationModel? { didSet { defaults.set(try? JSONEncoder().encode(model), forKey: "translationModel") } }
 
+    private var wantedEffort: TranslationEffort? { didSet { defaults.set(wantedEffort?.rawValue, forKey: "translationEffort") } }
+
     private let service: any TranslationService
     private let defaults: UserDefaults
     private let open: @Sendable (URL) async -> Void
@@ -40,7 +42,13 @@ final class Translation {
         self.open = open
         isOn = defaults.bool(forKey: "translatesToEnglish")
         model = defaults.data(forKey: "translationModel").flatMap { try? JSONDecoder().decode(TranslationModel.self, from: $0) }
+        wantedEffort = defaults.string(forKey: "translationEffort").flatMap(TranslationEffort.init)
         hasConnectedBefore = defaults.bool(forKey: "hasConnectedChatGPT")
+    }
+
+    var effort: TranslationEffort? {
+        get { model?.thinking(wantedEffort).effort }
+        set { wantedEffort = newValue }
     }
 
     var isConnected: Bool { if case .connected = state { true } else { false } }
@@ -136,7 +144,7 @@ final class Translation {
     fileprivate func translate(_ text: String) async throws -> String {
         do {
             let chosen = if let model { model } else { try await chooseFromAccount() }
-            return try await service.translate(text, with: chosen)
+            return try await service.translate(text, with: chosen.thinking(wantedEffort))
         } catch TranslationProblem.signedOut {
             if isConnected { state = .disconnected }
             throw TranslationProblem.signedOut

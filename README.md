@@ -74,7 +74,7 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 
 Listening still happens on your Mac; only the text goes out. If ChatGPT is slow, offline or over its limit, what you said is written as you said it, and the pill tells you why. History keeps both what was heard and what was written.
 
-This uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits.
+This uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits. You choose the model and how long it thinks. The lowest level is the default, because it is the fastest and uses the least.
 
 ## What is next
 

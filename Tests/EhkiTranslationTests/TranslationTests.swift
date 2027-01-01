@@ -56,15 +56,18 @@ struct TranslationTests {
 
     @Test func modelsAreTheOnesTheAccountMayChoose() async throws {
         server.on("/v1/models", .json(["models": [
-            ["slug": "big", "display_name": "Big", "visibility": "list", "supported_reasoning_levels": [["effort": "low"], ["effort": "high"]]],
+            ["slug": "big", "display_name": "Big", "visibility": "list", "supported_reasoning_levels": [["effort": "high"], ["effort": "low"], ["effort": "new"]]],
             ["slug": "secret", "display_name": "Secret", "visibility": "hide"],
             ["slug": "small", "visibility": "list", "supported_reasoning_levels": "surprise"],
         ]]))
         let models = try await chatGPT().models()
-        #expect(models == [TranslationModel(id: "big", name: "Big", effort: "low"), TranslationModel(id: "small", name: "small")])
+        #expect(models == [TranslationModel(id: "big", name: "Big", efforts: [.low, .high]), TranslationModel(id: "small", name: "small")])
         server.on(Self.responses, .translation("ok"))
         _ = try await chatGPT().translate("نص", with: models[0])
         #expect(server.asked(Self.responses).first?.json["reasoning"] as? [String: String] == ["effort": "low"])
+        _ = try await chatGPT().translate("نص", with: models[0].thinking(.high))
+        #expect(server.asked(Self.responses).last?.json["reasoning"] as? [String: String] == ["effort": "high"])
+        #expect(models[0].thinking(.medium).effort == .low)
     }
 
     @Test func aModelThatRefusesTheEffortIsAskedWithoutIt() async throws {
@@ -72,7 +75,7 @@ struct TranslationTests {
             asked.json["reasoning"] == nil
                 ? .translation("text") : .json(["error": ["code": "subscription_sharing_unsupported_capability", "param": "reasoning"]], status: 400)
         }
-        let quick = TranslationModel(id: "gpt-test", name: "Test", effort: "none")
+        let quick = TranslationModel(id: "gpt-test", name: "Test", effort: TranslationEffort.none)
         #expect(try await chatGPT().translate("نص", with: quick) == "text")
         server.on(Self.responses, Reply(status: 400))
         await #expect(throws: TranslationProblem.failed) { try await chatGPT().translate("نص", with: model) }

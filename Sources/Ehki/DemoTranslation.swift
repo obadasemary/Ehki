@@ -36,7 +36,7 @@ actor DemoTranslation: TranslationService {
     func prepare() {}
 
     func models() -> [TranslationModel] {
-        [TranslationModel(id: "first", name: "GPT Example"), TranslationModel(id: "second", name: "GPT Example Small")]
+        [TranslationModel(id: "first", name: "GPT Example", efforts: [.low, .medium, .high, .xhigh]), TranslationModel(id: "second", name: "GPT Example Small")]
     }
 
     func translate(_ text: String, with model: TranslationModel) throws -> String {
