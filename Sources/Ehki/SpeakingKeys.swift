@@ -169,7 +169,7 @@ struct SpeakingKeys: Codable, Hashable, Identifiable {
             titles.append(TextDirection.isolated(ModifierKey.Family.option.name))
         }
         titles += keys.map(\.title)
-        return titles.formatted(.list(type: .or).locale(Locale(identifier: AppLanguage.isArabic ? "ar" : "en")))
+        return titles.formatted(.list(type: .or).locale(Locale(identifier: AppLanguage.code)))
     }
 }
 

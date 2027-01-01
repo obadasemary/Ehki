@@ -17,11 +17,15 @@ Tests that need a downloaded model or a private recording skip themselves.
 - **Sound stays on the Mac.** It is never written to a file or sent.
 - **No dictated text in the log.**
 - **Nobody's words are changed in meaning.** Cleanup is fixed rules only.
-- Every text on screen exists in both English and Arabic, and both layouts are checked.
+- Every text on screen exists in all six languages, and a test checks that none is missing. Arabic and English layouts are both looked at.
 - New behaviour comes with a test. Code has no explanatory comments; names should do that job.
 - Claims about accuracy come with a measurement on public audio.
 
 **Never attach a recording of a real person to an issue** unless they agreed. Describe it, or make one up.
+
+## Translations
+
+Spanish, French, Hindi and Chinese were not checked by native speakers yet. Corrections are very welcome: each language is one file in `Resources/<language>.lproj/Localizable.strings`. To add a language, copy a folder, then add it to `InterfaceLanguage` and `CFBundleLocalizations`.
 
 ## Words
 

@@ -10,6 +10,7 @@
 - **Arabic stays Arabic, English stays English**, in the same sentence.
 - **Your keys.** One key or several together; hold, press once or press twice.
 - **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
+- **In your language.** Arabic, English, Spanish, French, Hindi and Chinese menus. It listens to Arabic and English.
 - **Private.** No account, no analytics, no server.
 
 > Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
@@ -37,9 +38,12 @@ Without a Developer ID certificate, macOS asks for both again after every build.
 | Dictate without holding | Press **Option** twice, speak, press it once to stop |
 | Cancel | **Esc** |
 | Change the keys | Settings, then **Add keys…** |
+| Keep Ehki out of the Dock | Settings, then **Hide from the Dock** |
 | Fix a word | Home or History, then **Fix a word** |
 
 One dictation can be up to 5 minutes.
+
+![Settings](docs/images/settings-en.png)
 
 ## Choose who listens
 
@@ -61,7 +65,7 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 
 - The sound of a dictation is never saved to a file or sent. The last one stays in memory until the next, or 5 minutes, for Undo and Retry.
 - History keeps only text, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
-- The network is used only to download QwenCleo or Cohere 2B, when you ask for it.
+- The network is used to download QwenCleo or Cohere 2B when you ask for it, and to check GitHub for a new version once a day. You can turn that check off.
 
 ## What is next
 

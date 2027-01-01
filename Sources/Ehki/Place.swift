@@ -15,6 +15,7 @@ struct Place {
     var folder = URL.applicationSupportDirectory.appending(path: "Ehki")
     var defaults = UserDefaults.standard
     var listensToKeys = true
+    var looksForUpdates: Bool { listensToKeys && Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil }
     var openLibrary: @Sendable () throws -> any DictationLibrary = {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }

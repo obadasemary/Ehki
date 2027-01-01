@@ -17,6 +17,7 @@ struct SettingsPage: View {
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
+                UpdateSettings(updates: model.updates)
                 About()
             }
             .onChange(of: model.navigation.wantsListeners, initial: true) { _, wants in
@@ -102,9 +103,12 @@ private struct DictationSettings: View {
             Setting(title: "Ehki’s language", detail: "Changes the next time you open Ehki.") {
                 Picker("Ehki’s language", selection: $settings.interfaceLanguage) {
                     Text("Same as the Mac").tag(InterfaceLanguage.system)
-                    Text(verbatim: "العربية").tag(InterfaceLanguage.arabic)
-                    Text(verbatim: "English").tag(InterfaceLanguage.english)
+                    ForEach(InterfaceLanguage.shipped, id: \.self) { Text(verbatim: $0.ownName).tag($0) }
                 }
+            }
+            Setting(title: "Hide from the Dock", detail: "Ehki stays in the menu bar, even while this window is open.") {
+                Toggle("Hide from the Dock", isOn: $settings.hidesFromDock).toggleStyle(.switch).tint(Palette.on)
+                    .onChange(of: settings.hidesFromDock) { model.windows.dockChanged(hides: settings.hidesFromDock) }
             }
             Setting(title: "Open at login", detail: loginFailed ? "macOS did not allow this change." : nil) {
                 Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.on).onChange(of: opensAtLogin, changeLogin)
@@ -169,6 +173,19 @@ private struct PrivacySettings: View {
     }
 }
 
+private struct UpdateSettings: View {
+    @Bindable var updates: Updates
+
+    var body: some View {
+        Rows {
+            Setting(title: "Check for updates automatically", detail: "Once a day, from GitHub. Nothing is installed without your yes.") {
+                Toggle("Check for updates automatically", isOn: $updates.checksByItself).toggleStyle(.switch).tint(Palette.on)
+            }
+            Button("Check for updates…") { updates.check() }.buttonStyle(.ehkiSmall).disabled(!updates.canCheck)
+        }
+    }
+}
+
 private struct About: View {
     @Environment(\.isNarrow) private var isNarrow
 
@@ -193,7 +210,7 @@ private struct About: View {
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(Palette.dim)
                 }
-                Text("Your voice never leaves this Mac. The network is used only to download models.")
+                Text("Your voice never leaves this Mac. The network is used only to download models and check for updates.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)

@@ -6,6 +6,7 @@ let vendor = Context.packageDirectory + "/Vendor"
 let package = Package(
     name: "Ehki",
     platforms: [.macOS(.v15)],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],
     targets: [
         .target(name: "CTinyASR"),
         .binaryTarget(name: "CTranscribe", path: "Vendor/transcribe/TranscribeCpp.xcframework"),
@@ -21,7 +22,11 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-L\(vendor)/tinyasr", "-ltinyasr"])]
         ),
         .target(name: "EhkiLibrary", dependencies: ["EhkiCore"]),
-        .executableTarget(name: "Ehki", dependencies: ["EhkiCore", "EhkiEngines", "EhkiLibrary"]),
+        .executableTarget(
+            name: "Ehki",
+            dependencies: ["EhkiCore", "EhkiEngines", "EhkiLibrary", .product(name: "Sparkle", package: "Sparkle")],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+        ),
         .testTarget(name: "EhkiCoreTests", dependencies: ["EhkiCore"]),
         .testTarget(name: "EhkiTests", dependencies: ["Ehki", "EhkiCore", "EhkiLibrary"]),
         .testTarget(name: "EhkiLibraryTests", dependencies: ["EhkiLibrary"]),

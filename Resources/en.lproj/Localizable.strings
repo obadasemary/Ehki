@@ -56,7 +56,7 @@
 "Write it as" = "Write it as";
 "Your words could not be saved." = "Your words could not be saved.";
 "Version %@" = "Version %@";
-"Your voice never leaves this Mac. The network is used only to download models." = "Your voice never leaves this Mac. The network is used only to download models.";
+"Your voice never leaves this Mac. The network is used only to download models and check for updates." = "Your voice never leaves this Mac. The network is used only to download models and check for updates.";
 "Open source licenses" = "Open source licenses";
 "Remove %@ from this Mac?" = "Remove %@ from this Mac?";
 "This frees 2.5 GB. Using it again means downloading it again." = "This frees 2.5 GB. Using it again means downloading it again.";
@@ -199,3 +199,8 @@
 "This frees 2.35 GB. Using it again means downloading it again." = "This frees 2.35 GB. Using it again means downloading it again.";
 "Keep Cohere 2B ready" = "Keep Cohere 2B ready";
 "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use.";
+"Check for updates…" = "Check for updates…";
+"Check for updates automatically" = "Check for updates automatically";
+"Once a day, from GitHub. Nothing is installed without your yes." = "Once a day, from GitHub. Nothing is installed without your yes.";
+"Hide from the Dock" = "Hide from the Dock";
+"Ehki stays in the menu bar, even while this window is open." = "Ehki stays in the menu bar, even while this window is open.";

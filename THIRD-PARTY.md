@@ -5,6 +5,7 @@
 | [TinyASR](https://github.com/dkaraush/tinyasr) | Apache-2.0 | Built into the app. Its two C headers are in `Sources/CTinyASR/include` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | MIT | In the app, runs QwenCleo |
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | MIT | In the app, runs Cohere 2B |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT | In the app, checks for updates and installs them |
 | [Silero VAD](https://github.com/snakers4/silero-vad) | MIT | In the app, finds where speech is |
 | [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF) | Apache-2.0 | Downloaded when asked for |
 | [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf) | Apache-2.0 | Downloaded when asked for |

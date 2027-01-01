@@ -28,6 +28,7 @@ struct MenuContent: View {
         }
         .pickerStyle(.inline)
         Divider()
+        Button("Check for updates…") { model.updates.check() }.disabled(!model.updates.canCheck)
         Button("Settings…") { model.windows.show(model, .settings) }.keyboardShortcut(",")
         Button("Quit Ehki") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

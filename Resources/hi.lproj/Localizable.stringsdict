@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld dictations could not be read.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld लिखा हुआ पढ़ा नहीं जा सका।</string>
+			<key>other</key>
+			<string>%lld लिखे हुए पढ़े नहीं जा सके।</string>
+		</dict>
+	</dict>
+	<key>%lld words added or changed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld शब्द जोड़ा या बदला गया</string>
+			<key>other</key>
+			<string>%lld शब्द जोड़े या बदले गए</string>
+		</dict>
+	</dict>
+	<key>%lld words this week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>इस हफ़्ते %lld शब्द</string>
+			<key>other</key>
+			<string>इस हफ़्ते %lld शब्द</string>
+		</dict>
+	</dict>
+	<key>%lld dictations are not saved yet, and are lost if you quit Ehki.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld लिखा हुआ अभी सहेजा नहीं गया है, Ehki बंद करने पर खो जाएगा।</string>
+			<key>other</key>
+			<string>%lld लिखे हुए अभी सहेजे नहीं गए हैं, Ehki बंद करने पर खो जाएँगे।</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

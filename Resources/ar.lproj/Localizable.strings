@@ -56,7 +56,7 @@
 "Write it as" = "يتكتب كده";
 "Your words could not be saved." = "كلماتك ما اتحفظتش.";
 "Version %@" = "الإصدار %@";
-"Your voice never leaves this Mac. The network is used only to download models." = "صوتك مش بيخرج من الماك. الإنترنت بيستخدم بس لتحميل الموديلات.";
+"Your voice never leaves this Mac. The network is used only to download models and check for updates." = "صوتك مش بيخرج من الماك. الإنترنت بيستخدم بس عشان تحميل الموديلات والبحث عن تحديثات.";
 "Open source licenses" = "رخص المصادر المفتوحة";
 "Remove %@ from this Mac?" = "تمسح %@ من الماك؟";
 "This frees 2.5 GB. Using it again means downloading it again." = "ده هيفضي 2.5 جيجا. لو حبيت تستخدمه تاني هتحمله من الأول.";
@@ -199,3 +199,8 @@
 "This frees 2.35 GB. Using it again means downloading it again." = "ده هيفضي 2.35 جيجا. لو حبيت تستخدمه تاني هتحمله من الأول.";
 "Keep Cohere 2B ready" = "خلي Cohere 2B جاهز";
 "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "بيرد أسرع بعد ما تبطل شوية، وبيستخدم حوالي 2.6 جيجا رام طول الوقت. لو مقفول، بيخرج من الذاكرة بعد 15 دقيقة من غير استخدام.";
+"Check for updates…" = "ابحث عن تحديثات…";
+"Check for updates automatically" = "ابحث عن تحديثات لوحدك";
+"Once a day, from GitHub. Nothing is installed without your yes." = "مرة في اليوم، من GitHub. ومفيش حاجة بتتركب غير بموافقتك.";
+"Hide from the Dock" = "اخفي احكي من الـ Dock";
+"Ehki stays in the menu bar, even while this window is open." = "بيفضل في شريط القوايم بس، حتى والنافذة دي مفتوحة.";

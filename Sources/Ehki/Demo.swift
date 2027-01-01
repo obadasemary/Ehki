@@ -194,7 +194,7 @@ await click(isArabic ? 577 : 426, 141)
 
     private static func shoot(into folder: URL) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let language = AppLanguage.isArabic ? "ar" : "en"
+        let language = AppLanguage.code
         for name in [NSAppearance.Name.aqua, .darkAqua] {
             NSApp.appearance = NSAppearance(named: name)
             let suffix = "\(language)-\(name == .aqua ? "light" : "dark")"

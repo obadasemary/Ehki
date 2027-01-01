@@ -10,9 +10,22 @@ final class Windows: NSObject, NSWindowDelegate {
         let window = main ?? make(model)
         main = window
         model.history.refresh()
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(Self.policy(hidesFromDock: model.settings.hidesFromDock, isOpen: true))
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    static func policy(hidesFromDock: Bool, isOpen: Bool) -> NSApplication.ActivationPolicy {
+        isOpen && !hidesFromDock ? .regular : .accessory
+    }
+
+    func dockChanged(hides: Bool) {
+        guard let main else { return }
+        NSApp.setActivationPolicy(Self.policy(hidesFromDock: hides, isOpen: true))
+        DispatchQueue.main.async {
+            NSApp.activate()
+            main.makeKeyAndOrderFront(nil)
+        }
     }
 
     func make(_ model: AppModel) -> NSWindow {

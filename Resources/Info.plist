@@ -11,7 +11,11 @@
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>ar</string><string>es</string><string>fr</string><string>hi</string><string>zh-Hans</string></array>
+	<key>SUFeedURL</key><string>https://raw.githubusercontent.com/obadasemary/Ehki/main/appcast.xml</string>
+	<key>SUPublicEDKey</key><string>bo5HJyvmg2F2VqUsE4qXcfjt9C0UoSq60KyjrDv0mGk=</string>
+	<key>SUEnableAutomaticChecks</key><true/>
+	<key>SUScheduledCheckInterval</key><integer>86400</integer>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSMicrophoneUsageDescription</key><string>Ehki listens only when you start it, to write what you say or to test the microphone. Your voice stays on this Mac.</string>

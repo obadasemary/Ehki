@@ -29,11 +29,12 @@ enum Palette {
 }
 
 enum AppLanguage {
-    static let isArabic = Bundle.main.preferredLocalizations.first == "ar"
+    static let code = Bundle.main.preferredLocalizations.first ?? "en"
+    static let isArabic = code == "ar"
 
     static let locale: Locale = {
         var parts = Locale.Components(locale: .current)
-        parts.languageComponents = Locale.Language.Components(identifier: isArabic ? "ar" : "en")
+        parts.languageComponents = Locale.Language.Components(identifier: code)
         parts.numberingSystem = Locale.NumberingSystem("latn")
         return Locale(components: parts)
     }()

@@ -36,6 +36,7 @@ final class AppModel {
     private(set) var isHinting = false
     private(set) var isKeyboardBlocked = false
 
+    let updates = Updates()
     private let store: ModelStore
     private let tinyASR: any SpeechEngine
     private let inserter: any Inserting
@@ -143,6 +144,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(canListen && canType && !session.isListening ? 2 : 1))
             }
         }
+        if place.looksForUpdates { updates.start() }
         checkPermissions()
         if !settings.finishedSetup || !canListen || !canType { windows.show(self, .home) }
     }

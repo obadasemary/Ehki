@@ -6,7 +6,25 @@ import Observation
 enum InterfaceLanguage: String, CaseIterable {
     case system
     case arabic = "ar"
+    case chinese = "zh-Hans"
     case english = "en"
+    case french = "fr"
+    case hindi = "hi"
+    case spanish = "es"
+
+    static let shipped = allCases.filter { $0 != .system }
+
+    var ownName: String {
+        switch self {
+        case .system: ""
+        case .arabic: "العربية"
+        case .chinese: "简体中文"
+        case .english: "English"
+        case .french: "Français"
+        case .hindi: "हिन्दी"
+        case .spanish: "Español"
+        }
+    }
 }
 
 @MainActor
@@ -33,6 +51,7 @@ final class AppSettings {
             }
         }
     }
+    var hidesFromDock: Bool { didSet { defaults.set(hidesFromDock, forKey: "hidesFromDock") } }
     var finishedSetup: Bool { didSet { defaults.set(finishedSetup, forKey: "finishedSetup") } }
 
     init(defaults: UserDefaults = .standard) {
@@ -50,6 +69,7 @@ final class AppSettings {
         keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
         keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
+        hidesFromDock = defaults.bool(forKey: "hidesFromDock")
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }
 
