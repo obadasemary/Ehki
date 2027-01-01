@@ -8,6 +8,12 @@ let package = Package(
     platforms: [.macOS(.v15)],
     targets: [
         .target(name: "CTinyASR"),
+        .binaryTarget(name: "CTranscribe", path: "Vendor/transcribe/TranscribeCpp.xcframework"),
+        .executableTarget(
+            name: "EhkiListener",
+            dependencies: ["CTranscribe"],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+        ),
         .target(name: "EhkiCore"),
         .target(
             name: "EhkiEngines",
@@ -19,6 +25,6 @@ let package = Package(
         .testTarget(name: "EhkiCoreTests", dependencies: ["EhkiCore"]),
         .testTarget(name: "EhkiTests", dependencies: ["Ehki", "EhkiCore", "EhkiLibrary"]),
         .testTarget(name: "EhkiLibraryTests", dependencies: ["EhkiLibrary"]),
-        .testTarget(name: "EhkiEnginesTests", dependencies: ["EhkiEngines"]),
+        .testTarget(name: "EhkiEnginesTests", dependencies: ["EhkiEngines", "EhkiListener"]),
     ]
 )

@@ -128,7 +128,7 @@ struct PillView: View {
                     Text("Not listening. Still writing the last one…")
                 } else {
                     ProgressView().controlSize(.small)
-                    Text(model.session.isListenerLoading ? "QwenCleo is still loading…" : "Writing…")
+                    Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
                 }
             case let .finished(outcome):
                 if model.isPressIgnored {
@@ -156,7 +156,7 @@ struct PillView: View {
         switch outcome {
         case let .written(.inserted, usedBackup):
             Image(systemName: "checkmark").foregroundStyle(.green).accessibilityLabel("Done")
-            if usedBackup { Text("QwenCleo did not answer, so TinyASR wrote this") }
+            if usedBackup { Text("\(model.session.listener.name) did not answer, so TinyASR wrote this") }
         case let .written(.pasted, usedBackup):
             Image(systemName: "checkmark").foregroundStyle(.green)
             Text(usedBackup ? "Pasted, using TinyASR" : "Pasted")

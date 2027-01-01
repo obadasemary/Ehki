@@ -32,6 +32,7 @@ private actor FakeEngine: SpeechEngine {
     let result: Result<String, Broken>
     let delay: Duration
     var calls = 0
+    private(set) var languages: [SpokenLanguage] = []
     init(_ text: String, delay: Duration = .zero) {
         result = .success(text)
         self.delay = delay
@@ -43,6 +44,7 @@ private actor FakeEngine: SpeechEngine {
     func prepare() {}
     func transcribe(_ samples: [Float], language: SpokenLanguage) async throws -> String {
         calls += 1
+        languages.append(language)
         try await Task.sleep(for: delay)
         return try result.get()
     }
@@ -82,12 +84,13 @@ struct DictationSessionTests {
         _ listener: Listener,
         tiny: FakeEngine,
         qwen: any SpeechEngine = FakeEngine("qwen"),
+        cohere: any SpeechEngine = FakeEngine("cohere"),
         recorder: FakeRecorder? = nil,
         patience: Duration = .milliseconds(80),
         keepsLastFor: Duration = .seconds(60)
     ) -> DictationSession {
         DictationSession(
-            recorder: recorder ?? self.recorder, tinyASR: tiny, qwenCleo: qwen, inserter: inserter, patience: patience,
+            recorder: recorder ?? self.recorder, tinyASR: tiny, large: [.qwenCleo: qwen, .cohere: cohere], inserter: inserter, patience: patience,
             keepsLastFor: keepsLastFor
         ) {
             DictationOptions(listener: listener, language: .automatic, cleanup: Cleanup(words: WordList(own: [])))
@@ -112,6 +115,48 @@ struct DictationSessionTests {
         session.finish()
         await session.waitUntilDone()
         #expect(inserter.texts == ["qwen"])
+    }
+
+    @Test func writesWhatCohereHeardAndRemembersIt() async {
+        let session = session(.cohere, tiny: FakeEngine("tiny"))
+        var written: [Listener] = []
+        session.onWrite = { written.append($0.listener) }
+        session.begin()
+        #expect(session.listener == .cohere)
+        session.finish()
+        await session.waitUntilDone()
+        #expect(inserter.texts == ["cohere"])
+        #expect(written == [.cohere])
+        session.retry()
+        await session.waitUntilDone()
+        #expect(session.lastText == "cohere")
+        session.begin()
+        session.cancel(offeringUndo: true)
+        session.undo()
+        await session.waitUntilDone()
+        #expect(session.phase == .finished(.written(.inserted, usedBackup: false)))
+        #expect(written == [.cohere, .cohere])
+    }
+
+    @Test(arguments: [0, 1, 2])
+    func tinyASRTakesOverFromCohere(kind: Int) async {
+        let cohere = [FakeEngine(failing: ()), FakeEngine("late", delay: .seconds(5)), FakeEngine("")][kind]
+        let session = session(.cohere, tiny: FakeEngine("tiny"), cohere: cohere)
+        session.begin()
+        session.finish()
+        await session.waitUntilDone()
+        #expect(inserter.texts == ["tiny"])
+        #expect(session.phase == .finished(.written(.inserted, usedBackup: true)))
+    }
+
+    @Test(arguments: [("تمام", SpokenLanguage.arabic), ("راجع الـ PR", .arabic), ("okay", .automatic)])
+    func theQuickTextTellsCohereTheLanguage(quick: String, language: SpokenLanguage) async {
+        let cohere = FakeEngine("cohere")
+        let session = session(.cohere, tiny: FakeEngine(quick), cohere: cohere)
+        session.begin()
+        session.finish()
+        await session.waitUntilDone()
+        #expect(await cohere.languages == [language])
     }
 
     @Test(arguments: [0, 1, 2])
@@ -209,7 +254,7 @@ struct DictationSessionTests {
 
     @Test func whatWasHeardIsHandedOverAfterInserting() async {
         let session = DictationSession(
-            recorder: recorder, tinyASR: FakeEngine("ابعت الميرج"), qwenCleo: FakeEngine(failing: ()), inserter: inserter
+            recorder: recorder, tinyASR: FakeEngine("ابعت الميرج"), large: [.qwenCleo: FakeEngine(failing: ())], inserter: inserter
         ) {
             DictationOptions(
                 listener: .qwenCleo, language: .automatic, cleanup: Cleanup(words: WordList(own: [], builtIn: BuiltInWords.developer))
@@ -287,7 +332,7 @@ struct DictationSessionTests {
 
     @Test func retryAfterAFailureInserts() async {
         let engine = FlakyEngine()
-        let session = DictationSession(recorder: recorder, tinyASR: engine, qwenCleo: engine, inserter: inserter) {
+        let session = DictationSession(recorder: recorder, tinyASR: engine, large: [.qwenCleo: engine], inserter: inserter) {
             DictationOptions(listener: .tinyASR, language: .automatic, cleanup: Cleanup(words: WordList(own: [])))
         }
         session.begin()

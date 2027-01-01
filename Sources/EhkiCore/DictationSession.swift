@@ -113,12 +113,13 @@ public final class DictationSession {
     public private(set) var phase = Phase.idle { didSet { onPhase?(phase) } }
     public private(set) var isHandsFree = false
     public private(set) var lastText: String?
+    public private(set) var listener = Listener.tinyASR
     @ObservationIgnored public var onWrite: ((WrittenDictation) -> Void)?
     @ObservationIgnored public var onPhase: ((Phase) -> Void)?
 
     private let recorder: any Recording
     private let tinyASR: any SpeechEngine
-    private let qwenCleo: any SpeechEngine
+    private let large: [Listener: any SpeechEngine]
     private let inserter: any Inserting
     private let options: () -> DictationOptions
     private let patience: Duration
@@ -139,7 +140,7 @@ public final class DictationSession {
     public init(
         recorder: any Recording,
         tinyASR: any SpeechEngine,
-        qwenCleo: any SpeechEngine,
+        large: [Listener: any SpeechEngine],
         inserter: any Inserting,
         patience: Duration = .seconds(8),
         keepsLastFor: Duration = .seconds(300),
@@ -147,7 +148,7 @@ public final class DictationSession {
     ) {
         self.recorder = recorder
         self.tinyASR = tinyASR
-        self.qwenCleo = qwenCleo
+        self.large = large
         self.inserter = inserter
         self.patience = patience
         self.keepsLastFor = keepsLastFor
@@ -189,10 +190,11 @@ public final class DictationSession {
     }
 
     private func prepare(_ options: DictationOptions) {
-        guard options.listener == .qwenCleo else { return }
+        listener = options.listener
+        guard let engine = large[options.listener] else { return }
         loads += 1
-        Task { [weak self, qwenCleo] in
-            try? await qwenCleo.prepare()
+        Task { [weak self] in
+            try? await engine.prepare()
             self?.loads -= 1
         }
     }
@@ -325,6 +327,7 @@ public final class DictationSession {
     private func write(_ recording: Recorded, _ id: Int) async {
         guard work == id else { return }
         let options = recording.options
+        listener = options.listener
         let result = await transcribe(recording.samples, options: options)
         guard work == id else { return }
         switch result {
@@ -368,12 +371,14 @@ public final class DictationSession {
     private func transcribe(_ samples: [Float], options: DictationOptions) async -> Transcription {
         let quick = try? await tinyASR.transcribe(samples, language: options.language)
         if quick?.isEmpty == true { return .silence }
-        guard options.listener == .qwenCleo, !Task.isCancelled else {
+        guard options.listener != .tinyASR, !Task.isCancelled else {
             return quick.map { .heard($0, usedBackup: false) } ?? .failed
         }
         let allowance = patience + .milliseconds(samples.count * 300 / Audio.sampleRate)
-        if let text = await withinTime(allowance, { [qwenCleo] in
-            try await qwenCleo.transcribe(samples, language: options.language)
+        let isArabic = quick.map(TextDirection.init) == .rightToLeft
+        let language = options.language == .automatic && isArabic ? .arabic : options.language
+        if let engine = large[options.listener], let text = await withinTime(allowance, {
+            try await engine.transcribe(samples, language: language)
         }), !text.isEmpty {
             return .heard(text, usedBackup: false)
         }

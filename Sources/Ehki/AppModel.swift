@@ -25,10 +25,11 @@ final class AppModel {
     let navigation = Navigation()
     let windows = Windows()
     let qwenCleo: QwenCleoEngine
+    let cohere: CohereDictation
     private(set) var session: DictationSession!
     private(set) var level: Float = 0
     private(set) var startedAt: Date?
-    private(set) var download = Download.absent
+    private(set) var downloads: [Listener: Download] = [:]
     private(set) var canListen = false
     private(set) var canType = false
     private(set) var isPressIgnored = false
@@ -52,7 +53,7 @@ final class AppModel {
     private static let shortcutPause = Duration.milliseconds(150)
     private var ignoredPress: (at: ContinuousClock.Instant, ending: Task<Void, Never>?)?
     private var isQuitting = false
-    private var downloadTask: Task<Void, Never>?
+    private var downloadTasks: [Listener: Task<Void, Never>] = [:]
     private var cleanup: (words: [Word], packs: Set<WordPack.ID>, rules: Cleanup)?
 
     init(
@@ -77,12 +78,17 @@ final class AppModel {
             model: store.location(of: package.files[1], in: package),
             projector: store.location(of: package.files[0], in: package)
         )
+        cohere = CohereDictation(helper: ListenerHelper(
+            executable: Bundle.main.bundleURL.appending(path: "Contents/Helpers/EhkiListener"),
+            voiceModel: Bundle.main.resourceURL!.appending(path: "silero-vad-v6.2-F32.gguf"),
+            speechModel: store.location(of: ModelPackage.cohere.files[0], in: .cohere), idleLimit: .seconds(15 * 60)
+        ))
         let recorder = place.makeRecorder(
             { @MainActor [weak self] in self?.settings.microphone },
             { [weak self] level in Task { @MainActor in self?.level = level } }
         )
         session = DictationSession(
-            recorder: recorder, tinyASR: self.tinyASR, qwenCleo: qwenCleo, inserter: self.inserter
+            recorder: recorder, tinyASR: self.tinyASR, large: [.qwenCleo: qwenCleo, .cohere: cohere], inserter: self.inserter
         ) { [unowned self] in
             DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup())
         }
@@ -92,11 +98,18 @@ final class AppModel {
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
         pill = PillController(model: self)
-        download = store.isInstalled(package) ? .installed : .absent
+        for listener in Listener.allCases { checkInstalled(listener) }
     }
 
     var listener: Listener {
-        settings.listener == .qwenCleo && download == .installed ? .qwenCleo : .tinyASR
+        isInstalled(settings.listener) ? settings.listener : .tinyASR
+    }
+
+    func isInstalled(_ listener: Listener) -> Bool { listener == .tinyASR || downloads[listener] == .installed }
+
+    private func checkInstalled(_ listener: Listener) {
+        guard let package = listener.package else { return }
+        downloads[listener] = store.isInstalled(package) ? .installed : .absent
     }
 
     var isKeyboardLocked: Bool { keyboardIsLocked() }
@@ -121,7 +134,7 @@ final class AppModel {
             }
         }
         pill.start()
-        keepQwenCleoLoaded()
+        keepListenerLoaded()
         Task { [tinyASR] in try? await tinyASR.prepare() }
         Task {
             while !Task.isCancelled {
@@ -163,7 +176,7 @@ final class AppModel {
     }
 
     func choose(_ listener: Listener) {
-        if listener == .qwenCleo, download != .installed {
+        if !isInstalled(listener) {
             navigation.wantsListeners = true
             windows.show(self, .settings)
             return
@@ -250,43 +263,49 @@ final class AppModel {
         if !asked { openPrivacy("Privacy_Accessibility") }
     }
 
-    func installQwenCleo() {
-        guard downloadTask == nil else { return }
-        download = .running(0)
-        downloadTask = Task {
+    func install(_ listener: Listener) {
+        guard let package = listener.package, downloadTasks[listener] == nil else { return }
+        downloads[listener] = .running(0)
+        downloadTasks[listener] = Task {
             do {
-                try await store.install(.qwenCleo) { [weak self] progress in
+                try await store.install(package) { [weak self] progress in
                     Task { @MainActor in
-                        if case .running = self?.download { self?.download = .running(progress) }
+                        if case .running = self?.downloads[listener] { self?.downloads[listener] = .running(progress) }
                     }
                 }
-                download = .installed
-                settings.listener = .qwenCleo
+                downloads[listener] = .installed
+                settings.listener = listener
             } catch is CancellationError {
-                download = .absent
+                downloads[listener] = .absent
             } catch let error as URLError where error.code == .cancelled {
-                download = .absent
+                downloads[listener] = .absent
             } catch ModelStoreError.notEnoughSpace {
-                download = .failed(String(localized: "Not enough free space. QwenCleo needs about 3.5 GB."))
+                let size = listener.spaceNeeded
+                downloads[listener] = .failed(String(localized: "Not enough free space. \(listener.name) needs about \(size) GB."))
             } catch ModelStoreError.badChecksum {
-                download = .failed(String(localized: "The downloaded file was damaged and was removed. Try again."))
+                downloads[listener] = .failed(String(localized: "The downloaded file was damaged and was removed. Try again."))
             } catch {
-                download = .failed(String(localized: "The download stopped. Try again and it continues from where it was."))
+                downloads[listener] = .failed(String(localized: "The download stopped. Try again and it continues from where it was."))
             }
-            downloadTask = nil
+            downloadTasks[listener] = nil
         }
     }
 
-    func pauseDownload() {
-        downloadTask?.cancel()
+    func pauseDownload(of listener: Listener) {
+        downloadTasks[listener]?.cancel()
     }
 
-    func removeQwenCleo() {
-        settings.listener = .tinyASR
+    func remove(_ listener: Listener) {
+        guard let package = listener.package else { return }
+        if settings.listener == listener { settings.listener = .tinyASR }
         Task {
-            await qwenCleo.server.stop()
-            try? await store.remove(.qwenCleo)
-            download = store.isInstalled(.qwenCleo) ? .installed : .absent
+            switch listener {
+            case .tinyASR: break
+            case .qwenCleo: await qwenCleo.server.stop()
+            case .cohere: await cohere.helper.stop()
+            }
+            try? await store.remove(package)
+            checkInstalled(listener)
         }
     }
 
@@ -356,16 +375,19 @@ final class AppModel {
     }
 
     var wantsQwenCleoLoaded: Bool { settings.keepsQwenCleoLoaded && listener == .qwenCleo }
+    var wantsCohereLoaded: Bool { settings.keepsCohereLoaded && listener == .cohere }
 
-    private func keepQwenCleoLoaded() {
+    private func keepListenerLoaded() {
         withObservationTracking {
-            _ = wantsQwenCleoLoaded
+            _ = (wantsQwenCleoLoaded, wantsCohereLoaded)
         } onChange: { [weak self] in
-            Task { @MainActor in self?.keepQwenCleoLoaded() }
+            Task { @MainActor in self?.keepListenerLoaded() }
         }
         Task {
             await qwenCleo.server.keepLoaded(wantsQwenCleoLoaded)
+            await cohere.helper.keepLoaded(wantsCohereLoaded)
             if wantsQwenCleoLoaded { try? await qwenCleo.prepare() }
+            if wantsCohereLoaded { try? await cohere.prepare() }
         }
     }
 
@@ -379,6 +401,7 @@ final class AppModel {
         await inserter.waitUntilDone()
         await history.waitUntilDone()
         await qwenCleo.server.stop()
+        await cohere.helper.stop()
     }
 
     func cancel() {

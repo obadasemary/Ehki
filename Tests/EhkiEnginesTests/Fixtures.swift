@@ -1,9 +1,18 @@
+import EhkiEngines
 import Foundation
 
 enum Fixtures {
     static let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     static let tinyASRModels = root.appending(path: "Vendor/tinyasr/models")
     static let hasRecordings = FileManager.default.fileExists(atPath: recording("01").path)
+
+    private final class Here {}
+    static let listenerHelper = Bundle(for: Here.self).bundleURL.deletingLastPathComponent().appending(path: "EhkiListener")
+    static let voiceModel = root.appending(path: "Vendor/transcribe/silero-vad-v6.2-F32.gguf")
+
+    static func listener(speechModel: URL, idleLimit: Duration = .seconds(60)) -> ListenerHelper {
+        ListenerHelper(executable: listenerHelper, voiceModel: voiceModel, speechModel: speechModel, idleLimit: idleLimit)
+    }
 
     static func recording(_ name: String) -> URL {
         root.appending(path: "recordings/\(name).wav")

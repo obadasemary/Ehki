@@ -2,12 +2,12 @@
 "Right Command ⌘" = "Right Command ⌘";
 "Right Control ⌃" = "Right Control ⌃";
 "Fn 🌐" = "Fn 🌐";
-"Not enough free space. QwenCleo needs about 3.5 GB." = "Not enough free space. QwenCleo needs about 3.5 GB.";
+"Not enough free space. %@ needs about %@ GB." = "Not enough free space. %@ needs about %@ GB.";
 "The downloaded file was damaged and was removed. Try again." = "The downloaded file was damaged and was removed. Try again.";
 "The download stopped. Try again and it continues from where it was." = "The download stopped. Try again and it continues from where it was.";
 "Writing…" = "Writing…";
 "Done" = "Done";
-"QwenCleo did not answer, so TinyASR wrote this" = "QwenCleo did not answer, so TinyASR wrote this";
+"%@ did not answer, so TinyASR wrote this" = "%@ did not answer, so TinyASR wrote this";
 "Pasted, using TinyASR" = "Pasted, using TinyASR";
 "Pasted" = "Pasted";
 "No speech heard" = "No speech heard";
@@ -58,7 +58,7 @@
 "Version %@" = "Version %@";
 "Your voice never leaves this Mac. The network is used only to download models." = "Your voice never leaves this Mac. The network is used only to download models.";
 "Open source licenses" = "Open source licenses";
-"Remove QwenCleo from this Mac?" = "Remove QwenCleo from this Mac?";
+"Remove %@ from this Mac?" = "Remove %@ from this Mac?";
 "This frees 2.5 GB. Using it again means downloading it again." = "This frees 2.5 GB. Using it again means downloading it again.";
 "Ehki" = "Ehki";
 "Home" = "Home";
@@ -167,7 +167,7 @@
 "Another app blocks the keyboard" = "Another app blocks the keyboard";
 "Not listening. Still writing the last one…" = "Not listening. Still writing the last one…";
 "Not listening" = "Not listening";
-"QwenCleo is still loading…" = "QwenCleo is still loading…";
+"%@ is still loading…" = "%@ is still loading…";
 "Left Option ⌥" = "Left Option ⌥";
 "Keys for speaking" = "Keys for speaking";
 "How to start" = "How to start";
@@ -192,3 +192,10 @@
 "Left Command ⌘" = "Left Command ⌘";
 "Write English words in English letters" = "Write English words in English letters";
 "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used." = "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used.";
+"Cohere 2B: English words in English letters, with punctuation" = "Cohere 2B: English words in English letters, with punctuation";
+"Cohere 2B: download…" = "Cohere 2B: download…";
+"Writes most English words in English letters by itself, and adds punctuation. Uses about 2.6 GB of memory while working." = "Writes most English words in English letters by itself, and adds punctuation. Uses about 2.6 GB of memory while working.";
+"2.35 GB" = "2.35 GB";
+"This frees 2.35 GB. Using it again means downloading it again." = "This frees 2.35 GB. Using it again means downloading it again.";
+"Keep Cohere 2B ready" = "Keep Cohere 2B ready";
+"It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use.";

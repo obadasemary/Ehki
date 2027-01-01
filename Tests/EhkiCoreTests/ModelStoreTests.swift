@@ -105,4 +105,15 @@ struct ModelStoreTests {
         let package = self.package(URL(string: "http://127.0.0.1:1/x")!)
         await #expect(throws: ModelStoreError.notEnoughSpace(needed: 400_000)) { try await store.install(package) { _ in } }
     }
+
+    @Test(arguments: [ModelPackage.qwenCleo, .cohere])
+    func everyModelFileIsPinned(package: ModelPackage) {
+        for file in package.files {
+            #expect(file.url.scheme == "https")
+            #expect(file.url.lastPathComponent == file.name)
+            #expect(file.url.pathComponents.contains { $0.count == 40 && $0.allSatisfy(\.isHexDigit) })
+            #expect(file.sha256.count == 64)
+            #expect(file.bytes > 0)
+        }
+    }
 }

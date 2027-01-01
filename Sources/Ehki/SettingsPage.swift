@@ -13,7 +13,7 @@ struct SettingsPage: View {
                 DictationSettings(model: model)
                 SectionTitle("Listeners")
                 ListenerCards(model: model).id("listeners")
-                if model.download == .installed { ReadySetting(settings: model.settings) }
+                ReadySettings(model: model)
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
@@ -48,16 +48,29 @@ private struct Setting<Value: View>: View {
     }
 }
 
-private struct ReadySetting: View {
-    @Bindable var settings: AppSettings
+private struct ReadySettings: View {
+    let model: AppModel
 
     var body: some View {
-        Rows {
-            Setting(
-                title: "Keep QwenCleo ready",
-                detail: "It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
-            ) {
-                Toggle("Keep QwenCleo ready", isOn: $settings.keepsQwenCleoLoaded).toggleStyle(.switch).tint(Palette.on)
+        @Bindable var settings = model.settings
+        if model.isInstalled(.qwenCleo) || model.isInstalled(.cohere) {
+            Rows {
+                if model.isInstalled(.qwenCleo) {
+                    Setting(
+                        title: "Keep QwenCleo ready",
+                        detail: "It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
+                    ) {
+                        Toggle("Keep QwenCleo ready", isOn: $settings.keepsQwenCleoLoaded).toggleStyle(.switch).tint(Palette.on)
+                    }
+                }
+                if model.isInstalled(.cohere) {
+                    Setting(
+                        title: "Keep Cohere 2B ready",
+                        detail: "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
+                    ) {
+                        Toggle("Keep Cohere 2B ready", isOn: $settings.keepsCohereLoaded).toggleStyle(.switch).tint(Palette.on)
+                    }
+                }
             }
         }
     }

@@ -38,6 +38,25 @@ public struct ModelPackage: Equatable, Sendable {
             ),
         ])
     }()
+
+    public static let cohere = ModelPackage(folder: "Cohere", files: [
+        ModelFile(
+            name: "cohere-transcribe-2.0-Q8_0.gguf",
+            url: URL(string: "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf")!,
+            bytes: 2_352_361_856,
+            sha256: "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca"
+        ),
+    ])
+}
+
+extension Listener {
+    public var package: ModelPackage? {
+        switch self {
+        case .tinyASR: nil
+        case .qwenCleo: .qwenCleo
+        case .cohere: .cohere
+        }
+    }
 }
 
 public enum ModelStoreError: Error, Equatable {

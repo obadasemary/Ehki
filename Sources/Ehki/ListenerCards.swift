@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ListenerCards: View {
     let model: AppModel
-    @State private var isRemoving = false
+    @State private var removing: Listener?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -14,7 +14,12 @@ struct ListenerCards: View {
                 .qwenCleo, title: "QwenCleo",
                 detail: "Writes English words in English letters by itself. No punctuation. Uses about 3 GB of memory while working.",
                 size: "2.5 GB"
-            ) { download }
+            ) { download(.qwenCleo, removal: "This frees 2.5 GB. Using it again means downloading it again.") }
+            card(
+                .cohere, title: "Cohere 2B",
+                detail: "Writes most English words in English letters by itself, and adds punctuation. Uses about 2.6 GB of memory while working.",
+                size: "2.35 GB"
+            ) { download(.cohere, removal: "This frees 2.35 GB. Using it again means downloading it again.") }
         }
     }
 
@@ -22,7 +27,7 @@ struct ListenerCards: View {
         _ listener: Listener, title: String, detail: LocalizedStringKey, size: LocalizedStringKey, @ViewBuilder extra: () -> some View
     ) -> some View {
         let isChosen = model.listener == listener
-        let canChoose = listener == .tinyASR || model.download == .installed
+        let canChoose = model.isInstalled(listener)
         return HStack(alignment: .top, spacing: 12) {
             if canChoose {
                 Button { model.choose(listener) } label: { description(title, detail, size, isChosen: isChosen) }
@@ -56,27 +61,29 @@ struct ListenerCards: View {
     }
 
     @ViewBuilder
-    private var download: some View {
-        switch model.download {
-        case .absent: Button("Download") { model.installQwenCleo() }
+    private func download(_ listener: Listener, removal: LocalizedStringKey) -> some View {
+        switch model.downloads[listener] ?? .absent {
+        case .absent: Button("Download") { model.install(listener) }
         case let .running(progress):
             VStack(alignment: .trailing, spacing: 4) {
                 ProgressView(value: progress).frame(width: 90)
                 HStack {
                     Text(progress, format: .percent.precision(.fractionLength(0))).font(.caption).monospacedDigit()
-                    Button("Pause") { model.pauseDownload() }.controlSize(.small)
+                    Button("Pause") { model.pauseDownload(of: listener) }.controlSize(.small)
                 }
             }
         case .installed:
-            Button("Remove", role: .destructive) { isRemoving = true }
-                .confirmationDialog("Remove QwenCleo from this Mac?", isPresented: $isRemoving) {
-                    Button("Remove", role: .destructive) { model.removeQwenCleo() }
+            Button("Remove", role: .destructive) { removing = listener }
+                .confirmationDialog(
+                    "Remove \(listener.name) from this Mac?", isPresented: Binding(get: { removing == listener }, set: { if !$0 { removing = nil } })
+                ) {
+                    Button("Remove", role: .destructive) { model.remove(listener) }
                 } message: {
-                    Text("This frees 2.5 GB. Using it again means downloading it again.")
+                    Text(removal)
                 }
         case let .failed(reason):
             VStack(alignment: .trailing, spacing: 4) {
-                Button("Try again") { model.installQwenCleo() }
+                Button("Try again") { model.install(listener) }
                 Text(reason).font(.caption).foregroundStyle(.red).frame(width: 150).multilineTextAlignment(.trailing)
             }
         }

@@ -5,6 +5,10 @@ VENDOR="$PWD/Vendor"
 ASR_REV=82df8aaa266baacd80f54f80459028dd24e55b31
 LLAMA_URL=https://github.com/ggml-org/llama.cpp/releases/download/b13808/llama-b13808-bin-macos-arm64.tar.gz
 LLAMA_SHA=e2c3e96593d392cb60bea0dc953b2e5a6efe00d16dae13a80771da6aee1c81ae
+TRANSCRIBE_URL=https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/TranscribeCpp.xcframework.zip
+TRANSCRIBE_SHA=f28118bb9223a5165319fff039af5ba0c8d645b55840ea9644c7d9ca88363ccd
+VOICE_URL=https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/a9b2d61c20ae4ddf3644edb34969e8185a485448/silero-vad-v6.2-F32.gguf
+VOICE_SHA=0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6
 MODELS="ar.tzf:9d7104277ee5cb5e6e2b66ad135ea1eea841ea43b1eb4108227e1ad47bcfaf41
 en-ru-uk.tzf:78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69
 tinylid.bin:fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc
@@ -47,9 +51,25 @@ llama() {
   touch "$out/.done-$LLAMA_SHA"
 }
 
+transcribe() {
+  local out="$VENDOR/transcribe" stage="$TMP/transcribe"
+  local done="$out/.done-${TRANSCRIBE_SHA:0:16}-${VOICE_SHA:0:16}"
+  [ -f "$done" ] && return
+  mkdir -p "$stage"
+  curl -fL --proto =https --retry 4 -sS -o "$TMP/transcribe.zip" "$TRANSCRIBE_URL"
+  check "$TMP/transcribe.zip" "$TRANSCRIBE_SHA"
+  curl -fL --proto =https --retry 4 -sS -o "$stage/silero-vad-v6.2-F32.gguf" "$VOICE_URL"
+  check "$stage/silero-vad-v6.2-F32.gguf" "$VOICE_SHA"
+  ditto -xk "$TMP/transcribe.zip" "$stage"
+  [ -d "$stage/TranscribeCpp.xcframework/macos-arm64_x86_64/CTranscribe.framework" ]
+  rm -rf "$out"; mv "$stage" "$out"
+  touch "$done"
+}
+
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$VENDOR"
 tinyasr & A=$!
 llama & B=$!
-wait $A; wait $B
+transcribe & D=$!
+wait $A; wait $B; wait $D
 echo "Engines ready in Vendor/"

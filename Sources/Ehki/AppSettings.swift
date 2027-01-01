@@ -22,6 +22,7 @@ final class AppSettings {
     var writesEnglish: Bool { didSet { defaults.set(writesEnglish, forKey: "writesEnglish") } }
     var historyLimit: HistoryLimit { didSet { defaults.set(historyLimit.rawValue, forKey: "historyLimit") } }
     var keepsQwenCleoLoaded: Bool { didSet { defaults.set(keepsQwenCleoLoaded, forKey: "keepsQwenCleoLoaded") } }
+    var keepsCohereLoaded: Bool { didSet { defaults.set(keepsCohereLoaded, forKey: "keepsCohereLoaded") } }
     var interfaceLanguage: InterfaceLanguage {
         didSet {
             defaults.set(interfaceLanguage.rawValue, forKey: "interfaceLanguage")
@@ -47,6 +48,7 @@ final class AppSettings {
         writesEnglish = defaults.object(forKey: "writesEnglish") as? Bool ?? true
         historyLimit = defaults.string(forKey: "historyLimit").flatMap(HistoryLimit.init) ?? .forever
         keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
+        keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }

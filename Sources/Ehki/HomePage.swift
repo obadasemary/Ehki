@@ -86,7 +86,8 @@ struct ListenerPicker: View {
     var body: some View {
         Picker("Listener", selection: Binding(get: { model.listener }, set: { model.choose($0) })) {
             Text(verbatim: Listener.tinyASR.name).tag(Listener.tinyASR)
-            Text(model.download == .installed ? "QwenCleo" : "QwenCleo: download…").tag(Listener.qwenCleo)
+            Text(model.isInstalled(.qwenCleo) ? "QwenCleo" : "QwenCleo: download…").tag(Listener.qwenCleo)
+            Text(model.isInstalled(.cohere) ? "Cohere 2B" : "Cohere 2B: download…").tag(Listener.cohere)
         }
     }
 }
@@ -108,8 +109,10 @@ private struct Problems: View {
                 Button("Use system default") { model.settings.microphone = nil }
             }
         }
-        if case let .failed(reason) = model.download {
-            Notice(text: Text(verbatim: reason)) { Button("Try again") { model.installQwenCleo() } }
+        ForEach(Listener.allCases, id: \.self) { listener in
+            if case let .failed(reason) = model.downloads[listener] {
+                Notice(text: Text(verbatim: "\(listener.name): \(reason)")) { Button("Try again") { model.install(listener) } }
+            }
         }
         if model.words.saveFailed { Notice(Text("Your words could not be saved.")) }
         if model.words.wasDamaged {

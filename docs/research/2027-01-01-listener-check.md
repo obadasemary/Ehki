@@ -131,6 +131,156 @@ are approximate.
 
 ArzEn: Hamed, Vu and Abdennadher, LREC 2020, CC BY-SA 4.0. Perle `ASR_Code_Switch`: MIT. Hush-Bench: CC0.
 
+## The cut that stops invented words (#6)
+
+### Rules, written before anything ran (2027-01-01, 22:15)
+
+| | Accepted | Why this number |
+| --- | --- | --- |
+| Invented words, clips with no voice | **0 words in every clip.** A word marked uncertain counts as a word | The reader sees it either way |
+| Pieces of those clips that reach the listener | At least 20, or the result is "not proven" | 0 means nothing if the voice check lets nothing through. Last time only 7 pieces of 660 clips got through |
+| Short answers kept, each alone in quiet | **At least 90%** | 2B keeps 90 to 92 of 100 ordinary lines. A short "no" must not be less safe than an ordinary line. It is also far above the 15 of 18 that widening gave |
+| Short answers kept, in their own recordings | **At least 90%** | Same |
+| Cost of the protection | At most 3 points below the same cut with no protection, in both | The protection may not buy silence by dropping real answers |
+
+- **Short answer:** every utterance of 1 or 2 words, whatever the words are. None is left out afterwards.
+- **Kept:** the same answer is in the text at its place: same yes or no, key word recognisable in either alphabet. A word marked uncertain counts
+  as kept and is also counted apart. Answers the voice check misses count as lost. Spelling pairs are matched by a fixed table; the rest are
+  marked by meaning in shuffled order, without the name of the setting.
+- **One confirmation run**, through the Swift voice check, cutter and engine that ship, after the settings are frozen. If it fails, it is reported
+  as failed and no other set is drawn.
+
+| Set | Tuning, audio already used | Confirmation, new |
+| --- | --- | --- |
+| No voice | The 660 Hush-Bench clips, and windows of 0.5 to 1 s cut from them and sent past the voice check | ESC-50: all 80 keyboard and mouse clips and 10 of each other class without a human voice. MUSAN music marked as having no vocals: 100 stretches of 30 s. 60 made clips of silence, hiss and hum |
+| Short answers | ArzEn test split, 13 speakers | ArzEn dev and train splits, 27 other speakers. Same corpus, so the same kind of room and interview |
+
+Picked by metadata only, seed 20270102. Left out: ESC-50 classes made by a human voice or breath (crying, laughing, coughing, sneezing,
+breathing, snoring), which are run and reported apart and do not decide; any ESC-50 clip or MUSAN artist that also appears in Hush-Bench;
+MUSAN noise, because its labels do not say which files hold voices.
+
+"Alone in quiet" is each answer with 5 s of near-silence on both sides, which is how one track of a meeting sounds while the other side talks.
+
+### Result: not confirmed
+
+One run, settings frozen first, through the Swift code that ships. Nothing was changed after it and no other set was drawn.
+A first start found no tests to run and heard no audio, so it is not counted.
+
+| | Rule | New cut | Same cut, no protection |
+| --- | --- | --- | --- |
+| Clips with no voice that got words (659 clips, 2.0 hours) | 0 | **4. Failed** | 12 |
+| Pieces of those clips that reached the listener | at least 20 | **7. Too few to prove a zero** | 14 |
+| Short answers kept, alone in quiet (398) | 90% | **66% (263). Failed** | 62% (246) |
+| Short answers kept, in their own recordings (398) | 90% | **66% (261). Failed** | 65% (257) |
+| Cost of the protection | at most 3 points | **None. Passed** | |
+
+- **The four clips:** a chainsaw, an insect, a pig and a thunderclap. Two are marked uncertain. The other two, "Yeah" and "Okay", are marked
+  **certain**.
+- **Human sounds that are not speech**, reported apart: 6 of 60 clips (coughs, sneezes, a snore) got a word, all marked uncertain.
+- **On the tuning audio the same cut let 0 of 660 clips through.** That was the result of tuning on them, and it did not hold on new sounds.
+
+### Where the short answers go
+
+| New cut | Alone in quiet | In their own recordings |
+| --- | --- | --- |
+| The person interviewed, close to the microphone (164) | 80% | 85% |
+| The two interviewers, mostly quieter in the recordings (234) | 56% | 52% |
+| Only a plain yes or no, both groups (40) | 65% | 62% |
+| No text at all, of 398 | 89 | 105 |
+| Wrong text marked certain, of 398 | 13 (84 with no protection) | 23 (42) |
+
+- This split was made after the run, to understand it. It does not change the result: even the close speakers are under 90%.
+- With the close speakers only 7 and 5 of 164 answers were silent. Most of their losses are answers the listener heard and wrote wrongly, so a
+  different cut cannot bring them back.
+- For the interviewers most losses are silence: 82 alone and 100 in place. With no protection it is 61 and 94, so most are already missed by the
+  voice check.
+- **The tuning audio had no short answers from an interviewer at all**, so the tuning could not show this.
+- A 1-word answer is the hardest thing for this listener. Ordinary lines stay at 90 to 92 of 100, as above.
+
+### What was built, and how it behaves
+
+- Cut: voice at 0.5, silence at 0.35 for 0.3 s, 0.2 s added on both sides, pieces of up to 30 s. A piece is kept only if its voice score reaches
+  0.94 and at least 4 frames of 32 ms pass 0.5.
+- Pieces under 3 s are heard twice, freely and as Arabic. A common English answer from the free reading wins, otherwise the Arabic one. If the two
+  differ, the piece is marked uncertain. Words in other alphabets are dropped.
+- In 3 of the 2,470 pieces of the long recordings the listener got stuck and repeated itself, about 250 words each. The engine marks them uncertain
+  and incomplete, but still returns the repeated text.
+- One hour took 57 s, with other work running. Peak memory was 0.29 GB in the helper plus the 2.35 GB model, which is mapped from disk, and about
+  0.24 GB in the process that used it. The helper ended by itself when that process was killed.
+
+### Limits
+
+- One marker. The sheet was shuffled and carried no setting name, but text in other alphabets hints at the cut with no protection.
+- ArzEn again, so the same rooms and the same kind of interview as the tuning audio. No calls, echo or people talking over each other.
+- The four clips were judged by their published labels. Nobody listened to them for a stray voice.
+- The marking was lenient in places ("اه" heard as "تمام", or "Yes" kept with the word after it wrong) and the rule still failed.
+- Partly kept answers, such as "okay, thanks" heard as "thanks", count as kept.
+- In the recordings, the answer's place was found by aligning the whole piece with the published text, because the engine gives no word times.
+
+ESC-50: Piczak 2015, CC BY-NC. MUSAN: Snyder, Chen and Povey 2015, music without vocals from an open copy. Used for measuring only; nothing ships.
+
+## Cohere 2B for dictation (#14)
+
+**Offered as a third choice. TinyASR stays the default, and nothing switches by itself.** TinyASR was not clearly better at any length, so no
+switch by length is proposed.
+
+### Short answers, as they would be typed
+
+398 ArzEn clips of 1 or 2 words (dev and train splits), one marker, shuffled, without the listener's name. Right means the same answer is there.
+
+| Right, of 398 | TinyASR | Cohere 2B | No text from either |
+| --- | --- | --- | --- |
+| Language set to "Detect each time" | 44% (175) | **54% (216)** | 125 |
+| Language set to Arabic | 71% (284) | 71% (281) | 53 |
+
+| Right, by length, TinyASR / Cohere 2B | Under 0.8 s | 0.8 to 1.2 s | 1.2 to 2 s | Over 2 s |
+| --- | --- | --- | --- | --- |
+| Detect each time | 31 / 35% | 41 / 53% | 53 / 63% | 54 / 74% |
+| Arabic | 57 / 52% | 73 / 68% | 77 / 80% | 82 / 89% |
+
+**Detection is the larger loss.** In "Detect each time" TinyASR finds no language in 31% of these answers, so nothing is typed with any listener.
+
+### Longer speech, "Detect each time"
+
+| TinyASR / Cohere 2B | Clips | Word errors | English words in English letters |
+| --- | --- | --- | --- |
+| Arabic phrases of 3 to 6 words | 150 | 51 / **37%** | 21 / **65%** |
+| Longer lines mixing Arabic and English | 150 | 37 / **22%** | 6 / **83%** |
+| Short English phrases (LibriSpeech) | 80 | 13 / **6%** | |
+| One English word, yes or no (Speech Commands) | 80 | 22 / 25% wrong | |
+
+The letters are counted before the word list, which corrects the English words it knows for TinyASR.
+
+### Seconds from release to text
+
+Through the dictation session in an optimised build, with a clip in place of the microphone and no real app to type into. Six turns each. The model
+loads while the person speaks, and the file was already in the disk cache.
+
+| | TinyASR, first / next | Cohere 2B, first / next |
+| --- | --- | --- |
+| Clip of 5.0 s | 0.12 / 0.08 | 0.24 / 0.21 |
+| Clip of 19.5 s | 0.31 / 0.28 | 0.77 / 0.74 |
+
+### How it behaves
+
+- TinyASR hears first. If it finds no speech, Cohere is not asked. Otherwise its text is the backup.
+- In "Detect each time", Cohere is told the speech is Arabic when TinyASR's text is Arabic. This was chosen on the ArzEn test split, and keeps
+  English letters as well as free detection: 407 against 409 of 496 words.
+- An answer that is incomplete, repeats a phrase 8 times or more, or stays in another alphabet after a second hearing is never typed. TinyASR's
+  text is. None of the 858 clips above needed it, so only made-up answers in the tests exercise it.
+
+### Limits
+
+- ArzEn is interviews, not dictation at a desk. Nobody dictated with a microphone.
+- One fast Mac. No slow disk, and no Mac with 16 GB.
+- Setting the language to Arabic would fix many short answers, but it leaves 39 of the 80 short English phrases empty.
+- Noise and silence were not tried with a different detection rule.
+
+LibriSpeech: Panayotov et al. 2015, CC BY 4.0. Speech Commands: Warden 2018, CC BY 4.0. Used for measuring only; nothing ships.
+
+To repeat: the `CompareListeners` test with `EHKI_COHERE`, and either `EHKI_COMPARE` (a file listing clips) with `EHKI_WRITE_TO`, or `EHKI_TIME`
+(clips separated by colons).
+
 ## TinyASR update (#3)
 
 **Better, mainly because less speech goes missing. The new version is kept:** `82df8aaa266baacd80f54f80459028dd24e55b31`, from `ded454fb`. The
@@ -168,3 +318,7 @@ None of it is fixed in `82df8aaa`.
 In `tools/listener-check/`: `marks.json` holds the chosen clips and every mark, without texts or audio, and `score.py marks.json` gives the table under
 Meaning. `pieces.py` runs the voice check and cuts (`WIDEN=0` gives the first run). `tinyasr.c` and `listen.py` run the listeners. `sheet.py` and
 `page.py` made the blind sheet and the 20-line page from a working folder that is not kept here, since the audio is not ours to ship.
+
+For the cut (#6), `cut/` holds the scripts, and `cut/marks.json` every mark by utterance id, without texts. `confirm.py` and `tracks.py` build the
+sets, `probs.py` and `baseline.py` run the cut with no protection, `sheet.py` makes the blind sheet and `total.py` gives the tables. The run itself
+goes through the `ListenToFiles` test, with `EHKI_LISTEN_TO`, `EHKI_WRITE_TO` and `EHKI_COHERE` set.

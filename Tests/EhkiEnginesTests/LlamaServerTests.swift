@@ -88,7 +88,7 @@ struct LlamaServerTests {
         let qwenCleo = QwenCleoEngine(executable: helper.folder.appending(path: "helper"), model: model, projector: model)
         let inserter = Inserter()
         let session = DictationSession(
-            recorder: Microphone(), tinyASR: Quick(), qwenCleo: qwenCleo, inserter: inserter, patience: .milliseconds(300)
+            recorder: Microphone(), tinyASR: Quick(), large: [.qwenCleo: qwenCleo], inserter: inserter, patience: .milliseconds(300)
         ) { DictationOptions(listener: .qwenCleo, language: .automatic, cleanup: Cleanup(words: WordList(own: []))) }
         let start = ContinuousClock.now
         session.begin()

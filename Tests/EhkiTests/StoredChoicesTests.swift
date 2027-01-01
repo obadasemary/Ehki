@@ -61,6 +61,16 @@ final class StoredChoicesTests {
         #expect(!WordStore(file: file).wasDamaged)
     }
 
+    @Test func cohereIsRememberedAndNotKeptLoadedUntilAsked() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.listener == .tinyASR)
+        #expect(!settings.keepsCohereLoaded)
+        settings.listener = .cohere
+        settings.keepsCohereLoaded = true
+        #expect(AppSettings(defaults: defaults).listener == .cohere)
+        #expect(AppSettings(defaults: defaults).keepsCohereLoaded)
+    }
+
     @Test func keepingQwenCleoLoadedIsOffAndRemembered() {
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.keepsQwenCleoLoaded)

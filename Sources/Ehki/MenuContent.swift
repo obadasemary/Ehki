@@ -22,7 +22,9 @@ struct MenuContent: View {
         Divider()
         Picker("Listener", selection: Binding(get: { model.listener }, set: { model.choose($0) })) {
             Text("TinyASR: fast, with punctuation").tag(Listener.tinyASR)
-            Text(model.download == .installed ? "QwenCleo: English words in English letters" : "QwenCleo: download…").tag(Listener.qwenCleo)
+            Text(model.isInstalled(.qwenCleo) ? "QwenCleo: English words in English letters" : "QwenCleo: download…").tag(Listener.qwenCleo)
+            Text(model.isInstalled(.cohere) ? "Cohere 2B: English words in English letters, with punctuation" : "Cohere 2B: download…")
+                .tag(Listener.cohere)
         }
         .pickerStyle(.inline)
         Divider()

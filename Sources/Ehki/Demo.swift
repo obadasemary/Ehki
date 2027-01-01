@@ -248,10 +248,27 @@ await click(isArabic ? 577 : 426, 141)
                 empty.navigation.go(to: page)
                 await save(empty, width: 860, height: 620, to: folder.appending(path: "\(page)-empty-\(suffix).png"))
             }
+            let ready = place { MemoryLibrary() }
+            for package in [ModelPackage.qwenCleo, .cohere] { fake(package, in: ready.folder) }
+            let installed = AppModel(place: ready)
+            installed.settings.finishedSetup = true
+            installed.settings.listener = .cohere
+            installed.navigation.go(to: .settings)
+            await save(installed, width: 860, height: 1180, to: folder.appending(path: "settings-installed-\(suffix).png"))
             let broken = AppModel(place: place({ throw LibraryError.keyMissing }, allowed: false))
             broken.settings.finishedSetup = true
             await save(broken, width: 860, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
             await savePills(to: folder.appending(path: "pills-\(suffix).png"))
+        }
+    }
+
+    private static func fake(_ package: ModelPackage, in folder: URL) {
+        let folder = folder.appending(path: "Models/\(package.folder)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in package.files {
+            let path = folder.appending(path: file.name)
+            FileManager.default.createFile(atPath: path.path, contents: nil)
+            try? FileHandle(forWritingTo: path).truncate(atOffset: UInt64(file.bytes))
         }
     }
 

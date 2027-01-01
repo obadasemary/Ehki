@@ -305,4 +305,29 @@ final class DictationControlTests {
         model.settings.keepsQwenCleoLoaded = true
         #expect(!model.wantsQwenCleoLoaded)
     }
+
+    @Test func aListenerThatIsNotDownloadedIsNeverUsed() {
+        let model = model(Microphone(fails: false))
+        for listener in [EhkiCore.Listener.qwenCleo, .cohere] {
+            model.settings.listener = listener
+            #expect(!model.isInstalled(listener))
+            #expect(model.listener == .tinyASR)
+        }
+        model.settings.keepsCohereLoaded = true
+        #expect(!model.wantsCohereLoaded)
+    }
+
+    @Test func removingOneListenerKeepsTheChosenOne() {
+        let model = model(Microphone(fails: false))
+        model.settings.listener = .cohere
+        model.remove(.qwenCleo)
+        #expect(model.settings.listener == .cohere)
+        model.remove(.cohere)
+        #expect(model.settings.listener == .tinyASR)
+    }
+
+    @Test func theSpaceNeededIsTheDownloadAndAGigabyte() {
+        #expect(EhkiCore.Listener.qwenCleo.spaceNeeded == "3.5")
+        #expect(EhkiCore.Listener.cohere.spaceNeeded == "3.4")
+    }
 }

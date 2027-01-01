@@ -30,6 +30,11 @@ extension Listener {
         switch self {
         case .tinyASR: "TinyASR"
         case .qwenCleo: "QwenCleo"
+        case .cohere: "Cohere 2B"
         }
+    }
+
+    var spaceNeeded: String {
+        ((Double(package?.bytes ?? 0) + 1_000_000_000) / 1_000_000_000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en")))
     }
 }

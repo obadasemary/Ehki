@@ -1,6 +1,7 @@
 public enum Listener: String, CaseIterable, Codable, Sendable {
     case tinyASR
     case qwenCleo
+    case cohere
 }
 
 public enum SpokenLanguage: String, CaseIterable, Codable, Sendable {

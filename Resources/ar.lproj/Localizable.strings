@@ -2,12 +2,12 @@
 "Right Command ⌘" = "Command اليمين ⌘";
 "Right Control ⌃" = "Control اليمين ⌃";
 "Fn 🌐" = "Fn 🌐";
-"Not enough free space. QwenCleo needs about 3.5 GB." = "المساحة مش كفاية. QwenCleo محتاج حوالي 3.5 جيجا.";
+"Not enough free space. %@ needs about %@ GB." = "المساحة مش كفاية. %@ محتاج حوالي %@ جيجا.";
 "The downloaded file was damaged and was removed. Try again." = "الملف نزل تالف واتمسح. جرب تاني.";
 "The download stopped. Try again and it continues from where it was." = "التحميل وقف. جرب تاني وهيكمل من مكانه.";
 "Writing…" = "بيكتب…";
 "Done" = "تمام";
-"QwenCleo did not answer, so TinyASR wrote this" = "QwenCleo ماردش، فـ TinyASR كتب النص";
+"%@ did not answer, so TinyASR wrote this" = "%@ ماردش، فـ TinyASR كتب النص";
 "Pasted, using TinyASR" = "اتلصق، عن طريق TinyASR";
 "Pasted" = "اتلصق";
 "No speech heard" = "مفيش كلام مسموع";
@@ -58,7 +58,7 @@
 "Version %@" = "الإصدار %@";
 "Your voice never leaves this Mac. The network is used only to download models." = "صوتك مش بيخرج من الماك. الإنترنت بيستخدم بس لتحميل الموديلات.";
 "Open source licenses" = "رخص المصادر المفتوحة";
-"Remove QwenCleo from this Mac?" = "تمسح QwenCleo من الماك؟";
+"Remove %@ from this Mac?" = "تمسح %@ من الماك؟";
 "This frees 2.5 GB. Using it again means downloading it again." = "ده هيفضي 2.5 جيجا. لو حبيت تستخدمه تاني هتحمله من الأول.";
 "Ehki" = "احكي";
 "Home" = "الرئيسية";
@@ -167,7 +167,7 @@
 "Another app blocks the keyboard" = "برنامج تاني مانع الكيبورد";
 "Not listening. Still writing the last one…" = "مش سامعك دلوقتي. لسه بيكتب اللي قبله…";
 "Not listening" = "مش سامعك دلوقتي";
-"QwenCleo is still loading…" = "QwenCleo لسه بيحمّل…";
+"%@ is still loading…" = "%@ لسه بيحمّل…";
 "Left Option ⌥" = "Option الشمال ⌥";
 "Keys for speaking" = "زراير الكلام";
 "How to start" = "طريقة البدء";
@@ -192,3 +192,10 @@
 "Left Command ⌘" = "Command الشمال ⌘";
 "Write English words in English letters" = "اكتب الكلمات الإنجليزي بحروف إنجليزي";
 "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used." = "للكلمات اللي في قوايم احكي الجاهزة. اقفله لو عايزها تفضل زي ما اتسمعت. كلماتك انت شغالة على طول.";
+"Cohere 2B: English words in English letters, with punctuation" = "Cohere 2B: الكلمات الإنجليزي بحروف إنجليزي، وبعلامات ترقيم";
+"Cohere 2B: download…" = "Cohere 2B: تحميل…";
+"Writes most English words in English letters by itself, and adds punctuation. Uses about 2.6 GB of memory while working." = "بيكتب معظم الكلمات الإنجليزي بحروفها لوحده، وبيحط علامات الترقيم. بيستخدم حوالي 2.6 جيجا رام وهو شغال.";
+"2.35 GB" = "2.35 جيجا";
+"This frees 2.35 GB. Using it again means downloading it again." = "ده هيفضي 2.35 جيجا. لو حبيت تستخدمه تاني هتحمله من الأول.";
+"Keep Cohere 2B ready" = "خلي Cohere 2B جاهز";
+"It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "بيرد أسرع بعد ما تبطل شوية، وبيستخدم حوالي 2.6 جيجا رام طول الوقت. لو مقفول، بيخرج من الذاكرة بعد 15 دقيقة من غير استخدام.";
