@@ -346,7 +346,7 @@ Approved with this document on 2027-01-01.
 - Meeting audio is deleted after 7 days; text stays until deleted.
 - Dictation audio is still never written to disk, so History has no playback.
 - Every task owner needs your click, even when it is you.
-- No streaks, scores or "time saved".
+- ~~No streaks, scores or "time saved".~~ Changed 2027-01-02: the Numbers page shows time saved, speaking speed and a daily streak ([#27](https://github.com/obadasemary/Ehki/issues/27)).
 - The Dock icon appears only while the window is open.
 - Notes are written in the language of the interface unless changed; the transcript stays as spoken.
 - Speaker separation waits for phase 5. Until then it is "you" and "the others".
