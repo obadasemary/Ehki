@@ -14,6 +14,8 @@ if [ -z "$ID" ]; then
   echo "No Developer ID certificate for team $TEAM: signing for this Mac only. Permissions reset on every build." >&2
   ID=-
 fi
+OPTIONS=(--force)
+[ "$ID" = - ] || OPTIONS+=(--options runtime)
 
 swift build -c release --product Ehki
 rm -rf "$APP"
@@ -28,7 +30,7 @@ cp Vendor/llama/LICENSE "$C/Resources/Licenses/llama.cpp.txt"
 [ -f build/Ehki.icns ] || { swift scripts/icon.swift build/Ehki.iconset && iconutil -c icns -o build/Ehki.icns build/Ehki.iconset; }
 cp build/Ehki.icns "$C/Resources/"
 
-sign() { codesign --force --options runtime --timestamp="${EHKI_TIMESTAMP:-none}" --sign "$ID" "$@"; }
+sign() { codesign "${OPTIONS[@]}" --timestamp="${EHKI_TIMESTAMP:-none}" --sign "$ID" "$@"; }
 sign "$C"/Helpers/*.dylib
 sign "$C/Helpers/llama-server"
 sign --entitlements Resources/Ehki.entitlements "$APP"
