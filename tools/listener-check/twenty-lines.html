@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احكي: راجع 20 جملة</title>
+<style>
+:root { color-scheme: light dark; --page: #f6f4ef; --card: #fff; --text: #20201d; --soft: #66635b; --line: #dcd8ce; --good: #17693f; --bad: #a8321f; }
+@media (prefers-color-scheme: dark) { :root { --page: #191917; --card: #242421; --text: #eeece5; --soft: #aaa69b; --line: #3c3a35; --good: #6fcf9a; --bad: #f28b75; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.75 -apple-system, "SF Arabic", "Geeza Pro", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 16px 112px; }
+h1 { font-size: 26px; line-height: 1.4; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+.soft { color: var(--soft); font-size: 15px; }
+.line { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.label { color: var(--soft); font-size: 14px; }
+.text { font-size: 19px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; min-height: 44px; padding: 4px 18px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--good); outline-offset: 2px; }
+button[aria-pressed="true"].keep { background: var(--good); border-color: var(--good); color: var(--page); }
+button[aria-pressed="true"].lose { background: var(--bad); border-color: var(--bad); color: var(--page); }
+button:disabled { opacity: .45; cursor: default; }
+.mine { margin: 12px 0 0; font-size: 15px; }
+.bar { position: fixed; inset: auto 0 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
+.bar div { max-width: 720px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; direction: ltr; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1>راجع 20 جملة: المعنى وصل ولا ضاع؟</h1>
+<p>فوق اللي اتقال فعلًا، وتحته اللي البرنامج كتبه. لو حد قرأ المكتوب بس، هيفهم نفس الكلام؟</p>
+<p class="soft">الإملاء، والتشكيل، والكلمة الإنجليزي المكتوبة بالعربي مش غلط طالما مفهومة. الغلط هو كلمة مهمة اتغيرت، أو جزء مهم ناقص، أو كلام زيادة. رأيي بيظهر بعد ما تخلص. حوالي 10 دقايق.</p>
+<div id="lines"></div>
+<section id="result" hidden>
+<h2 id="score" tabindex="-1"></h2>
+<p>انسخ السطور دي وابعتها في الشات:</p>
+<pre id="summary"></pre>
+<button id="copy">انسخ النتيجة</button>
+</section>
+<p class="soft">الجمل من ArzEn (Hamed, Vu, Abdennadher، LREC 2020، برخصة CC BY-SA 4.0) ومن Perle ASR_Code_Switch (برخصة MIT)، بعد شيل علامات الترقيم.</p>
+</main>
+<div class="bar"><div><span id="count" role="status"></span><button id="show" disabled>اعرض النتيجة</button></div></div>
+<script>
+const lines = [{"id": "c045", "said": "يعني ممكن ابقى مثلا بتعامل spontaneously أوي فاللي قدامي ده لسه مايعرفنيش فمش متعود عليا فيخاف يتخض", "heard": "يمكن ابقى مثلا بتعامل spontaneously قوي فاللي قدامي ده لسه ما عرفنيش فمش تقعد عليا فيخاف يتخض", "by": "QwenCleo", "lost": true}, {"id": "h082", "said": "كان عندي interview النهاردة وال hiring manager كان مركز على ال skills بتاعتي", "heard": "كان عندي interview in order to hire a manager كان مركز على skills بتاعتي", "by": "Cohere 2B", "lost": true}, {"id": "c087", "said": "هو أنا بحب دهب عشان هي هادية يعني أنا يعني بحب أن انا الدنيا تبقى هادية meditation كده يعنى", "heard": "هو انا بحب دهب عشان هي هاديه يعني انا يعني بحب ان انا الدنيا تبقى هاديه meditation كده", "by": "QwenCleo", "lost": false}, {"id": "c084", "said": "وبحاول ان احنا حتى لما بيبقى في مثلا قاعدة مع حد لأول مرة بتجنب ال awkward silent moments", "heard": "وبحاول إن إحنا حتى لما ببقى فيه مثلا قعدة مع حد لأول مرة بتجنب ال awkward silent moments", "by": "Cohere Nano", "lost": false}, {"id": "h027", "said": "أنا بحب أبدأ يومي ب iced latte ويكون ال double shot بتاعه مظبوط", "heard": "أنا بحب أبدأ يومي بآيس ثلاثي ويكون الدبل شوت بتاعي مظبوط", "by": "Cohere Nano", "lost": true}, {"id": "c070", "said": "يعني لما أشتغلت على projects تانية يعني انا شغال على عربية", "heard": "يعني لما اشتغلت على projects تانية اه يعني كان شغال على العربية", "by": "Cohere 2B", "lost": false}, {"id": "h001", "said": "ال meeting بتاع النهاردة كان مهم جدا عملنا brainstorming وطلعنا بأفكار هتساعدنا نوصل لل target أسرع", "heard": "الميتنج بتاع النهاردة كان مهم جدا عملنا برين ستورمنج وطلعنا بأفكارها تساعدنا نوصل للتارجت أسرع", "by": "TinyASR", "lost": false}, {"id": "c095", "said": "أكتر كتاب قريته عجبنى هم لأ ماقدرش أقول كتاب واحد بس فى واحد اللي أنا بعقد أكرره كل فترة اسمه ثلاثية غرناطة بتاع رضوى عاشور", "heard": "أكتر كتاب قريته عجبني هو لا ما أقدرش أقول كتاب واحد بس في واحد اللي قام ببعض كرره كل فترة اسمه ثلاثية الغرناطة بتعرضه عاشور", "by": "Cohere Nano", "lost": true}, {"id": "c069", "said": "فدى كانت أحسنهم لإن هى مش مش مثلا بتاخده من his culture and puts him in another cul totally different culture بس هى كل الفكرة أن هم بيتعلموا in English عشان فيه foreigners كتيرة فى الحتة دى يعنى", "heard": "فدي كانت أحسنهم لأن هي مش مثلا بتاخدهم من هيس كلتشر بود سيمينا نذر كول تو تولي دفن كلتشر بس هي كل الفكرة إنهم بيتعلموا إن انجلش عشان في فورنرز كتيرة في الحتة دي يعني", "by": "TinyASR", "lost": true}, {"id": "c086", "said": "أنا بحب ال super hero أفلام مسلسلات comics", "heard": "أنا بحب السوبر هيرو أفلام مسلسلات كوميكس", "by": "TinyASR", "lost": false}, {"id": "c067", "said": "المثابرة برضه أن أنا بفضل ورا الحاجة كتير مش بيأس بسرعة دي برضه ماكنتش موجودة عندى", "heard": "المثابرة برضو إن أنا بفضل ورا الحاجة كتير مش بايقص بسرعة دي برضو ما كانتش موجودة عندي", "by": "Cohere 2B", "lost": true}, {"id": "h066", "said": "ال project manager طلب مني أعمل update على ال status بتاع كل ال tasks اللي معايا", "heard": "الproject manager طلب مني أعمل update على الstatus بتاع كل task سلمها", "by": "QwenCleo", "lost": true}, {"id": "c032", "said": "ساعات ببقى يعني عارف ال moments of glory دي بتيجي ساعات", "heard": "ساعات ببقى يعني عارف الmoments of glory دي بتيجي ساعات", "by": "QwenCleo", "lost": false}, {"id": "h021", "said": "عشان تبقى freelance ناجح لازم يبقى عندك portfolio قوي ده يعتبر ال first impression للعميل", "heard": "عشان تبقى freelance ناجح لازم يبقى عندك بورتفوليو قوي ده يعتبر ال first impression للعميل", "by": "Cohere Nano", "lost": false}, {"id": "c071", "said": "و بعد كده ممكن بقى استخدم ال knowledge بجد اللي انا طلعت بيها من ال phase دي في ان انا اشتغل في شركة برا أو ممكن أبدا ال business بتاعي", "heard": "و بعد كده ممكن بقى استخدم ال knowledge بجد اللى انا طلعت بيها من الفيز دي فى ان انا اشتغل فى شركة برا او ممكن ابدأ البيزنس بتاعى", "by": "Cohere 2B", "lost": false}, {"id": "h059", "said": "محتاجين نعمل session بتاعة brainstorming عشان نطلع بأفكار توصلنا لل target بتاعنا أسرع", "heard": "محتاجين نعمل سيشن بتاعة brainstorming عشان نطلع بأفكار توصلنا للtarget بتاعنا أسرع", "by": "Cohere 2B", "lost": false}, {"id": "c040", "said": "بصحى الصبح بدري كل يوم سواء عندي جامعة أو ماعنديش بقرا شوية من كتاب كده و بعد كده بذاكر و بعد كده بنزل الجامعة لو عندي جامعة أحضر tutorials و بعد كده أرجع تانى أنام شوية أصحى أذاكر و خلاص", "heard": "بصح الصبح بدري كل يوم سواء عندي جامعة وما عنديش بقرأ شوية من كتاب كده وبعد كده بذاكر وبعد كده بنزل الجامعة لو عندي جامعة أحضر توتوريالز وبعد كده أرجع تاني أنام شوية أصحى ذاكر وخلاص", "by": "TinyASR", "lost": false}, {"id": "c042", "said": "فالموضوع دلوقتي هو حلو إن هو سهل الدنيا تبقى أسرع بس طبعا حتة ال communications اللي ما بينا دي بقت قلت أوي", "heard": "فالموضوع دلوقتي هو حلو إن هو سهل الدنيا بتبقى أسرع بس طبعا حتة communication زي ما قلنا دي بقت قلت قوي", "by": "Cohere Nano", "lost": false}, {"id": "h015", "said": "ال campaign الجديدة لازم توصل لل target audience بتاعنا بشكل مظبوط", "heard": "الcampaign الجديدة لازم توصل للtarget audience بتاعنا بشكل مظبوط", "by": "QwenCleo", "lost": false}, {"id": "h068", "said": "النهاردة في ال meeting هنحدد ال scope بتاع المشروع وكل واحد هياخد كام task عشان نضمن team work كويس", "heard": "In Hardofield meeting and had the deliscope with Almasrovadehut can test cash and admontimurch requires", "by": "TinyASR", "lost": true}];
+const store = "ehki-listener-check-1";
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(store)) || {}; } catch {}
+const list = document.getElementById("lines");
+const show = document.getElementById("show");
+const add = (parent, tag, text, name) => { const item = document.createElement(tag); item.textContent = text; if (name) item.className = name; parent.append(item); return item; };
+const word = lost => lost ? "ضاع" : "وصل";
+let finished = false;
+function refresh() {
+  const done = lines.filter(line => line.id in answers).length;
+  document.getElementById("count").textContent = `${done} من ${lines.length}`;
+  show.disabled = done < lines.length;
+  if (finished) reveal();
+}
+function reveal() {
+  const same = lines.filter(line => answers[line.id] === line.lost).length;
+  document.getElementById("score").textContent = `متفقين في ${same} من ${lines.length}`;
+  document.getElementById("summary").textContent = [`agree ${same}/${lines.length}`, ...lines.map((line, index) => `${index + 1} ${line.id} ${line.by}: Obada ${answers[line.id] ? "lost" : "kept"}, marked ${line.lost ? "lost" : "kept"}`)].join("\n");
+  lines.forEach(line => { line.note.hidden = false; line.note.textContent = `${answers[line.id] === line.lost ? "متفقين" : "مختلفين"}: أنا قلت المعنى ${word(line.lost)}. اللي كتبها: ${line.by}`; });
+  document.getElementById("result").hidden = false;
+}
+lines.forEach((line, index) => {
+  const card = add(list, "section", "", "line");
+  card.setAttribute("aria-label", `جملة ${index + 1}`);
+  add(card, "div", `${index + 1}. اللي اتقال`, "label");
+  add(card, "div", line.said, "text").dir = "auto";
+  add(card, "div", "اللي اتكتب", "label");
+  add(card, "div", line.heard, "text").dir = "auto";
+  const row = add(card, "div", "", "choices");
+  const buttons = [false, true].map(lost => {
+    const button = add(row, "button", `المعنى ${word(lost)}`, lost ? "lose" : "keep");
+    button.onclick = () => { answers[line.id] = lost; try { localStorage.setItem(store, JSON.stringify(answers)); } catch {} paint(); refresh(); };
+    return button;
+  });
+  const paint = () => buttons.forEach((button, lost) => button.setAttribute("aria-pressed", answers[line.id] === Boolean(lost)));
+  line.note = add(card, "p", "", "mine");
+  line.note.hidden = true;
+  paint();
+});
+show.onclick = () => { finished = true; reveal(); document.getElementById("score").focus(); document.getElementById("result").scrollIntoView(); };
+document.getElementById("copy").onclick = async event => {
+  const text = document.getElementById("summary");
+  try { await navigator.clipboard.writeText(text.textContent); event.target.textContent = "اتنسخت"; }
+  catch { getSelection().selectAllChildren(text); event.target.textContent = "متحددة، دوس Cmd+C"; }
+};
+refresh();
+</script>
+</body>
+</html>

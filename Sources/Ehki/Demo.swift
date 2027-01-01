@@ -1,0 +1,310 @@
+#if DEBUG
+import AppKit
+import EhkiCore
+import EhkiLibrary
+import SwiftUI
+
+actor MemoryLibrary: DictationLibrary {
+    private var items: [Dictation]
+    private var limit = HistoryLimit.forever
+
+    init(_ items: [Dictation] = []) { self.items = items }
+
+    func add(_ dictation: Dictation) {
+        guard limit != .off else { return }
+        items.append(dictation)
+    }
+
+    func update(_ dictation: Dictation) throws {
+        guard let index = items.firstIndex(where: { $0.id == dictation.id }) else { throw LibraryError.notFound }
+        items[index] = dictation
+    }
+
+    func delete(_ ids: Set<Dictation.ID>) { items.removeAll { ids.contains($0.id) } }
+    func deleteAll() { items = [] }
+    func apply(_ limit: HistoryLimit) { self.limit = limit }
+
+    func dictations(matching search: String, before date: Date?, limit: Int) -> [Dictation] {
+        let wanted = TextRules.folded(search)
+        let matches = items.sorted { $0.date > $1.date }.filter { item in
+            (wanted.isEmpty || TextRules.folded(item.text + " " + item.heard).contains(wanted)) && date.map { item.date < $0 } ?? true
+        }
+        return Array(matches.prefix(limit))
+    }
+
+    func wordCount(since date: Date) -> Int {
+        items.filter { $0.date >= date }.reduce(0) { $0 + TextRules.wordCount($1.text) }
+    }
+}
+
+private actor QuietMicrophone: Recording {
+    let level: @Sendable (Float) -> Void
+    private var moving: Task<Void, Never>?
+    init(level: @escaping @Sendable (Float) -> Void) { self.level = level }
+
+    func start() {
+        moving = Task { [level] in
+            for step in 0..<40 {
+                level(0.03 + 0.12 * Float(abs(sin(Double(step) * 0.9) * sin(Double(step) * 0.31))))
+                await Task.yield()
+            }
+        }
+    }
+
+    func stop() -> [Float] { [] }
+}
+
+@MainActor
+enum Demo {
+    static let folder = ProcessInfo.processInfo.environment["EHKI_DEMO"]
+    static var isOn: Bool { folder != nil }
+    private static var suites: [String] = []
+
+    private static func quit() -> Never {
+        for suite in suites {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: .libraryDirectory.appending(path: "Preferences/\(suite).plist"))
+        }
+        exit(0)
+    }
+
+    private static func place(_ library: @escaping @Sendable () throws -> any DictationLibrary, allowed: Bool = true) -> Place {
+        let suite = "ehki.demo.\(UUID().uuidString)"
+        suites.append(suite)
+        let defaults = UserDefaults(suiteName: suite)!
+        return Place(
+            folder: URL(filePath: folder!).appending(path: UUID().uuidString), defaults: defaults, listensToKeys: false,
+            openLibrary: library, setLibraryAside: {}, canListen: { allowed }, canType: { allowed },
+            microphones: { [Microphone(id: "demo", name: "MacBook Pro")] }, defaultMicrophone: { Microphone(id: "demo", name: "MacBook Pro") },
+            makeRecorder: { _, level in QuietMicrophone(level: level) }, makeMeter: { _, level in QuietMicrophone(level: level) }
+        )
+    }
+
+    static func makeModel() -> AppModel { full() }
+
+    private static let pills: [DictationSession.Phase] = [
+        .listening, .working, .finished(.written(.pasted, usedBackup: false)), .finished(.written(.refused, usedBackup: false)),
+        .finished(.cancelled), .finished(.listenerFailed), .finished(.noSpeech),
+    ]
+
+    private static func full(finished: Bool = true) -> AppModel {
+        let items = samples()
+        let model = AppModel(place: place { MemoryLibrary(items) })
+        model.settings.finishedSetup = finished
+        model.words.words = [
+            Word(written: "deploy", heard: ["دبلوي", "ديبلوى"]), Word(written: "staging", heard: ["ستيجنج", "استيدجنج"]),
+            Word(written: "checkout", heard: ["تشيك أوت"]), Word(written: "سارة", heard: ["صارة"]),
+        ]
+        return model
+    }
+
+    private static func samples() -> [Dictation] {
+        let day = Calendar.current.startOfDay(for: .now)
+        func item(_ days: Int, _ hour: Int, _ minute: Int, _ app: String, _ text: String, _ heard: String? = nil) -> Dictation {
+            let start = Calendar.current.date(byAdding: .day, value: -days, to: day)!
+            return Dictation(
+                date: start + TimeInterval(hour * 3600 + minute * 60), text: text, heard: heard ?? text, appName: app, appBundleID: nil,
+                listener: .tinyASR
+            )
+        }
+        return [
+            item(0, 10, 42, "Slack", "ابعتلي الـ screenshot بتاع صفحة الدفع لو سمحت.", "ابعتلي السكرينشوت بتاع صفحة الدفع لو سمحت."),
+            item(0, 10, 15, "Xcode", "الزرار بيختفي لما اللغة تبقى عربي، محتاج نبص عليه في الـ staging.",
+                 "الزرار بيختفي لما اللغة تبقى عربي، محتاج نبص عليه في الستيجنج."),
+            item(0, 9, 58, "Safari", "Can you check why the first load is slow?"),
+            item(0, 9, 31, "Notes", "هعمل ديبلوي للنسخة الجديدة بعد الغدا."),
+            item(1, 17, 20, "Notes", "محتاجين نراجع الكلام اللي في أول شاشة قبل ما نسلمها."),
+            item(1, 16, 5, "Mail", "Thanks, I will look at it tomorrow morning."),
+            item(3, 13, 12, "Slack", "merge الـ pull request ده بعد الـ code review، والـ tests لازم تعدي الأول!",
+                 "ميرج البول ريكويست ده بعد الكود ريفيو، والتستات لازم تعدي الأول!"),
+            item(3, 11, 2, "رسائل", "عندنا إجتماع الساعة 5:30 مع سارة."),
+        ]
+    }
+
+    static func run(_ model: AppModel) {
+        guard let output = ProcessInfo.processInfo.environment["EHKI_SHOTS"] else {
+            model.start()
+            model.windows.show(model)
+            return
+        }
+        NSApp.setActivationPolicy(.accessory)
+        print("direction", NSApp.userInterfaceLayoutDirection.rawValue, "menu", NSApp.mainMenu?.items.map(\.title) ?? [])
+        Task {
+            if ProcessInfo.processInfo.environment["EHKI_TRY"] != nil {
+                await tryWindow(into: URL(filePath: output))
+                quit()
+            }
+            await shoot(into: URL(filePath: output))
+            quit()
+        }
+    }
+
+    private static func tryWindow(into folder: URL) async {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let model = full()
+        model.start()
+        await model.history.waitUntilDone()
+        print("before", NSApp.activationPolicy().rawValue)
+        model.navigation.fix(model.history.today.last!)
+        model.windows.show(model)
+        try? await Task.sleep(for: .milliseconds(500))
+        print("open", NSApp.activationPolicy().rawValue, model.windows.main?.isVisible ?? false)
+        guard let window = model.windows.main, let content = window.contentView else { return }
+        let isArabic = AppLanguage.isArabic
+        func click(_ x: Double, _ y: Double) async {
+            for kind in [NSEvent.EventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+                let event = NSEvent.mouseEvent(
+                    with: kind, location: NSPoint(x: x, y: content.bounds.height - y), modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                    clickCount: kind == .mouseMoved ? 0 : 1, pressure: kind == .leftMouseDown ? 1 : 0
+                )!
+                window.sendEvent(event)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
+        print("key", window.isKeyWindow, "active", NSApp.isActive)
+        await click(isArabic ? 770 : 90, 60)
+        print("sidebar click works", model.navigation.page == .home)
+        model.navigation.fix(model.history.today.last!)
+        try? await Task.sleep(for: .milliseconds(300))
+await click(isArabic ? 577 : 426, 141)
+        try? await Task.sleep(for: .milliseconds(300))
+        print("typing in", window.firstResponder.map { String(describing: type(of: $0)) } ?? "")
+        (window.firstResponder as? NSTextView)?.insertText("deploy", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try? await Task.sleep(for: .milliseconds(300))
+        if let picture = picture(of: window) {
+            try? NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])?
+                .write(to: folder.appending(path: "try-\(isArabic ? "ar" : "en").png"))
+        }
+        let enter = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+        )!
+        NSApp.postEvent(enter, atStart: false)
+        try? await Task.sleep(for: .milliseconds(300))
+        await model.history.waitUntilDone()
+        print("fixed", model.history.today.last?.text ?? "", model.navigation.fixing == nil, model.words.words[0])
+        model.settings.finishedSetup = false
+        try? await Task.sleep(for: .milliseconds(300))
+        print("first run microphone", model.microphoneCheck.state)
+        window.performClose(nil)
+        try? await Task.sleep(for: .milliseconds(300))
+        print("closed", NSApp.activationPolicy().rawValue, "microphone", model.microphoneCheck.state)
+    }
+
+    private static func shoot(into folder: URL) async {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let language = AppLanguage.isArabic ? "ar" : "en"
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            NSApp.appearance = NSAppearance(named: name)
+            let suffix = "\(language)-\(name == .aqua ? "light" : "dark")"
+            for width in [860.0, 480.0] {
+                let size = width > 500 ? suffix : "\(suffix)-narrow"
+                for page in Page.allCases {
+                    let model = full()
+                    model.navigation.go(to: page)
+                    await save(model, width: width, height: page == .settings ? 980 : 700, to: folder.appending(path: "\(page)-\(size).png"))
+                }
+                let fixing = full()
+                let item = samples()[3]
+                fixing.navigation.go(to: .history)
+                await save(
+                    PageFrame(model: fixing) { FixPage(model: fixing, dictation: item, selection: 1...1, correction: "deploy") },
+                    width: width, height: 620, to: folder.appending(path: "fix-\(size).png")
+                )
+                let first = full(finished: false)
+                await save(first, width: width, height: 780, to: folder.appending(path: "first-run-\(size).png"))
+            }
+            let mixed = full()
+            mixed.navigation.go(to: .history)
+            await save(
+                PageFrame(model: mixed) { FixPage(model: mixed, dictation: samples()[6], selection: 2...3, correction: "PR") },
+                width: 860, height: 620, to: folder.appending(path: "fix-mixed-\(suffix).png")
+            )
+            let warned = full()
+            warned.navigation.go(to: .history)
+            let ordinary = samples()[4]
+            await save(
+                PageFrame(model: warned) { FixPage(model: warned, dictation: ordinary, selection: 2...2, correction: "copy") },
+                width: 860, height: 620, to: folder.appending(path: "fix-ordinary-\(suffix).png")
+            )
+            let open = samples()
+            let opened = AppModel(place: place { MemoryLibrary(open) })
+            opened.settings.finishedSetup = true
+            opened.navigation.go(to: .history)
+            await save(
+                PageFrame(model: opened) { HistoryPage(model: opened, opened: open[1].id) },
+                width: 860, height: 700, to: folder.appending(path: "history-open-\(suffix).png"), prepare: opened
+            )
+            let adding = full()
+            adding.navigation.go(to: .words)
+            await save(
+                PageFrame(model: adding) { WordsPage(model: adding, editing: adding.words.words[0]) },
+                width: 860, height: 780, to: folder.appending(path: "words-edit-\(suffix).png")
+            )
+            for page in [Page.home, .history, .words] {
+                let empty = AppModel(place: place { MemoryLibrary() })
+                empty.settings.finishedSetup = true
+                empty.navigation.go(to: page)
+                await save(empty, width: 860, height: 620, to: folder.appending(path: "\(page)-empty-\(suffix).png"))
+            }
+            let broken = AppModel(place: place({ throw LibraryError.keyMissing }, allowed: false))
+            broken.settings.finishedSetup = true
+            await save(broken, width: 860, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
+            await savePills(to: folder.appending(path: "pills-\(suffix).png"))
+        }
+    }
+
+    private static func savePills(to file: URL) async {
+        let model = full()
+        let list = VStack(spacing: 4) {
+            ForEach(pills.indices, id: \.self) { index in
+                PillView(model: model, sample: pills[index]).frame(height: 54)
+            }
+        }
+        .padding().frame(width: 460).background(Color(white: 0.55))
+        await save(list, width: 460, height: Double(pills.count) * 58 + 30, to: file)
+    }
+
+    private typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+
+    private static func picture(of window: NSWindow) -> CGImage? {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
+        let capture = unsafeBitCast(symbol, to: Capture.self)
+        return capture(.null, CGWindowListOption.optionIncludingWindow.rawValue, UInt32(window.windowNumber),
+                       CGWindowImageOption.boundsIgnoreFraming.rawValue)?.takeRetainedValue()
+    }
+
+    private static func save(_ model: AppModel, width: Double, height: Double, to file: URL) async {
+        await save(MainView(model: model), width: width, height: height, to: file, prepare: model)
+    }
+
+    private static func save(_ view: some View, width: Double, height: Double, to file: URL, prepare model: AppModel? = nil) async {
+        model?.start()
+        await model?.history.waitUntilDone()
+        let owner = model ?? full()
+        let window = owner.windows.make(owner)
+        window.contentViewController = NSHostingController(rootView: view.followsAppLanguage())
+        window.setContentSize(NSSize(width: width, height: height))
+        window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+        window.orderFrontRegardless()
+        try? await Task.sleep(for: .milliseconds(450))
+        await model?.history.waitUntilDone()
+        window.layoutIfNeeded()
+        if let picture = picture(of: window) {
+            try? NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])?.write(to: file)
+        }
+        window.delegate = nil
+        window.orderOut(nil)
+    }
+}
+
+private struct PageFrame<Content: View>: View {
+    let model: AppModel
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        WindowFrame(navigation: model.navigation) { content }
+    }
+}
+#endif

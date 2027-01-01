@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld dictations could not be read.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%lld من المحفوظ مش بيتقروا.</string>
+			<key>many</key>
+			<string>%lld من المحفوظ مش بيتقروا.</string>
+			<key>one</key>
+			<string>في كلام واحد محفوظ مش بيتقري.</string>
+			<key>other</key>
+			<string>%lld من المحفوظ مش بيتقروا.</string>
+			<key>two</key>
+			<string>في اتنين محفوظين مش بيتقروا.</string>
+			<key>zero</key>
+			<string>كل السجل اتقرا.</string>
+		</dict>
+	</dict>
+	<key>%lld words added or changed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%lld كلمات اتضافت أو اتغيرت</string>
+			<key>many</key>
+			<string>%lld كلمة اتضافت أو اتغيرت</string>
+			<key>one</key>
+			<string>كلمة واحدة اتضافت أو اتغيرت</string>
+			<key>other</key>
+			<string>%lld كلمة اتضافت أو اتغيرت</string>
+			<key>two</key>
+			<string>كلمتين اتضافوا أو اتغيروا</string>
+			<key>zero</key>
+			<string>مفيش حاجة جديدة في الملف</string>
+		</dict>
+	</dict>
+	<key>%lld words this week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>few</key>
+			<string>%lld كلمات الأسبوع ده</string>
+			<key>many</key>
+			<string>%lld كلمة الأسبوع ده</string>
+			<key>one</key>
+			<string>كلمة واحدة الأسبوع ده</string>
+			<key>other</key>
+			<string>%lld كلمة الأسبوع ده</string>
+			<key>two</key>
+			<string>كلمتين الأسبوع ده</string>
+			<key>zero</key>
+			<string>مفيش كلمات الأسبوع ده</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

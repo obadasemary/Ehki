@@ -1,0 +1,163 @@
+import EhkiCore
+import EhkiLibrary
+import ServiceManagement
+import SwiftUI
+
+struct SettingsPage: View {
+    let model: AppModel
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            PageView(title: "Settings") {
+                SectionTitle("Dictation")
+                DictationSettings(model: model)
+                SectionTitle("Listeners")
+                ListenerCards(model: model).id("listeners")
+                SectionTitle("Privacy and storage")
+                PrivacySettings(model: model)
+                SectionTitle("About")
+                About()
+            }
+            .onChange(of: model.navigation.wantsListeners, initial: true) { _, wants in
+                guard wants else { return }
+                model.navigation.wantsListeners = false
+                DispatchQueue.main.async { scroll.scrollTo("listeners", anchor: .top) }
+            }
+        }
+    }
+}
+
+private struct Setting<Value: View>: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                if let detail {
+                    Text(detail).font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            value.labelsHidden().fixedSize()
+        }
+        .frame(minHeight: 24)
+    }
+}
+
+private struct DictationSettings: View {
+    let model: AppModel
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginFailed = false
+
+    var body: some View {
+        @Bindable var settings = model.settings
+        Rows {
+            Setting(
+                title: "Hold to speak",
+                detail: "Double-tap it to keep listening without holding, then press once to stop. Esc cancels."
+            ) { KeyPicker(model: model) }
+            Setting(title: "Language you speak") {
+                Picker("Language you speak", selection: $settings.language) {
+                    Text("Detect each time").tag(SpokenLanguage.automatic)
+                    Text("Arabic, with English words").tag(SpokenLanguage.arabic)
+                    Text("English").tag(SpokenLanguage.english)
+                }
+            }
+            Setting(title: "Microphone") { MicrophonePicker(model: model) }
+            Setting(title: "Open at login", detail: loginFailed ? "macOS did not allow this change." : nil) {
+                Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.on).onChange(of: opensAtLogin, changeLogin)
+            }
+        }
+    }
+
+    private func changeLogin() {
+        guard opensAtLogin != (SMAppService.mainApp.status == .enabled) else { return }
+        do {
+            try opensAtLogin ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+            loginFailed = false
+        } catch {
+            loginFailed = true
+            opensAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+}
+
+private struct PrivacySettings: View {
+    let model: AppModel
+    @State private var isDeleting = false
+    @State private var isShortening = false
+
+    var body: some View {
+        HistoryProblem(history: model.history)
+        Rows {
+            Setting(
+                title: "Keep history",
+                detail: "Only text, encrypted, on this Mac. Text written in a password field is never kept."
+            ) {
+                Picker("Keep history", selection: Binding(get: { model.settings.historyLimit }, set: { choose($0) })) {
+                    Text("Until I delete it").tag(HistoryLimit.forever)
+                    Text("30 days").tag(HistoryLimit.thirtyDays)
+                    Text("Off").tag(HistoryLimit.off)
+                }
+                .confirmationDialog("Keep only the last 30 days?", isPresented: $isShortening) {
+                    Button("Delete older dictations", role: .destructive) { model.keepHistory(.thirtyDays) }
+                } message: {
+                    Text("Anything older is deleted now, and cannot be brought back.")
+                }
+            }
+            if model.settings.historyLimit == .off {
+                Text("Nothing new is saved. What was saved before stays until you delete it.")
+                    .font(.system(size: 12)).foregroundStyle(Palette.dim)
+            }
+            Setting(
+                title: "Sound",
+                detail: "The last dictation stays in memory until the next one, or 5 minutes, for Undo and Retry. It is never saved to a file."
+            ) { EmptyView() }
+            Button("Delete all history…") { isDeleting = true }.buttonStyle(.ehkiDanger)
+                .confirmationDialog("Delete all history?", isPresented: $isDeleting) {
+                    Button("Delete all history", role: .destructive) { model.history.deleteAll() }
+                } message: {
+                    Text("Every saved dictation is deleted from this Mac. Your words stay. It cannot be undone.")
+                }
+        }
+    }
+
+    private func choose(_ limit: HistoryLimit) {
+        if limit == .thirtyDays { isShortening = true } else { model.keepHistory(limit) }
+    }
+}
+
+private struct About: View {
+    @Environment(\.isNarrow) private var isNarrow
+
+    var body: some View {
+        let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+        layout {
+            details
+            Button("Open source licenses") {
+                NSWorkspace.shared.open(Bundle.main.resourceURL!.appending(path: "Licenses"))
+            }
+            .buttonStyle(.ehkiSmall)
+        }
+        .card()
+    }
+
+    private var details: some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text("Ehki").fontWeight(.semibold)
+                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .foregroundStyle(Palette.dim)
+                }
+                Text("Your voice never leaves this Mac. The network is used only to download models.")
+                    .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+        }
+    }
+}

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ehki window and meetings mockup</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.5}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #4B93C4;outline-offset:2px}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-block-end:10px}
+.seg{display:inline-flex;border:1px solid var(--border,#8886);border-radius:8px;overflow:hidden}
+.seg button{padding:6px 14px;font-size:13px;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--foreground,CanvasText);color:var(--background,Canvas)}
+.stages{display:flex;flex-wrap:wrap;gap:6px;margin-block-end:8px}
+.stages button{padding:4px 11px;font-size:13px;border:1px solid var(--border,#8886);border-radius:99px;min-height:30px}
+.stages button[aria-pressed=true]{border-color:var(--foreground,CanvasText);background:var(--foreground,CanvasText);color:var(--background,Canvas)}
+.cap{font-size:13px;color:var(--muted-foreground,GrayText);margin:0 0 12px;min-height:40px}
+.cap b{color:var(--foreground,CanvasText);font-weight:600}
+
+.k{--bg:#F7F8FA;--side:#ECEFF3;--card:#FFF;--line:#DCE1E9;--ink:#1A1E27;--dim:#596273;--you:#8F5400;--youf:#E39B32;--youb:#FBF0DE;--them:#1D5C87;--themf:#4B93C4;--themb:#E6F0F8;--rec:#CF3434;--warnb:#FBEBD9;--warn:#7A4300;--ok:#1E7145;
+ color:var(--ink);font-variant-numeric:tabular-nums}
+.k.dark{--bg:#191C23;--side:#13161C;--card:#22262F;--line:#343A47;--ink:#E9ECF2;--dim:#A3ABBA;--you:#F1B65E;--youf:#E39B32;--youb:#3A2D18;--them:#86BFE6;--themf:#5AA2D4;--themb:#1C3142;--rec:#FF6F66;--warnb:#3B2C18;--warn:#F4C482;--ok:#76CC9C}
+.win{container-type:inline-size;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0003}
+.frame{display:grid;grid-template-columns:168px minmax(0,1fr);height:610px}
+.side{background:var(--side);border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lights{display:flex;gap:7px;padding:0 6px 14px}
+.lights i{width:11px;height:11px;border-radius:50%;background:#EE6A5F}.lights i:nth-child(2){background:#F5BD4F}.lights i:nth-child(3){background:#61C454}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:7px;width:100%;min-height:34px;font-weight:500}
+.nav svg{flex:none;width:18px;height:18px}
+.nav[aria-current=page]{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.nav .dot{width:8px;height:8px;border-radius:50%;background:var(--rec);margin-inline-start:auto}
+.out{margin-block-start:auto;padding:0 4px 10px}
+.out span{display:block;font-size:12px;color:var(--dim);margin-block-end:5px}
+.sw{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--bg);font-size:12.5px}
+.sw b,.sw i{flex:1;text-align:center;padding:4px 2px;font-style:normal;font-weight:500}
+.sw b{background:var(--ink);color:var(--bg)}.sw i{color:var(--dim)}
+.main{overflow:auto;padding:20px 22px;min-width:0}
+h2{font-size:21px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:13px;margin:18px 0 6px;font-weight:600;color:var(--dim)}
+p{margin:0}
+.head{display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-block-end:14px}
+.sub{color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-weight:500;font-size:13px;min-height:32px;white-space:nowrap}
+.btn.p{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.s{padding:3px 9px;min-height:26px;font-size:12.5px}
+.btn.d{color:var(--rec)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.note{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--warnb);color:var(--warn);border-radius:9px;padding:9px 12px;font-size:13px;margin-block-end:12px;flex-wrap:wrap}
+.note .btn{background:transparent;border-color:currentColor;color:inherit}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.facts>div{padding-inline:14px;border-inline-start:1px solid var(--line);min-width:0}
+.facts>div:first-child{padding-inline-start:0;border:0}
+.facts span{display:block;font-size:12px;color:var(--dim)}
+.facts b{font-weight:600}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.list>li{padding:10px 14px;border-block-start:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between}
+.list>li:first-child{border:0}
+.list .t{min-width:0;flex:1}
+.list .t>div:first-child{unicode-bidi:plaintext;text-align:left}
+[dir=rtl] .list .t>div:first-child{text-align:right}
+.meta{font-size:12px;color:var(--dim)}
+.tag{font-size:12px;padding:1px 8px;border-radius:5px;background:var(--side);color:var(--dim);white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.w{background:var(--warnb);color:var(--warn)}.tag.r{color:var(--rec)}
+.search{width:100%;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:7px 11px;color:var(--dim);font-size:13px;margin-block-end:4px}
+.field{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 10px;min-height:34px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+label,.lab{font-size:12.5px;color:var(--dim);display:block;margin:12px 0 4px}
+.who{font-weight:600;white-space:nowrap}.you{color:var(--you)}.them{color:var(--them)}
+.lane{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center;padding-block:5px}
+.wave{display:flex;align-items:center;gap:2px;height:30px;direction:ltr;overflow:hidden;justify-content:flex-end}
+.wave i{flex:none;width:3px;border-radius:2px;background:var(--youf)}
+.wave.th i{background:var(--themf)}
+.strip{direction:ltr;display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--side);gap:1px}
+.strip i{background:var(--youf)}.strip i.b{background:var(--themf)}.strip i.g{background:transparent}
+.marks{direction:ltr;position:relative;height:16px;font-size:11.5px;color:var(--dim)}
+.marks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.pad{min-height:172px}
+.pad p{padding-block:4px;display:flex;gap:10px}
+.pad time,.src{font-size:12px;color:var(--dim);flex:none}
+.caret{display:inline-block;width:1.5px;height:16px;background:var(--ink);vertical-align:-3px}
+.tabs{display:flex;gap:18px;border-block-end:1px solid var(--line);margin-block-end:4px}
+.tabs button{padding:6px 1px 7px;color:var(--dim);font-weight:500;border-block-end:2px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.pts{list-style:none;padding:0;margin:0}
+.pts li{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding-block:5px}
+.pts li>div{min-width:0}
+.src{border:1px solid var(--line);border-radius:5px;padding:0 7px;background:var(--card);direction:ltr;color:var(--ink);min-height:22px}
+.own{font-size:12.5px;color:var(--dim)}
+.mine{border-inline-start:3px solid var(--youf);padding-inline-start:10px}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:grid;grid-template-columns:44px 74px minmax(0,1fr);gap:10px;padding:7px 8px;border-radius:7px}
+.lines li.on{background:var(--themb)}
+.lines time{font-size:12px;color:var(--dim);direction:ltr;padding-block-start:2px}
+.lines .x{direction:rtl;text-align:right}
+.gap{color:var(--dim);font-size:12.5px;text-align:center;padding:6px}
+.fixs{font-size:18px;line-height:2;direction:rtl;text-align:right}
+.fixs mark{background:var(--youb);color:var(--you);border-radius:5px;padding:2px 6px;outline:1.5px solid var(--youf)}
+.chip{border:1px solid var(--line);border-radius:5px;padding:1px 8px;font-size:13px;background:var(--card)}
+.set{display:grid;gap:0}
+.set>div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 14px;border-block-start:1px solid var(--line)}
+.set>div:first-child{border:0}
+.tog{display:inline-block;vertical-align:middle;width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.tog::after{content:"";position:absolute;inset-block-start:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005}
+.tog.on{background:var(--ok)}.tog.on::after{inset-inline-start:16px}
+.dark .tog.on{background:#3B8F61}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12.5px;font-weight:600}
+.steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:var(--card)}
+.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-block:4px 8px}
+
+.desk{margin-block-start:16px;border-radius:12px;padding:16px;background:linear-gradient(160deg,#C9D3DF,#AEBBCB);border:1px solid #0001}
+.desk.dark{background:linear-gradient(160deg,#2B3340,#1A2029)}
+.desk h3{margin:0 0 12px;color:var(--ink)}
+.pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.pills figure{margin:0;display:grid;gap:5px;justify-items:center}
+.pills figcaption{font-size:12px;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:9px;height:38px;padding-inline:15px;border-radius:99px;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 10px #0003;font-size:13px;font-weight:500;white-space:nowrap}
+.pill .rec{width:8px;height:8px;border-radius:50%;background:var(--rec)}
+.pill .wave{height:18px}
+.pill .btn{min-height:24px;padding:1px 9px;font-size:12.5px;border-radius:99px;background:var(--bg)}
+.pill .v{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);border-block-start-color:var(--ink);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.foot{font-size:12.5px;color:var(--muted-foreground,GrayText);margin-block-start:10px}
+
+@container (max-width:560px){
+ .frame{grid-template-columns:50px minmax(0,1fr);height:690px}
+ .side{padding-inline:7px}.nav{justify-content:center;padding:7px 0;position:relative}.nav span{display:none}.nav .dot{position:absolute;inset-inline-end:3px;inset-block-start:5px}
+ .lights{flex-direction:column;align-items:center;gap:5px;padding-inline:0}
+ .out{display:none}.side .nav:last-child{margin-block-start:auto}
+ .main{padding:16px 13px}
+ .facts{grid-template-columns:1fr;gap:8px}.facts>div{padding:0;border:0;display:flex;justify-content:space-between;gap:10px}
+ .lines li{grid-template-columns:42px minmax(0,1fr)}.lines .x{grid-column:1/-1}
+ .pts li{flex-wrap:wrap;gap:4px 10px}
+ .lane{grid-template-columns:62px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const START={lang:'ar',theme:null,stage:'live'};
+const S={...START,theme:START.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')};
+const t=(ar,en)=>S.lang==='ar'?ar:en;
+const ic=d=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+ home:ic('<path d="M3 9l7-6 7 6v8H3z"/><path d="M8 17v-5h4v5"/>'),
+ meet:ic('<path d="M3 4h9v7H7l-4 3z"/><path d="M14.5 8H17v9l-3-2.5H9V13"/>'),
+ hist:ic('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>'),
+ word:ic('<path d="M4 3h9a3 3 0 013 3v11H7a3 3 0 01-3-3z"/><path d="M8 7h4M8 10h4"/>'),
+ set:ic('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>')};
+function wave(n,seed,cls=''){let s=seed,h='';for(let i=0;i<n;i++){s=(s*9301+49297)%233280;const r=s/233280,env=.35+.65*Math.abs(Math.sin((i+seed)/6.5));h+=`<i style="height:${Math.max(10,Math.round(r*env*100))}%"></i>`}return `<div class="wave ${cls}" aria-hidden="true">${h}</div>`}
+const quiet=(n,cls)=>`<div class="wave ${cls}" aria-hidden="true">${'<i style="height:10%"></i>'.repeat(n)}</div>`;
+
+const STAGES=[
+ ['home','home',t=>t('الرئيسية','Home'),2],
+ ['list','meet',t=>t('الاجتماعات','Meetings'),3],
+ ['setup','meet',t=>t('أول مرة','First time'),3],
+ ['start','meet',t=>t('بداية اجتماع','Starting'),3],
+ ['live','meet',t=>t('أثناء الاجتماع','During'),3],
+ ['notes','meet',t=>t('الملخص','Notes'),4],
+ ['script','meet',t=>t('النص','Transcript'),3],
+ ['hist','hist',t=>t('السجل','History'),2],
+ ['fix','hist',t=>t('تصحيح كلمة','Fix a word'),2],
+ ['words','word',t=>t('الكلمات','Words'),2],
+ ['set','set',t=>t('الإعدادات','Settings'),2]];
+const CAP={
+ home:['كل اللي قلته النهاردة، وفوقه أي حاجة محتاجة تتصلح.','What you said today, with anything that needs fixing on top.'],
+ list:['كل اجتماع بحالته: جاهز، بيتكتب، أو محتاج نظرة.','Every meeting with its state: ready, being written, or needs a look.'],
+ setup:['بتظهر مرة واحدة، لما تفتح الاجتماعات أول مرة.','Shown once, the first time you open Meetings.'],
+ start:['مفيش تسجيل بيبدأ لوحده. والرسالة جاهزة تبعتها للناس.','Nothing records by itself. The message to the others is ready to copy.'],
+ live:['صوتك بلون وصوت الباقيين بلون. وتحتهم ورقة تكتب فيها.','Your voice in one colour, the others in another, with a page to write on.'],
+ notes:['كل نقطة عليها وقتها، وتفتح الكلام الأصلي. اسم المسؤول اقتراح لحد ما توافق.','Each point has a time that opens the original words. An owner is a suggestion until you accept it.'],
+ script:['الكلام زي ما اتقال، والإنجليزي بحروفه.','The words as spoken, with English in English letters.'],
+ hist:['النص بس هو اللي بيتحفظ. صوت الإملاء مش بيتحفظ.','Only text is kept. The sound of a dictation is never saved.'],
+ fix:['دوس على الكلمة الغلط، اكتب الصح، واحكي يفتكرها.','Click the wrong word, type the right one, and Ehki remembers.'],
+ words:['كلماتك، ومجموعات جاهزة تشغلها أو تقفلها.','Your words, and ready packs you switch on or off.'],
+ set:['صفحة واحدة. حسابات الـ AI بتيجي مع المرحلة 4.','One page. AI accounts arrive with phase 4.']};
+
+const src=x=>`<button class="src" data-go="script" aria-label="${t('افتح الكلام عند','Open the words at')} ${x}">${x}</button>`;
+const dict=(x,app,time,extra='')=>`<li><div class="t"><div>${x}</div><div class="meta">${app} · <bdi>${time}</bdi></div></div>${extra}</li>`;
+const fixb=()=>`<button class="btn s" data-go="fix">${t('صحح كلمة','Fix a word')}</button>`;
+
+const P={
+home:()=>`<div class="head"><h2>${t('الرئيسية','Home')}</h2><button class="btn p" data-go="start">${t('ابدأ اجتماع','Start a meeting')}</button></div>
+<div class="note"><span>${t('اجتماع <bdi>Weekly sync</bdi>: صوت الباقيين اختفى 6 دقايق.','<bdi>Weekly sync</bdi>: the others were silent for 6 minutes.')}</span><button class="btn s" data-go="list">${t('شوف','Look')}</button></div>
+<div class="card facts"><div><span>${t('اضغط واتكلم','Hold and speak')}</span><b>${t('Option اليمين','Right Option ⌥')}</b></div><div><span>${t('الميكروفون','Microphone')}</span><b class="row" style="gap:8px;flex-wrap:nowrap">MacBook Pro <button class="btn s">${t('جرّبه','Test')}</button></b></div><div><span>${t('مين بيسمع','Listener')}</span><b>TinyASR</b></div></div>
+<h3>${t('النهاردة','Today')}</h3>
+<ul class="list">
+${dict('ابعتلي الـ screenshot بتاع صفحة الدفع لو سمحت.','Slack','10:42',fixb())}
+${dict('الزرار بيختفي لما اللغة تبقى عربي، محتاج نبص عليه.','Xcode','10:15',fixb())}
+${dict('Can you check why the first load is slow?','Safari','09:58',fixb())}
+${dict('هعمل ديبلوي للنسخة الجديدة بعد الغدا.','Notes','09:31',fixb())}
+</ul>
+<p class="sub" style="margin-block-start:10px">${t('1,840 كلمة الأسبوع ده','1,840 words this week')}</p>`,
+
+list:()=>`<div class="head"><h2>${t('الاجتماعات','Meetings')}</h2><button class="btn p" data-go="start">${t('ابدأ اجتماع','Start a meeting')}</button></div>
+<div class="search">${t('دوّر في الاجتماعات','Search meetings')}</div>
+<h3>${t('النهاردة','Today')}</h3>
+<ul class="list">
+<li><button class="t" data-go="notes"><div><b>${t('مراجعة الـ release','Release review')}</b></div><div class="meta"><bdi>11:00</bdi> · ${t('42 دقيقة · قرار واحد · مهمتين','42 min · 1 decision · 2 tasks')}</div></button><span class="tag ok">${t('جاهز','Ready')}</span></li>
+<li><div class="t"><div><b>${t('مكالمة التصميم','Design call')}</b></div><div class="meta"><bdi>13:30</bdi> · ${t('25 دقيقة','25 min')}</div></div><span class="tag">${t('بيتكتب 60%','Writing 60%')}</span></li>
+</ul>
+<h3>${t('امبارح','Yesterday')}</h3>
+<ul class="list">
+<li><div class="t"><div><b>Weekly sync</b></div><div class="meta"><bdi>16:00</bdi> · ${t('58 دقيقة · صوت الباقيين اختفى من 20:10 لـ 26:15','58 min · the others were silent from 20:10 to 26:15')}</div></div><span class="tag w">${t('محتاج نظرة','Needs a look')}</span></li>
+<li><div class="t"><div><b>${t('تخطيط الشهر','Month planning')}</b></div><div class="meta"><bdi>12:00</bdi> · ${t('نص بس، من غير ملخص','Transcript only, no notes')}</div></div><span class="tag ok">${t('جاهز','Ready')}</span></li>
+</ul>
+<p class="sub" style="margin-block-start:12px">${t('الصوت بيتمسح بعد 7 أيام. النص بيفضل لحد ما تمسحه.','Audio is deleted after 7 days. Text stays until you delete it.')}</p>`,
+
+setup:()=>`<h2>${t('احكي يسمع الاجتماع معاك','Ehki follows the meeting with you')}</h2><p class="sub" style="margin:4px 0 16px">${t('بيسمع من جهازك إنت. مفيش حد زيادة بيدخل المكالمة، والصوت مش بيخرج من الـ Mac.','It listens on your own Mac. Nobody extra joins the call, and the audio never leaves it.')}</p>
+<div class="card"><div class="lane"><span class="who you">${t('إنت','You')}</span>${wave(70,17)}</div><div class="lane"><span class="who them">${t('الباقيين','The others')}</span>${wave(70,53,'th')}</div></div>
+<div class="card" style="margin-block-start:12px"><ol class="steps">
+<li class="done"><div><b>${t('الميكروفون','Microphone')}</b><div class="meta">${t('عشان صوتك إنت','For your voice')}</div></div><span class="tag ok">${t('مسموح','Allowed')}</span></li>
+<li><div><b>${t('صوت الجهاز','System audio')}</b><div class="meta">${t('عشان يسمع الباقيين. بيسجل أي صوت شغال، حتى المزيكا.','To hear the others. It records anything playing, music too.')}</div></div><button class="btn s">${t('اسمح…','Allow…')}</button></li>
+<li><div><b>${t('جرّب','Try it')}</b><div class="meta">${t('هنشغل صوت قصير ونتأكد إنه اتسمع','A short sound plays, to check it is heard')}</div></div><button class="btn s">${t('شغّل','Play')}</button></li></ol></div>
+<h3>${t('الصوت يتمسح','Delete the audio')}</h3><div class="row"><span class="btn">${t('أول ما النص يجهز','When the text is ready')}</span><span class="btn p">${t('بعد 7 أيام','After 7 days')}</span><span class="btn">${t('بعد 30 يوم','After 30 days')}</span></div>
+<p class="sub" style="margin-block-start:14px">${t('تسجيل الناس ممكن يحتاج موافقتهم. احكي بيجهزلك رسالة تبعتها في أول كل اجتماع.','Recording people may need their agreement. Ehki prepares a message for the start of each meeting.')}</p>`,
+
+start:()=>`<h2>${t('اجتماع جديد','New meeting')}</h2>
+<span class="lab">${t('الاسم','Title')}</span><div class="field">${t('مراجعة الـ release','Release review')}</div>
+<div class="card" style="margin-block-start:14px"><div class="lane"><span class="who you">${t('إنت','You')}</span>${wave(70,23)}</div><div class="meta" style="padding-inline-start:0">MacBook Pro · ${t('السماعات متوصلة، فمفيش صدى','Headphones are on, so no echo')}</div><div class="lane"><span class="who them">${t('الباقيين','The others')}</span>${quiet(70,'th')}</div><div class="meta">${t('هيظهر صوتهم لما حد يتكلم','Their level appears when someone speaks')}</div></div>
+<span class="lab">${t('قول للناس','Tell the others')}</span>
+<div class="msg" dir="auto">${t('هسجل الاجتماع على جهازي عشان برنامج يكتبلي ملخص. التسجيل مش هيخرج من الجهاز وهيتمسح بعد 7 أيام. حد عنده مانع؟',"I'd like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after 7 days. Does anyone mind?")}</div>
+<div class="row"><button class="btn s">${t('انسخ الرسالة','Copy message')}</button><button class="btn s">${t('بالإنجليزي','In Arabic')}</button></div>
+<div class="row" style="margin-block-start:22px;justify-content:flex-end"><button class="btn" data-go="list">${t('إلغاء','Cancel')}</button><button class="btn p" data-go="live">${t('ابدأ التسجيل','Start recording')}</button></div>`,
+
+live:()=>`<div class="head"><div><h2>${t('مراجعة الـ release','Release review')}</h2><span class="sub"><span style="color:var(--rec)">●</span> ${t('بيسجل','Recording')} · <bdi>12:40</bdi></span></div><div class="row"><button class="btn">${t('وقفة','Pause')}</button><button class="btn p" data-go="notes">${t('خلّص','Stop')}</button></div></div>
+<div class="card"><div class="lane"><span class="who you">${t('إنت','You')}</span>${wave(84,41)}</div><div class="lane"><span class="who them">${t('الباقيين','The others')}</span>${wave(84,77,'th')}</div></div>
+<p class="sub" style="margin-block:8px 0">${t('لو عملت mute في Zoom، احكي لسه سامعك. دوس وقفة.','Muting in Zoom does not mute Ehki. Use Pause.')}</p>
+<h3>${t('ملاحظاتك','Your notes')}</h3>
+<div class="card pad"><p><time>03:12</time><span>${t('الـ tests هي اللي معطلة الـ release','Tests are what holds the release')}</span></p><p><time>12:06</time><span>${t('التلات؟ أتأكد من سارة','Tuesday? Check with Sara')}</span></p><p><time>12:40</time><span class="caret"></span></p></div>
+<p class="sub" style="margin-block-start:10px">${t('النص والملخص بيتكتبوا بعد ما الاجتماع يخلص.','The transcript and notes are written after the meeting ends.')}</p>`,
+
+notes:()=>`${mh()}${tabs('notes')}
+<h3>${t('الخلاصة','Summary')}</h3><ul class="pts"><li><div>${t('الـ build وقع بسبب الـ tests، والـ release مستني إنها تعدي.','The build failed because of the tests, and the release waits for them to pass.')}</div>${src('00:11')}</li></ul>
+<h3>${t('القرارات','Decisions')}</h3><ul class="pts"><li><div><b>${t('الـ release يوم التلات، لو الـ tests عدت','Release on Tuesday, if the tests pass')}</b></div><span class="row" style="flex-wrap:nowrap;gap:4px">${src('12:06')}${src('12:14')}</span></li></ul>
+<h3>${t('اتناقش ومتقررش','Discussed, not decided')}</h3><ul class="pts"><li><div>${t('تأجيل الـ release ليوم الحد','Moving the release to Sunday')}</div>${src('00:25')}</li></ul>
+<h3>${t('المهام','Tasks')}</h3><ul class="pts">
+<li><div>${t('إرسال ملخص على Slack','Send a summary on Slack')}<div class="own"><b class="you">${t('إنت','You')}</b> ✓ · ${t('النهاردة','today')}</div></div>${src('31:20')}</li>
+<li><div>${t('التواصل مع فريق الـ design','Talk to the design team')}<div class="own row" style="gap:6px"><b>${t('سارة؟','Sara?')}</b> <button class="btn s">${t('صح','Accept')}</button> <span>${t('محدش قال ميعاد','nobody said a date')}</span></div></div>${src('18:40')}</li></ul>
+<h3>${t('ملاحظاتك','Your notes')}</h3><div class="mine">${t('الـ tests هي اللي معطلة الـ release','Tests are what holds the release')}</div>
+<p class="sub" style="margin-block-start:14px">${t('كتبه موديل على جهازك، ومفيش حاجة اتبعتت. راجع المهم من وقته.','Written by a model on this Mac; nothing was sent. Check what matters at its source.')}</p>`,
+
+script:()=>`${mh()}${tabs('script')}
+<ul class="lines" style="margin-block-start:8px">
+${ln('00:04',1,'صباح الخير. نبدأ بالـ release؟')}${ln('00:11',0,'الـ build بتاع امبارح وقع بسبب الـ tests.')}${ln('00:25',0,'أنا شايف نأجل الـ release ليوم الحد.')}${ln('00:38',1,'خلينا نشوف الـ tests الأول.')}
+<li style="display:block;padding:0"><div class="gap">···</div></li>
+${ln('12:06',1,'طيب اتفقنا، الـ release يوم التلات لو الـ tests عدت.')}${ln('12:14',0,'موافق، التلات.',1)}
+${ln('18:40',0,'سارة ممكن تكلم فريق الـ design؟')}
+${ln('31:20',1,'أنا هبعت ملخص على Slack النهاردة.')}</ul>
+<div class="row" style="margin-block-start:10px"><button class="btn s">${t('شغّل من هنا','Play from here')}</button><button class="btn s" data-go="fix">${t('صحح كلمة','Fix a word')}</button><button class="btn s">${t('سمّي المتحدث','Name the speaker')}</button></div>`,
+
+hist:()=>`<div class="head"><h2>${t('السجل','History')}</h2></div><div class="search">${t('دوّر. «اجتماع» تلاقي «إجتماع» كمان','Search. Spelling variants of Arabic words match too')}</div>
+<h3>${t('النهاردة','Today')}</h3><ul class="list">
+${dict('ابعتلي الـ screenshot بتاع صفحة الدفع لو سمحت.','Slack','10:42')}
+<li style="display:block"><div class="t"><div>الزرار بيختفي لما اللغة تبقى عربي، محتاج نبص عليه في الـ staging.</div><div class="meta">Xcode · <bdi>10:15</bdi> · TinyASR</div></div>
+<div class="msg" style="margin-block-start:8px"><span class="meta">${t('زي ما اتسمع','As heard')}</span><div dir="rtl">الزرار بيختفي لما اللغة تبقى عربي، محتاج نبص عليه في الستيجنج.</div></div>
+<div class="row"><button class="btn s">${t('انسخ','Copy')}</button><button class="btn s" data-go="fix">${t('صحح كلمة','Fix a word')}</button><button class="btn s d">${t('امسح','Delete')}</button></div></li>
+${dict('Can you check why the first load is slow?','Safari','09:58')}</ul>
+<h3>${t('امبارح','Yesterday')}</h3><ul class="list">${dict('محتاجين نراجع الكلام اللي في أول شاشة قبل ما نسلمها.','Notes','17:20')}${dict('Thanks, I will look at it tomorrow morning.','Mail','16:05')}</ul>`,
+
+fix:()=>`<h2>${t('صحح كلمة','Fix a word')}</h2><p class="sub" style="margin:4px 0 12px">${t('دوس على الكلمة الغلط','Click the word that is wrong')}</p>
+<div class="card fixs">هعمل <mark>ديبلوي</mark> للنسخة الجديدة بعد الغدا.</div>
+<span class="lab">${t('الصح','It should be')}</span><div class="field"><bdi>deploy</bdi><span class="caret"></span></div>
+<span class="lab">${t('بتتسمع','Heard as')}</span><div class="field"><span class="chip">ديبلوي</span><span class="chip">دبلوي</span><button class="btn s">${t('+ كمان شكل','+ Another spelling')}</button></div>
+<div class="card" style="margin-block-start:16px"><span class="meta">${t('هيبقى','Result')}</span><div dir="rtl" style="font-size:16px">هعمل deploy للنسخة الجديدة بعد الغدا.</div></div>
+<div class="row" style="justify-content:space-between;margin-block-start:18px"><span class="row"><span class="tog on" role="img" aria-label="${t('شغال','On')}"></span>${t('افتكرها المرات الجاية','Remember it next time')}</span><span class="row"><button class="btn" data-go="hist">${t('إلغاء','Cancel')}</button><button class="btn p" data-go="words">${t('صحح','Fix')}</button></span></div>`,
+
+words:()=>`<div class="head"><h2>${t('الكلمات','Words')}</h2><button class="btn p" data-go="fix">${t('ضيف كلمة','Add a word')}</button></div>
+<h3 style="margin-block-start:0">${t('كلماتك','Your words')}</h3><ul class="list">
+${[['deploy','ديبلوي، دبلوي'],['staging','ستيجنج، استيدجنج'],['Figma','فيجما'],['checkout','تشيك أوت']].map(w=>`<li><b><bdi>${w[0]}</bdi></b><span class="sub" dir="rtl">${w[1]}</span></li>`).join('')}</ul>
+<h3>${t('مجموعات جاهزة','Word packs')}</h3><ul class="list">
+<li><div class="t"><div><b>${t('برمجة','Developer')}</b></div><div class="meta"><bdi>merge, build, branch…</bdi></div></div><span class="tog on" role="img" aria-label="${t('شغال','On')}"></span></li>
+<li><div class="t"><div><b>${t('شغل واجتماعات','Work and meetings')}</b></div><div class="meta"><bdi>deadline, feedback, follow up…</bdi></div></div><span class="tog on" role="img" aria-label="${t('شغال','On')}"></span></li>
+<li><div class="t"><div><b>${t('تصميم','Design')}</b></div><div class="meta"><bdi>padding, mockup, layout…</bdi></div></div><span class="tog" role="img" aria-label="${t('مقفول','Off')}"></span></li></ul>
+<div class="row" style="margin-block-start:12px"><button class="btn s">${t('صدّر','Export')}</button><button class="btn s">${t('استورد','Import')}</button></div>`,
+
+set:()=>{const r=(a,b)=>`<div><span>${a}</span><span class="sub">${b}</span></div>`,on=`<span class="tog on" role="img" aria-label="${t('شغال','On')}"></span>`,off=`<span class="tog" role="img" aria-label="${t('مقفول','Off')}"></span>`;
+return `<h2>${t('الإعدادات','Settings')}</h2>
+<h3>${t('الإملاء','Dictation')}</h3><div class="list set">${r(t('الزرار','Key'),t('Option اليمين','Right Option ⌥'))}${r(t('بتتكلم','You speak'),t('يتعرف لوحده','Detect each time'))}${r(t('مين بيسمع','Listener'),'TinyASR')}</div>
+<h3>${t('الاجتماعات','Meetings')}</h3><div class="list set">${r(t('فكّرني أقول للناس','Remind me to tell the others'),on)}${r(t('امسح الصوت','Delete audio'),t('بعد 7 أيام','After 7 days'))}${r(t('لغة الملخص','Notes language'),t('عربي','English'))}</div>
+<h3>${t('حسابات الـ AI: النص بس بيتبعت','AI accounts: only text is sent')}</h3><div class="list set">
+<div><div>ChatGPT<div class="meta">${t('بحسابك، أو API key','Your account, or an API key')}</div></div>${off}</div>
+<div><div>Claude<div class="meta">${t('API key، أو Claude Code بتاعك','API key, or your own Claude Code')}</div></div>${off}</div>
+<div><div>Gemini<div class="meta">${t('API key مدفوع','Paid API key')}</div></div>${off}</div>
+<div><div>${t('موديل على الـ Mac','A model on this Mac')}<div class="meta">${t('مفيش حاجة بتخرج من جهازك','Nothing leaves it')}</div></div>${on}</div></div>
+<h3>${t('الخصوصية','Privacy')}</h3><div class="list set">${r(t('احتفظ بالسجل','Keep history'),t('لحد ما أمسحه','Until I delete it'))}<div><button class="btn s d">${t('امسح كل الاجتماعات','Delete all meetings')}</button><button class="btn s d">${t('امسح السجل كله','Delete all history')}</button></div></div>`}
+};
+const ln=(tm,you,x,on)=>`<li class="${on?'on':''}"><time>${tm}</time><span class="who ${you?'you':'them'}">${you?t('إنت','You'):t('الباقيين','Others')}</span><span class="x">${x}</span></li>`;
+const mh=()=>{let a=[6,-2,14,9,20,5,-1,12,26,8,17,-2,10,22,7,15,11,-1,19,8];return `<div class="head"><div><h2>${t('مراجعة الـ release','Release review')}</h2><span class="sub">${t('النهاردة','Today')} <bdi>11:00</bdi> · ${t('42 دقيقة','42 min')}</span></div><div class="row"><button class="btn s">${t('انسخ','Copy')}</button><button class="btn s">${t('صدّر','Export')}</button><button class="btn s d">${t('امسح','Delete')}</button></div></div>
+<div class="strip" role="img" aria-label="${t('مين اتكلم إمتى','Who spoke when')}">${a.map((w,i)=>`<i class="${w<0?'g':i%3?'b':''}" style="flex:${Math.abs(w)}"></i>`).join('')}</div>
+<div class="marks"><span style="left:29%">12:06</span><span style="left:45%">18:40</span><span style="left:75%">31:20</span></div>`};
+const tabs=a=>`<div class="tabs"><button data-go="notes" aria-pressed="${a==='notes'}">${t('الملخص','Notes')}</button><button data-go="script" aria-pressed="${a==='script'}">${t('النص','Transcript')}</button></div>`;
+
+const pill=(c,x)=>`<figure><div class="pill">${x}</div><figcaption>${c}</figcaption></figure>`;
+const pills=()=>[
+ pill(t('بيسمعك','Listening'),`<span class="rec"></span>${wave(9,31)}<bdi>0:07</bdi>`),
+ pill(t('من غير ما تفضل ضاغط','Hands-free'),`<span class="rec"></span>${wave(9,12)}<bdi>0:31</bdi><button class="btn">${t('إلغاء','Cancel')}</button><button class="btn">${t('خلّص','Finish')}</button>`),
+ pill(t('بيكتب','Working'),`<span class="spin"></span>${t('بيكتب…','Writing…')}`),
+ pill(t('بعد Esc، لمدة 5 ثواني','After Esc, for 5 seconds'),`${t('اتلغى','Cancelled')}<button class="btn">${t('رجّعه','Undo')}</button>`),
+ pill(t('مقدرش يكتب مكان المؤشر','Could not insert'),`${t('النص جاهز','Your text is ready')}<button class="btn">${t('انسخ','Copy')}</button>`),
+ pill(t('اجتماع شغال','In a meeting'),`<span class="rec"></span><bdi>12:40</bdi><span class="v you">${t('إنت','You')} ${wave(5,8)}</span><span class="v them">${t('الباقيين','Others')} ${wave(5,61,'th')}</span><button class="btn">${t('وقفة','Pause')}</button><button class="btn">${t('خلّص','Stop')}</button>`),
+ pill(t('مشكلة في الاجتماع','Trouble in a meeting'),`<span style="color:var(--rec)">▲</span>${t('مش سامع الباقيين','Cannot hear the others')}<button class="btn">${t('صلّحها','Fix')}</button>`),
+ pill(t('الترجمة شغالة، المرحلة 4','Writing English, phase 4'),`<span class="rec"></span>${wave(9,19)}<bdi>0:04</bdi><span class="tag">EN</span>`)
+].join('');
+
+function draw(){
+ const st=STAGES.find(s=>s[0]===S.stage),dir=S.lang==='ar'?'rtl':'ltr';
+ const nav=(id,icon,label)=>`<button class="nav" data-go="${id}" aria-label="${label}" title="${label}" ${st[1]===icon?'aria-current="page"':''}>${I[icon]}<span>${label}</span>${icon==='meet'&&S.stage==='live'?'<i class="dot"></i>':''}</button>`;
+ document.documentElement.lang=S.lang;
+ document.getElementById('app').innerHTML=`<div dir="${dir}">
+ <div class="tools"><div class="seg" role="group" aria-label="Language"><button data-lang="ar" aria-pressed="${S.lang==='ar'}">العربية</button><button data-lang="en" aria-pressed="${S.lang==='en'}">English</button></div>
+ <div class="seg" role="group" aria-label="${t('المظهر','Appearance')}"><button data-theme="light" aria-pressed="${S.theme==='light'}">${t('فاتح','Light')}</button><button data-theme="dark" aria-pressed="${S.theme==='dark'}">${t('غامق','Dark')}</button></div></div>
+ <div class="stages" role="group" aria-label="${t('الشاشات','Screens')}">${STAGES.map(s=>`<button data-go="${s[0]}" aria-pressed="${s[0]===S.stage}">${s[2](t)}</button>`).join('')}</div>
+ <p class="cap"><b>${t('المرحلة','Phase')} ${st[3]}.</b> ${CAP[S.stage][S.lang==='ar'?0:1]}</p>
+ <div class="k win ${S.theme}"><div class="frame"><nav class="side" aria-label="Ehki"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+ ${nav('home','home',t('الرئيسية','Home'))}${nav('list','meet',t('الاجتماعات','Meetings'))}${nav('hist','hist',t('السجل','History'))}${nav('words','word',t('الكلمات','Words'))}
+ <div class="out"><span>${t('اكتب (المرحلة 4)','Write as (phase 4)')}</span><div class="sw"><b>${t('زي ما قلت','Spoken')}</b><i>English</i></div></div>${nav('set','set',t('الإعدادات','Settings'))}</nav>
+ <main class="main">${P[S.stage]()}</main></div></div>
+ <div class="k desk ${S.theme}"><h3>${t('الشريط الصغير اللي بيظهر تحت الشاشة','The pill at the bottom of the screen')}</h3><div class="pills">${pills()}</div></div>
+ <p class="foot">${t('تصميم مقترح، لسه مفيش حاجة منه اتبنت. الأسماء والكلام من الخيال.','A proposal. None of it is built. Names and text are made up.')}</p></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-lang],[data-theme]');if(!b)return;
+ if(b.dataset.go)S.stage=b.dataset.go;if(b.dataset.lang)S.lang=b.dataset.lang;if(b.dataset.theme)S.theme=b.dataset.theme;draw()});
+draw();
+</script>
+</body>
+</html>

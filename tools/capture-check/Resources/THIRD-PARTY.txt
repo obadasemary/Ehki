@@ -1,0 +1,38 @@
+Anarlog, tools/meeting-capture
+https://github.com/fastrepl/anarlog, commit 08cec8bec3986f2ede1bbbac33b2b45c34e3b221
+
+Adapted from it: Sources/CaptureHardware/Hardware.swift (listing audio processes, telling headphones from speakers),
+Sources/CaptureHardware/SystemTap.swift (the process tap and its rebuilding), and the idea behind
+Sources/CaptureKit/TrackWriter.swift (one host clock, silence for gaps).
+Its README says the code came from Char by Fastrepl and that Fastrepl allowed it under this MIT license on 2026-11-19.
+
+MIT License
+
+Copyright (c) 2023-present Fastrepl, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----
+
+Chromium, media/audio/mac/catap_audio_input_stream.mm
+The permission probe in SystemTap.swift follows its method. No code was copied.
+
+----
+
+TinyASR is bundled in the app with its own license, in Resources/Licenses/TinyASR.txt.
