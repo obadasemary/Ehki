@@ -7,12 +7,24 @@ public struct ClaudeCode: ProgramTranslationService {
         let result: String?
     }
 
+    private struct ModelsAnswer: Decodable {
+        struct Outer: Decodable { let response: Inner }
+        struct Inner: Decodable { let models: [Model] }
+        struct Model: Decodable {
+            let value: String
+            let displayName: String
+            let supportedEffortLevels: [String]?
+        }
+
+        let response: Outer
+    }
+
     public static let usage = URL(string: "https://claude.ai/settings/usage")!
     public static let standardFolder = URL.temporaryDirectory.appending(path: "io.github.obadasemary.ehki/claude")
     private static let program = "claude"
     private static let efforts: [TranslationEffort] = [.low, .medium, .high, .xhigh, .max]
     private static let environment = [
-        "CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1",
+        "CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1", hidesVersions: "1", "DISABLE_AUTOUPDATER": "1",
     ]
 
     private let runner: any ProgramRunner
@@ -45,8 +57,31 @@ public struct ClaudeCode: ProgramTranslationService {
 
     public func prepare() {}
 
-    public func models() -> [TranslationModel] {
-        ["haiku", "sonnet", "opus", "fable"].map { TranslationModel(id: $0, name: "Claude " + $0.capitalized, efforts: Self.efforts) }
+    public func models() async throws -> [TranslationModel] {
+        guard let program = runner.find(Self.program) else { throw TranslationProblem.signedOut }
+        let answer = try await run(program, Self.askForModels, input: Self.modelsQuestion, environment: Self.environment.filter { $0.key != Self.hidesVersions })
+        return Self.models(in: answer.output)
+            ?? Self.latest.map { TranslationModel(id: $0, name: "Claude " + $0.capitalized, efforts: Self.efforts) }
+    }
+
+    private static let hidesVersions = "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"
+    private static let latest = ["haiku", "sonnet", "opus", "fable"]
+    private static let askForModels = [
+        "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--safe-mode",
+        "--no-session-persistence", "--no-chrome",
+    ]
+    private static let modelsQuestion = #"{"type":"control_request","request_id":"models","request":{"subtype":"initialize"}}"# + "\n"
+
+    private static func models(in output: Data) -> [TranslationModel]? {
+        let offered = output.split(separator: 0x0A).lazy.compactMap { try? JSONDecoder().decode(ModelsAnswer.self, from: $0) }.first?.response.response.models
+        let named = (offered ?? []).filter { $0.value != "default" }.map { model in
+            let levels = model.supportedEffortLevels ?? []
+            return TranslationModel(
+                id: model.value, name: "Claude " + model.displayName, efforts: TranslationEffort.allCases.filter { levels.contains($0.rawValue) }
+            )
+        }
+        let first = latest.compactMap { id in named.first { $0.id == id } }
+        return first.isEmpty ? nil : first + named.filter { !latest.contains($0.id) }
     }
 
     public func translate(_ text: String, with model: TranslationModel) async throws -> String {
@@ -62,9 +97,11 @@ public struct ClaudeCode: ProgramTranslationService {
         return ProgramText.answer(english)
     }
 
-    private func run(_ program: URL, _ arguments: [String], input: String = "", limit: Duration = .seconds(30)) async throws -> ProgramAnswer {
+    private func run(
+        _ program: URL, _ arguments: [String], input: String = "", environment: [String: String] = Self.environment, limit: Duration = .seconds(30)
+    ) async throws -> ProgramAnswer {
         try await runner.run(ProgramCall(
-            program: program, arguments: arguments, input: Data(input.utf8), folder: folder.empty("work"), environment: Self.environment, limit: limit
+            program: program, arguments: arguments, input: Data(input.utf8), folder: folder.empty("work"), environment: environment, limit: limit
         )) { _ in }
     }
 

@@ -72,7 +72,7 @@ final class ClaudeCodeTests {
         for flag in ["-p", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"] {
             #expect(call.arguments.contains(flag))
         }
-        #expect(call.environment["CLAUDE_CODE_SKIP_PROMPT_HISTORY"] == "1")
+        #expect(call.environment["CLAUDE_CODE_SKIP_PROMPT_HISTORY"] == "1" && call.environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1")
     }
 
     @Test func anythingLeftInTheFolderIsClearedFirst() async throws {
@@ -102,6 +102,27 @@ final class ClaudeCodeTests {
         #expect(ready.calls.map(\.call.arguments) == [["auth", "status"]])
         await #expect(throws: SignInProblem.programSignedOut) { try await claude(FakePrograms { _ in ProgramAnswer(status: 1) }).connect() }
         await #expect(throws: SignInProblem.notInstalled) { try await claude(FakePrograms(isInstalled: false)).connect() }
+    }
+
+    @Test func modelsCarryTheVersionClaudeCodeGivesThem() async throws {
+        let list = """
+        {"type":"control_response","response":{"subtype":"success","request_id":"models","response":{"models":[
+        {"value":"default","displayName":"Default (recommended)"},
+        {"value":"opus","displayName":"Opus 5.6","supportedEffortLevels":["low","high","max"]},
+        {"value":"haiku","displayName":"Haiku 5.5","supportedEffortLevels":["low"]},
+        {"value":"claude-haiku-4-5","displayName":"Haiku 4.5"}]}}}
+        """.replacing("\n", with: "")
+        let runner = FakePrograms { _ in ProgramAnswer(status: 0, output: Data(list.utf8)) }
+        let models = try await claude(runner).models()
+        #expect(runner.question?.call.environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == nil)
+        #expect(models.map(\.name) == ["Claude Haiku 5.5", "Claude Opus 5.6", "Claude Haiku 4.5"])
+        #expect(models.map(\.id) == ["haiku", "opus", "claude-haiku-4-5"])
+        #expect(models.map(\.efforts) == [[.low], [.low, .high, .max], []])
+    }
+
+    @Test func anOlderClaudeCodeStillOffersTheLatestModels() async throws {
+        let models = try await claude(FakePrograms { _ in ProgramAnswer(status: 1) }).models()
+        #expect(models.map(\.id) == ["haiku", "sonnet", "opus", "fable"])
     }
 }
 
