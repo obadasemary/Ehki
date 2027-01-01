@@ -31,6 +31,20 @@ public enum TextRules {
         return String(result)
     }
 
+    public static func letterCounts(_ text: String) -> (arabic: Int, english: Int) {
+        var counts = (arabic: 0, english: 0)
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x41...0x5A, 0x61...0x7A, 0x00C0...0x00D6, 0x00D8...0x00F6, 0x00F8...0x024F, 0x1E00...0x1EFF:
+                counts.english += 1
+            case 0x0600...0x06FF, 0x0750...0x077F, 0x08A0...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFF:
+                if scalar.properties.generalCategory == .otherLetter { counts.arabic += 1 }
+            default: continue
+            }
+        }
+        return counts
+    }
+
     public static func wordCount(_ text: String) -> Int {
         text.split { $0.isWhitespace || "،؛؟?!…—".contains($0) }.count { piece in
             piece != "و" && piece.last != "ـ" && piece.contains { $0.isLetter || $0.isNumber }

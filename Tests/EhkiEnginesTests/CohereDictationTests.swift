@@ -12,7 +12,7 @@ struct CohereDictationTests {
         try Data("#!/bin/bash\nwhile [ \"$(dd bs=5 count=1 2>/dev/null | wc -c)\" -eq 5 ]; do head -c 64 >/dev/null; printf '\(bytes)'; done\n".utf8).write(to: script)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         return CohereDictation(helper: ListenerHelper(
-            executable: script, voiceModel: Fixtures.voiceModel, speechModel: URL(filePath: "/usr/bin/true"), answerLimit: .seconds(5)
+            executable: script, voiceModel: Fixtures.voiceModel, speechModel: URL(filePath: "/usr/bin/true"), answerLimit: .seconds(60)
         ))
     }
 

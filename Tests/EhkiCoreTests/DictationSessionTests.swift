@@ -109,6 +109,40 @@ struct DictationSessionTests {
         #expect(await qwen.calls == 0)
     }
 
+    @Test func theRecordingLengthAndTheWaitAreReported() async throws {
+        var written: [WrittenDictation] = []
+        let session = session(.tinyASR, tiny: FakeEngine("tiny", delay: .milliseconds(60)))
+        session.onWrite = { written.append($0) }
+        session.begin()
+        try await Task.sleep(for: .milliseconds(120))
+        session.finish()
+        await session.waitUntilDone()
+        let one = try #require(written.first)
+        #expect(one.speakingTime == 2 / Double(Audio.sampleRate))
+        #expect(one.waitingTime >= 0.06)
+    }
+
+    @Test func aRetryAddsBothWaitsButNotThePauseBetweenThem() async throws {
+        var written: [WrittenDictation] = []
+        let session = session(.tinyASR, tiny: FakeEngine("tiny", delay: .milliseconds(200)))
+        session.onWrite = { written.append($0) }
+        session.begin()
+        let released = SuspendingClock.now
+        session.finish()
+        while await recorder.stops == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        try await Task.sleep(for: .milliseconds(100))
+        session.cancel(offeringUndo: true)
+        let cancelled = SuspendingClock.now
+        try await Task.sleep(for: .milliseconds(300))
+        let pause = cancelled.duration(to: .now)
+        session.undo()
+        await session.waitUntilDone()
+        let all = released.duration(to: .now)
+        let one = try #require(written.first)
+        #expect(one.waitingTime >= 0.3)
+        #expect(one.waitingTime <= (all - pause) / .seconds(1))
+    }
+
     @Test func writesWhatQwenCleoHeard() async {
         let session = session(.qwenCleo, tiny: FakeEngine("tiny"))
         session.begin()

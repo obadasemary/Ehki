@@ -295,6 +295,8 @@ final class DictationControlTests {
         #expect(inserter.texts == ["hello"])
         #expect(inserter.waits == 1)
         #expect(await library.dictations(matching: "", before: nil, limit: 5).map(\.text) == ["hello"])
+        let saved = await library.dictations(matching: "", before: nil, limit: 1).first
+        #expect(saved?.speakingTime == 1.0 / 16_000 && (saved?.waitingTime ?? 0) > 0)
         model.receive(.holdDown(model.settings.speakingKeys[0]), at: 1)
         #expect(!model.session.isBusy)
     }

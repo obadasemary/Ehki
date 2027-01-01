@@ -66,7 +66,7 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 ## Privacy
 
 - The sound of a dictation is never saved to a file or sent. The last one stays in memory until the next, or 5 minutes, for Undo and Retry.
-- History keeps only text, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
+- History keeps only text and how long it took, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
 - The network is used to download QwenCleo or Cohere 2B when you ask for it, and to check GitHub for a new version once a day. You can turn that check off.
 - If you connect ChatGPT and turn on **Write in English**, the text of each dictation that has Arabic in it is sent to OpenAI under your own account, and Ehki asks OpenAI not to store it. Sound is never sent, and neither is text for a password field. The sign-in is kept in your Keychain, and **Disconnect** removes it.
 

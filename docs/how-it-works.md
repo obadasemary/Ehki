@@ -29,6 +29,8 @@ Ehki opens OpenAI's page in your browser and listens for the answer on `127.0.0.
 
 Another service can be added by writing one more `TranslationService`.
 
+The Numbers page is counted from that history each time, and no total is stored. [How each number is counted](numbers.md).
+
 ## The code
 
 | Folder | What it holds |

@@ -52,6 +52,7 @@ final class AppSettings {
     private(set) var packs: Set<WordPack.ID>
     var writesEnglish: Bool { didSet { defaults.set(writesEnglish, forKey: "writesEnglish") } }
     var historyLimit: HistoryLimit { didSet { defaults.set(historyLimit.rawValue, forKey: "historyLimit") } }
+    var typingSpeed: Int { didSet { defaults.set(typingSpeed, forKey: "typingSpeed") } }
     var keepsQwenCleoLoaded: Bool { didSet { defaults.set(keepsQwenCleoLoaded, forKey: "keepsQwenCleoLoaded") } }
     var keepsCohereLoaded: Bool { didSet { defaults.set(keepsCohereLoaded, forKey: "keepsCohereLoaded") } }
     var interfaceLanguage: InterfaceLanguage {
@@ -80,6 +81,7 @@ final class AppSettings {
         packs = Set(WordPack.all.filter { switches[$0.id.rawValue] ?? ($0.startsOn && usedBuiltInWords) }.map(\.id))
         writesEnglish = defaults.object(forKey: "writesEnglish") as? Bool ?? true
         historyLimit = defaults.string(forKey: "historyLimit").flatMap(HistoryLimit.init) ?? .forever
+        typingSpeed = (defaults.object(forKey: "typingSpeed") as? Int).flatMap { Numbers.typingSpeeds.contains($0) ? $0 : nil } ?? 40
         keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
         keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system

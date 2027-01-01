@@ -155,4 +155,25 @@ struct HistoryTests {
         await history.waitUntilDone()
         #expect(history.found.isEmpty && history.latest == nil)
     }
+
+    @Test func theNumbersFollowEveryChange() async {
+        let history = history(MemoryLibrary())
+        history.start()
+        let first = item("one two three", minutesAgo: 2)
+        history.add(first)
+        history.add(item("four", minutesAgo: 1))
+        await history.waitUntilDone()
+        #expect(history.tallies.map(\.words) == [1, 3])
+        #expect(history.countedAt == noon)
+        history.delete(first)
+        await history.waitUntilDone()
+        #expect(history.tallies.map(\.words) == [1])
+        history.apply(.off)
+        history.add(item("not kept"))
+        await history.waitUntilDone()
+        #expect(history.tallies.map(\.words) == [1])
+        history.deleteAll()
+        await history.waitUntilDone()
+        #expect(history.tallies.isEmpty)
+    }
 }

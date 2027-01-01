@@ -78,6 +78,15 @@ final class StoredChoicesTests {
         #expect(AppSettings(defaults: defaults).keepsQwenCleoLoaded)
     }
 
+    @Test func theTypingSpeedStartsAtFortyAndIsRemembered() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.typingSpeed == 40)
+        settings.typingSpeed = 65
+        #expect(AppSettings(defaults: defaults).typingSpeed == 65)
+        defaults.set(0, forKey: "typingSpeed")
+        #expect(AppSettings(defaults: defaults).typingSpeed == 40)
+    }
+
     private var chosenLanguages: [String]? {
         UserDefaults.standard.persistentDomain(forName: name)?["AppleLanguages"] as? [String]
     }

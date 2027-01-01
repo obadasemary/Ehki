@@ -46,6 +46,8 @@ final class History {
     private(set) var latest: Dictation?
     private(set) var today: [Dictation] = []
     private(set) var wordsThisWeek = 0
+    private(set) var tallies: [Tally] = []
+    private(set) var countedAt = Date.now
     private(set) var found: [Dictation] = []
     private(set) var hasMore = false
     private(set) var hasLoaded = false
@@ -249,6 +251,7 @@ final class History {
         do {
             let recent = withFixes(try await library.dictations(matching: "", before: nil, limit: Self.pageSize))
             let count = try await library.wordCount(since: week)
+            let counted = try await library.tallies()
             let wanted = max(Self.pageSize, found.count)
             let matches = search.isEmpty && wanted <= recent.count
                 ? recent : withFixes(try await library.dictations(matching: search, before: nil, limit: wanted))
@@ -256,6 +259,8 @@ final class History {
             latest = recent.first
             today = recent.filter { $0.date >= start }
             wordsThisWeek = count
+            tallies = counted
+            countedAt = now()
             hasLoaded = true
             if problem == .cannotRead { problem = unsaved.isEmpty ? nil : .cannotSave }
             guard search == self.search else { return }

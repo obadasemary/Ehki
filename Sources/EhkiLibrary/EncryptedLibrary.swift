@@ -8,12 +8,12 @@ public actor EncryptedLibrary: DictationLibrary {
     private struct Entry: Sendable {
         let dictation: Dictation
         let searchable: [UInt8]
-        let words: Int
+        let tally: Tally
 
         init(_ dictation: Dictation) {
             self.dictation = dictation
             searchable = Array(TextRules.folded([dictation.text, dictation.heard, dictation.spoken].compactMap(\.self).joined(separator: "\n")).utf8)
-            words = TextRules.wordCount(dictation.text)
+            tally = Tally(dictation)
         }
     }
 
@@ -85,7 +85,11 @@ public actor EncryptedLibrary: DictationLibrary {
     }
 
     public func wordCount(since date: Date) async throws -> Int {
-        try current().prefix { $0.dictation.date >= date }.reduce(0) { $0 + $1.words }
+        try current().prefix { $0.dictation.date >= date }.reduce(0) { $0 + $1.tally.words }
+    }
+
+    public func tallies() async throws -> [Tally] {
+        try current().map(\.tally)
     }
 
     public func apply(_ limit: HistoryLimit) async throws {

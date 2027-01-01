@@ -173,7 +173,8 @@ final class AppModel {
     func save(_ written: WrittenDictation) {
         history.add(Dictation(
             date: written.date, text: written.text, heard: written.heard, spoken: written.spoken, appName: written.appName,
-            appBundleID: written.appBundleID, listener: written.listener
+            appBundleID: written.appBundleID, listener: written.listener, speakingTime: written.speakingTime,
+            waitingTime: written.waitingTime
         ))
     }
 

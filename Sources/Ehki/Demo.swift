@@ -137,7 +137,13 @@ enum Demo {
                 if isFirstRun { await tryPanel() } else { await tryWindow(into: URL(filePath: output)) }
                 quit()
             }
-            if isFirstRun { await shootFirstRun(into: URL(filePath: output)) } else { await shoot(into: URL(filePath: output)) }
+            if isFirstRun {
+                await shootFirstRun(into: URL(filePath: output))
+            } else if ProcessInfo.processInfo.environment["EHKI_NUMBERS"] != nil {
+                await shootNumbers(into: URL(filePath: output))
+            } else {
+                await shoot(into: URL(filePath: output))
+            }
             quit()
         }
     }

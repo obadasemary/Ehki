@@ -56,6 +56,8 @@ public struct WrittenDictation: Equatable, Sendable {
     public let date: Date
     public let appName: String?
     public let appBundleID: String?
+    public let speakingTime: TimeInterval
+    public let waitingTime: TimeInterval
 }
 
 public struct TypingSpot: Equatable, Sendable {
@@ -113,6 +115,7 @@ public final class DictationSession {
         var places: [TypingPlace]
         var mayHaveLanded = false
         var wasHandedOver = false
+        var waited = Duration.zero
     }
 
     public private(set) var phase = Phase.idle { didSet { onPhase?(phase) } }
@@ -142,6 +145,7 @@ public final class DictationSession {
     private var watchTask: Task<Void, Never>?
     private var turn = 0
     private var work = 0
+    private var workStarted = SuspendingClock.now
     private var isInserting = false
     private var loads = 0
     private var recorded: Recorded?
@@ -252,6 +256,7 @@ public final class DictationSession {
             _ = stopRecording(options, keeps: offeringUndo)
         case .working:
             guard !isInserting else { return }
+            noteWaiting()
             work += 1
             workTask?.cancel()
         case .idle, .finished:
@@ -280,6 +285,7 @@ public final class DictationSession {
     private func startWork(_ body: @escaping @MainActor (DictationSession, Int) async -> Void) {
         work += 1
         translationProblem = nil
+        workStarted = .now
         phase = .working
         workTask = Task { [weak self, work] in
             guard let self else { return }
@@ -313,7 +319,7 @@ public final class DictationSession {
             }
             let again = Recorded(
                 samples: recorded.samples, options: options ?? recorded.options, places: recorded.places + [place].compactMap(\.self),
-                mayHaveLanded: recorded.mayHaveLanded, wasHandedOver: recorded.wasHandedOver
+                mayHaveLanded: recorded.mayHaveLanded, wasHandedOver: recorded.wasHandedOver, waited: recorded.waited
             )
             session.keep(again)
             await session.write(again, id)
@@ -328,6 +334,10 @@ public final class DictationSession {
             guard !Task.isCancelled else { return }
             self?.forget()
         }
+    }
+
+    private func noteWaiting() {
+        recorded?.waited += workStarted.duration(to: .now)
     }
 
     private func forget() {
@@ -356,6 +366,7 @@ public final class DictationSession {
         case let .heard(transcript, usedBackup):
             let spoken = options.cleanup.clean(transcript)
             guard !spoken.isEmpty else {
+                noteWaiting()
                 end(.noSpeech)
                 return
             }
@@ -375,16 +386,20 @@ public final class DictationSession {
                 recorded?.mayHaveLanded = insertion != .refused
             }
             recorded?.wasHandedOver = true
+            let waited = recording.waited + workStarted.duration(to: .now)
             end(.written(insertion, usedBackup: usedBackup))
             guard !recording.wasHandedOver, !places.contains(where: \.isPrivate) else { return }
             let target = recording.places.last { $0.takesText } ?? places.last
             onWrite?(WrittenDictation(
                 text: text, heard: transcript, spoken: english == nil ? nil : spoken, listener: usedBackup ? .tinyASR : options.listener,
-                date: .now, appName: target?.appName, appBundleID: target?.appBundleID
+                date: .now, appName: target?.appName, appBundleID: target?.appBundleID,
+                speakingTime: Double(recording.samples.count) / Double(Audio.sampleRate), waitingTime: waited / .seconds(1)
             ))
         case .silence:
+            noteWaiting()
             end(.noSpeech)
         case .failed:
+            noteWaiting()
             end(.listenerFailed)
         }
     }

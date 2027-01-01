@@ -17,7 +17,16 @@ struct HomePage: View {
             SectionTitle("Today")
             today
             if model.history.wordsThisWeek > 0 {
-                Text("\(model.history.wordsThisWeek) words this week").font(.system(size: 13)).foregroundStyle(Palette.dim)
+                Button { model.navigation.go(to: .numbers) } label: {
+                    HStack(spacing: 5) {
+                        Text("\(model.history.wordsThisWeek) words this week").font(.system(size: 13))
+                        Image(systemName: "chevron.forward").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+                    }
+                    .foregroundStyle(Palette.dim)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("Numbers")
             }
         }
     }

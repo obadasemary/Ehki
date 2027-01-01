@@ -19,6 +19,7 @@ struct MainView: View {
             } else {
                 HistoryPage(model: model)
             }
+        case .numbers: NumbersPage(model: model)
         case .words: WordsPage(model: model)
         case .settings: SettingsPage(model: model)
         }

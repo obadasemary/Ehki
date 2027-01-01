@@ -119,7 +119,7 @@ struct HistoryPage: View {
         } else if model.history.hasLoaded, model.history.problem == nil, model.history.limit != .off {
             EmptyMessage(
                 symbol: "clock", title: Text("What you say will be here"),
-                detail: Text("Only the text is kept, on this Mac. The sound of a dictation is never saved.")
+                detail: Text("Only the text and how long it took are kept, on this Mac. The sound of a dictation is never saved.")
             )
         }
     }
