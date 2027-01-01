@@ -16,7 +16,7 @@ struct KeyMonitorTests {
 
     private func monitor() -> KeyMonitor {
         KeyMonitor(
-            choice: .rightOption, isPressed: { [keyboard] _ in keyboard.isPressed.withLock { $0 } },
+            choices: [.rightOption], isPressed: { [keyboard] _ in keyboard.isPressed.withLock { $0 } },
             send: { [keyboard] key, _ in keyboard.keys.withLock { $0.append(key) } }
         )
     }
@@ -78,11 +78,24 @@ struct KeyMonitorTests {
 
     @Test func aNewKeyStartsReleased() {
         let monitor = holding()
-        monitor.choose(.rightCommand)
+        monitor.choose([.rightCommand])
         _ = monitor.receive(.flagsChanged, code: 61, flags: [])
         #expect(keyboard.heard == [.holdDown])
         _ = monitor.receive(.flagsChanged, code: 54, flags: CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | HoldKeyChoice.rightCommand.flag))
         #expect(keyboard.heard == [.holdDown, .holdDown])
+    }
+
+    @Test func anyChosenKeyWorksAndTheOtherDoesNotEndIt() {
+        let monitor = monitor()
+        monitor.choose([.rightOption, .leftOption])
+        let left = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | HoldKeyChoice.leftOption.flag)
+        _ = monitor.receive(.flagsChanged, code: 58, flags: left)
+        #expect(monitor.held == .leftOption)
+        _ = monitor.receive(.flagsChanged, code: 61, flags: left.union(down))
+        _ = monitor.receive(.flagsChanged, code: 58, flags: down)
+        _ = monitor.receive(.flagsChanged, code: 61, flags: [])
+        _ = monitor.receive(.flagsChanged, code: 61, flags: down)
+        #expect(keyboard.heard == [.holdDown, .other, .holdUp, .holdDown])
     }
 
     @Test func aTapThreadEndsWithItsTap() {

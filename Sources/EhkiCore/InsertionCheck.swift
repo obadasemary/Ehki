@@ -16,7 +16,17 @@ public struct InsertionField: Equatable, Sendable {
         isEmbeddedTerminal = domClasses.contains("xterm-helper-textarea")
     }
 
-    private var isText: Bool { role.map(["AXTextField", "AXTextArea", "AXComboBox"].contains) ?? false }
+    private static let plainRoles: Set<String> = [
+        "AXList", "AXOutline", "AXTable", "AXRow", "AXCell", "AXBrowser", "AXButton", "AXImage", "AXScrollArea", "AXToolbar", "AXMenuItem",
+        "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXSlider", "AXWindow", "AXApplication",
+    ]
+
+    public func takesText(in kind: InsertionAppKind) -> Bool {
+        guard kind == .unrecognised, !isWebContent, let role else { return true }
+        return !Self.plainRoles.contains(role)
+    }
+
+    public var isText: Bool { role.map(["AXTextField", "AXTextArea", "AXComboBox"].contains) ?? false }
 
     public func isNativeText(in kind: InsertionAppKind) -> Bool {
         kind == .unrecognised && isText && !isWebContent

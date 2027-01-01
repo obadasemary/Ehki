@@ -5,6 +5,7 @@ import EhkiCore
 import EhkiEngines
 import EhkiLibrary
 import Observation
+import os
 
 @MainActor
 @Observable
@@ -31,6 +32,7 @@ final class AppModel {
     private(set) var canListen = false
     private(set) var canType = false
     private(set) var isPressIgnored = false
+    private(set) var isHinting = false
     private(set) var isKeyboardBlocked = false
 
     private let store: ModelStore
@@ -43,6 +45,10 @@ final class AppModel {
     private(set) var keys: KeyMonitor!
     private var pill: PillController!
     private var limit: Task<Void, Never>?
+    private var pendingBegin: Task<Void, Never>?
+    private var hint: Task<Void, Never>?
+    private let log = Logger(subsystem: "app.ehki", category: "keys")
+    private static let shortcutPause = Duration.milliseconds(150)
     private var ignoredPress: (at: ContinuousClock.Instant, ending: Task<Void, Never>?)?
     private var isQuitting = false
     private var downloadTask: Task<Void, Never>?
@@ -81,7 +87,8 @@ final class AppModel {
         }
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
-        keys = KeyMonitor(choice: settings.holdKey, isPressed: isPressed) { [weak self] key, time in
+        holdKey.style = settings.keyStyle
+        keys = KeyMonitor(choices: settings.holdKeys, isPressed: isPressed) { [weak self] key, time in
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
         pill = PillController(model: self)
@@ -163,11 +170,37 @@ final class AppModel {
         settings.listener = listener
     }
 
-    func choose(_ key: HoldKeyChoice) {
-        settings.holdKey = key
-        keys.choose(key)
+    func use(_ key: HoldKeyChoice, _ isUsed: Bool) {
+        var keys = settings.holdKeys
+        if isUsed { keys.insert(key) } else { keys.remove(key) }
+        if !keys.isEmpty { choose(keys) }
+    }
+
+    func choose(_ choices: Set<HoldKeyChoice>) {
+        settings.holdKeys = choices
+        keys.choose(choices)
+        startOver()
+    }
+
+    func choose(_ style: HoldKey.Style) {
+        settings.keyStyle = style
+        startOver()
+        holdKey.style = style
+    }
+
+    private func startOver() {
+        pendingBegin?.cancel()
+        pendingBegin = nil
         session.finish()
         holdKey.reset()
+    }
+
+    var howToSpeak: String {
+        let keys = HoldKeyChoice.title(of: settings.holdKeys)
+        return switch settings.keyStyle {
+        case .hold: String(localized: "Hold \(keys) anywhere, speak, then release.")
+        case .press: String(localized: "Press \(keys) anywhere, speak, then press it again.")
+        }
     }
 
     func toggleFromMenu() {
@@ -175,8 +208,7 @@ final class AppModel {
             session.finish()
         } else {
             holdKey.startHandsFree()
-            apply(.begin)
-            session.lock()
+            apply(.beginHandsFree)
         }
     }
 
@@ -283,7 +315,7 @@ final class AppModel {
         keys.takesEscape = session.isBusy
         guard !session.isListening else { return }
         limit?.cancel()
-        if holdKey.isActive { holdKey.reset() }
+        if holdKey.isActive, pendingBegin == nil { holdKey.reset() }
     }
 
     func checkKeyboard() {
@@ -339,31 +371,77 @@ final class AppModel {
     }
 
     private func apply(_ action: HoldKey.Action?) {
+        if let action { log.notice("key action=\(String(describing: action), privacy: .public)") }
+        if action != nil { stopHinting() }
         switch action {
         case .begin:
-            guard canListen, !isQuitting else {
-                holdKey.reset()
-                if !isQuitting { windows.show(self, .home) }
-                return
-            }
-            guard session.begin() else {
-                holdKey.reset()
-                ignorePress()
-                return
-            }
-            level = 0
-            startedAt = .now
-            checkKeyboard()
-            limit?.cancel()
-            limit = Task { [weak self, longestDictation] in
-                try? await Task.sleep(for: longestDictation)
+            guard keys.held?.isUsedInShortcuts == true else { return begin() }
+            pendingBegin = Task { [weak self] in
+                try? await Task.sleep(for: Self.shortcutPause)
                 guard !Task.isCancelled else { return }
-                self?.session.finish()
+                self?.beginPending()
             }
-        case .lock: session.lock()
-        case .finish: session.finish()
-        case .cancel: session.cancel()
+        case .beginHandsFree:
+            begin()
+            session.lock()
+        case .lock:
+            beginPending()
+            session.lock()
+        case .finish:
+            beginPending()
+            session.finish()
+        case .cancel, .tap:
+            pendingBegin?.cancel()
+            pendingBegin = nil
+            session.cancel()
+            if action == .tap { showHint() }
         case nil: break
+        }
+    }
+
+    private func beginPending() {
+        guard let pendingBegin else { return }
+        pendingBegin.cancel()
+        self.pendingBegin = nil
+        begin()
+    }
+
+    private func showHint() {
+        hint = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(HoldKey.doubleTapGap + 0.05))
+            guard !Task.isCancelled, let self, !session.isBusy else { return }
+            session.dismiss()
+            isHinting = true
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            isHinting = false
+        }
+    }
+
+    private func stopHinting() {
+        hint?.cancel()
+        if isHinting { isHinting = false }
+    }
+
+    private func begin() {
+        guard canListen, !isQuitting else {
+            holdKey.reset()
+            if !isQuitting { windows.show(self, .home) }
+            return
+        }
+        guard session.begin() else {
+            holdKey.reset()
+            ignorePress()
+            return
+        }
+        level = 0
+        startedAt = .now
+        checkKeyboard()
+        limit?.cancel()
+        limit = Task { [weak self, longestDictation] in
+            try? await Task.sleep(for: longestDictation)
+            guard !Task.isCancelled else { return }
+            self?.session.finish()
         }
     }
 }

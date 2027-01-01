@@ -24,7 +24,8 @@ struct FirstRunPage: View {
             }
             SectionTitle("Who listens")
             ListenerCards(model: model)
-            SectionTitle("Try it: click below, hold \(model.settings.holdKey.title), speak, then release.")
+            SectionTitle("Try it: click below first.")
+            Text(verbatim: model.howToSpeak).font(.system(size: 13)).foregroundStyle(Palette.dim)
             TextEditor(text: $practice)
                 .font(.system(size: 14))
                 .scrollContentBackground(.hidden)

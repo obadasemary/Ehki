@@ -23,10 +23,11 @@ final class PillController {
     private func update(for phase: DictationSession.Phase) {
         hiding?.cancel()
         switch phase {
+        case .idle where model.isHinting: show(near: nil)
         case .idle: hide(after: .zero)
-        case .starting, .listening, .working: show()
+        case .starting, .listening, .working: show(near: model.session.currentPlace.spot)
         case let .finished(outcome):
-            show()
+            show(near: model.session.currentPlace.spot)
             hide(after: Self.time(for: outcome))
         }
     }
@@ -44,12 +45,20 @@ final class PillController {
         }
     }
 
-    private func show() {
+    private func show(near spot: TypingSpot?) {
         let panel = panel ?? makePanel()
         self.panel = panel
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let height = NSScreen.screens.first?.frame.height ?? 0
+        let spot = spot.map { spot in
+            TypingSpot(
+                caret: spot.caret.map { PillSpot.flipped($0, screenHeight: height) }, field: spot.field.map { PillSpot.flipped($0, screenHeight: height) },
+                window: spot.window.map { PillSpot.flipped($0, screenHeight: height) }
+            )
+        }
+        let point = (spot?.caret ?? spot?.field ?? spot?.window).map { CGPoint(x: $0.midX, y: $0.midY) } ?? NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrame(NSRect(x: area.midX - 210, y: area.minY + 24, width: 420, height: 64), display: true)
+            panel.setFrame(PillSpot.frame(size: CGSize(width: 420, height: 64), near: spot, in: area), display: true)
         }
         panel.orderFrontRegardless()
     }
@@ -91,7 +100,11 @@ struct PillView: View {
     var body: some View {
         HStack(spacing: 10) {
             switch phase {
-            case .idle: EmptyView()
+            case .idle:
+                if model.isHinting {
+                    Image(systemName: "hand.tap").foregroundStyle(Palette.voice)
+                    Text("Keep holding while you speak, or press twice")
+                }
             case .starting:
                 ProgressView().controlSize(.small)
             case .listening:
@@ -100,6 +113,7 @@ struct PillView: View {
                     Text("Another app blocks the keyboard")
                 } else {
                     LevelBars(level: model.level).foregroundStyle(Palette.voice)
+                    target
                     if let start = model.startedAt {
                         Text(start, style: .timer).monospacedDigit().foregroundStyle(.secondary)
                     }
@@ -133,7 +147,7 @@ struct PillView: View {
         .background(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
-        .opacity(phase == .idle ? 0 : 1)
+        .opacity(phase == .idle && !model.isHinting ? 0 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -149,7 +163,7 @@ struct PillView: View {
             copyButton
         case .written(.refused, _), .written(.unconfirmed, _):
             Image(systemName: "doc.on.clipboard")
-            Text("Your text is ready")
+            Text("Not written. Your text is ready")
             copyButton
         case .noSpeech:
             Image(systemName: "waveform.slash")
@@ -164,6 +178,19 @@ struct PillView: View {
         case .cancelled:
             Text("Cancelled")
             Button("Undo") { model.session.undo() }.controlSize(.small)
+        }
+    }
+
+    @ViewBuilder
+    private var target: some View {
+        let place = model.session.currentPlace
+        if !place.takesText {
+            Text("Click where you want to write")
+        } else if let name = place.appName {
+            if let id = place.appBundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+            }
+            Text(verbatim: name)
         }
     }
 

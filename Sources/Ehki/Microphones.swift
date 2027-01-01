@@ -1,3 +1,4 @@
+import EhkiCore
 import SwiftUI
 
 struct MicrophonePicker: View {
@@ -26,8 +27,25 @@ struct KeyPicker: View {
     let model: AppModel
 
     var body: some View {
-        Picker("Hold to speak", selection: Binding(get: { model.settings.holdKey }, set: { model.choose($0) })) {
-            ForEach(HoldKeyChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+        Menu {
+            ForEach(HoldKeyChoice.allCases, id: \.self) { key in
+                Toggle(key.title, isOn: Binding(get: { model.settings.holdKeys.contains(key) }, set: { model.use(key, $0) }))
+                    .disabled(model.settings.holdKeys == [key])
+            }
+        } label: {
+            Text(verbatim: HoldKeyChoice.title(of: model.settings.holdKeys))
+        }
+        .accessibilityLabel("Keys for speaking")
+    }
+}
+
+struct KeyStylePicker: View {
+    let model: AppModel
+
+    var body: some View {
+        Picker("How to start", selection: Binding(get: { model.settings.keyStyle }, set: { model.choose($0) })) {
+            Text("Hold while speaking").tag(HoldKey.Style.hold)
+            Text("Press to start and stop").tag(HoldKey.Style.press)
         }
     }
 }

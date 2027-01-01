@@ -71,10 +71,13 @@ private struct DictationSettings: View {
     var body: some View {
         @Bindable var settings = model.settings
         Rows {
+            Setting(title: "Keys for speaking", detail: "Choose one or more. Any of them works.") { KeyPicker(model: model) }
             Setting(
-                title: "Hold to speak",
-                detail: "Double-tap it to keep listening without holding, then press once to stop. Esc cancels."
-            ) { KeyPicker(model: model) }
+                title: "How to start",
+                detail: model.settings.keyStyle == .hold
+                    ? "Double-tap to keep listening without holding, then press once to stop. Esc cancels."
+                    : "Press once to start, and once to stop. Esc cancels."
+            ) { KeyStylePicker(model: model) }
             Setting(title: "Language you speak") {
                 Picker("Language you speak", selection: $settings.language) {
                     Text("Detect each time").tag(SpokenLanguage.automatic)

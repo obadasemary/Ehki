@@ -12,20 +12,20 @@ struct HoldKeyTests {
     }
 
     @Test func aQuickPressDoesNothing() {
-        #expect(run([(.down, 0), (.up, 0.1)]) == [.begin, .cancel])
+        #expect(run([(.down, 0), (.up, 0.1)]) == [.begin, .tap])
     }
 
     @Test func doubleTapKeepsListeningUntilNextPress() {
         #expect(run([(.down, 0), (.up, 0.1), (.down, 0.3), (.up, 0.4), (.down, 9), (.up, 9.1)])
-            == [.begin, .cancel, .begin, .lock, .finish, nil])
+            == [.begin, .tap, .begin, .lock, .finish, nil])
     }
 
     @Test func slowSecondTapIsNotADoubleTap() {
-        #expect(run([(.down, 0), (.up, 0.1), (.down, 1), (.up, 1.1)]) == [.begin, .cancel, .begin, .cancel])
+        #expect(run([(.down, 0), (.up, 0.1), (.down, 1), (.up, 1.1)]) == [.begin, .tap, .begin, .tap])
     }
 
     @Test func holdingAfterATapIsANormalHold() {
-        #expect(run([(.down, 0), (.up, 0.1), (.down, 0.3), (.up, 3)]) == [.begin, .cancel, .begin, .finish])
+        #expect(run([(.down, 0), (.up, 0.1), (.down, 0.3), (.up, 3)]) == [.begin, .tap, .begin, .finish])
     }
 
     @Test func typingASpecialCharacterCancels() {
@@ -34,7 +34,20 @@ struct HoldKeyTests {
 
     @Test func typingWhileHandsFreeKeepsListening() {
         #expect(run([(.down, 0), (.up, 0.1), (.down, 0.2), (.up, 0.3), (.otherKey, 1), (.escape, 2)])
-            == [.begin, .cancel, .begin, .lock, nil, .cancel])
+            == [.begin, .tap, .begin, .lock, nil, .cancel])
+    }
+
+    @Test func onePressStartsAndOnePressStops() {
+        var key = HoldKey(style: .press)
+        let events: [(HoldKey.Event, Double)] = [(.down, 0), (.up, 0.1), (.otherKey, 1), (.down, 5), (.up, 5.1), (.down, 6)]
+        #expect(events.map { key.handle($0.0, at: $0.1) } == [nil, .beginHandsFree, nil, .finish, nil, nil])
+    }
+
+    @Test(arguments: [HoldKey.Event.otherKey, .escape])
+    func aShortcutIsNotAPress(event: HoldKey.Event) {
+        var key = HoldKey(style: .press)
+        let events: [(HoldKey.Event, Double)] = [(.down, 0), (event, 0.1), (.up, 0.2), (.down, 1), (.up, 3)]
+        #expect(events.allSatisfy { key.handle($0.0, at: $0.1) == nil })
     }
 
     @Test func startingFromTheMenuStopsWithTheKey() {

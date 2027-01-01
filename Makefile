@@ -11,5 +11,5 @@ test:
 
 install: app
 	@! pgrep -xq Ehki || { echo 'Quit Ehki first.'; exit 1; }
-	rm -rf "$(HOME)/Applications/Ehki.app"
-	ditto build/Ehki.app "$(HOME)/Applications/Ehki.app"
+	rm -rf "/Applications/Ehki.app"
+	ditto build/Ehki.app "/Applications/Ehki.app"

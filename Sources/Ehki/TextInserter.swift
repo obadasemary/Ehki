@@ -15,6 +15,7 @@ final class TextInserter: Inserting {
         var field: InsertionField?
         let window: AXUIElement?
         let privacy: InsertionPrivacy
+        let takesText: Bool
 
         var isOwnApp: Bool { process.pid == getpid() }
     }
@@ -49,6 +50,10 @@ final class TextInserter: Inserting {
 
     func rememberTarget() {
         target = focusedTarget()
+        guard let target else { return }
+        lastPlace = TypingPlace(
+            appName: target.label, appBundleID: target.bundleID, isPrivate: target.privacy.isPrivate, takesText: target.takesText, spot: Self.spot(of: target)
+        )
     }
 
     func waitUntilDone() async {
@@ -57,7 +62,9 @@ final class TextInserter: Inserting {
 
     func insert(_ text: String) async -> InsertionResult {
         let now = focusedTarget()
-        guard let target, var now else { return refuse(.noTarget, name: target?.name) }
+        guard let remembers = target, var now else { return refuse(.noTarget, name: target?.name) }
+        guard now.takesText else { return refuse(.notEditable, name: now.name) }
+        let target = remembers.takesText ? remembers : now
         var remembered = target.field
         let sameField = now.isOwnApp || Self.same(target.element, now.element) ?? false
         if !sameField, now.kind != .terminal, let before = target.element, let after = now.element {
@@ -106,7 +113,7 @@ final class TextInserter: Inserting {
     private func focusedTarget() -> Target? {
         let found = findTarget()
         let privacy = found?.privacy ?? InsertionPrivacy(field: nil, secureInput: Self.secureInput(), target: nil)
-        lastPlace = TypingPlace(appName: found?.label, appBundleID: found?.bundleID, isPrivate: privacy.isPrivate)
+        lastPlace = TypingPlace(appName: found?.label, appBundleID: found?.bundleID, isPrivate: privacy.isPrivate, takesText: found?.takesText ?? false)
         return found
     }
 
@@ -123,7 +130,7 @@ final class TextInserter: Inserting {
             return Target(
                 process: process, name: Bundle.main.bundleIdentifier ?? "app.ehki", label: NSRunningApplication.current.localizedName,
                 bundleID: Bundle.main.bundleIdentifier, kind: .unrecognised, element: nil, field: field, window: nil,
-                privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process)
+                privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process), takesText: editor?.isEditable == true
             )
         }
         let focused = Self.element(system, kAXFocusedApplicationAttribute).flatMap(Self.owner)
@@ -158,7 +165,8 @@ final class TextInserter: Inserting {
             element: element,
             field: field,
             window: answers ? Self.element(root, kAXFocusedWindowAttribute) : nil,
-            privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process, isTargetKnown: isKnown)
+            privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process, isTargetKnown: isKnown),
+            takesText: field?.takesText(in: kind(of: app)) ?? (app?.bundleIdentifier != "com.apple.finder")
         )
     }
 
@@ -260,6 +268,36 @@ final class TextInserter: Inserting {
             }
         }
         return nil
+    }
+
+    private static func spot(of target: Target) -> TypingSpot {
+        let field = target.element.flatMap(frame)
+        return TypingSpot(
+            caret: target.element.flatMap(caret).flatMap { caret in field.map { $0.insetBy(dx: -4, dy: -4).intersects(caret) } == false ? nil : caret },
+            field: target.field?.isText == true ? field : nil, window: target.window.flatMap(frame)
+        )
+    }
+
+    private static func frame(_ element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        guard let position = value(element, kAXPositionAttribute), CFGetTypeID(position) == AXValueGetTypeID(),
+              let extent = value(element, kAXSizeAttribute), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(position as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size),
+              size.width > 1, size.height > 1
+        else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
+    private static func caret(_ element: AXUIElement) -> CGRect? {
+        guard let range = value(element, kAXSelectedTextRangeAttribute) else { return nil }
+        var bounds: CFTypeRef?
+        var rect = CGRect.zero
+        guard AXUIElementCopyParameterizedAttributeValue(element, kAXBoundsForRangeParameterizedAttribute as CFString, range, &bounds) == .success,
+              let bounds, CFGetTypeID(bounds) == AXValueGetTypeID(), AXValueGetValue(bounds as! AXValue, .cgRect, &rect),
+              rect.height > 4, rect.height < 120
+        else { return nil }
+        return rect
     }
 
     private static func element(_ element: AXUIElement, _ name: String) -> AXUIElement? {

@@ -53,15 +53,33 @@ public struct WrittenDictation: Equatable, Sendable {
     public let appBundleID: String?
 }
 
+public struct TypingSpot: Equatable, Sendable {
+    public let caret: CGRect?
+    public let field: CGRect?
+    public let window: CGRect?
+
+    public init(caret: CGRect? = nil, field: CGRect? = nil, window: CGRect? = nil) {
+        self.caret = caret
+        self.field = field
+        self.window = window
+    }
+}
+
 public struct TypingPlace: Sendable {
     public let appName: String?
     public let appBundleID: String?
     public let isPrivate: Bool
+    public let takesText: Bool
+    public let spot: TypingSpot?
 
-    public init(appName: String? = nil, appBundleID: String? = nil, isPrivate: Bool = false) {
+    public init(
+        appName: String? = nil, appBundleID: String? = nil, isPrivate: Bool = false, takesText: Bool = true, spot: TypingSpot? = nil
+    ) {
         self.appName = appName
         self.appBundleID = appBundleID
         self.isPrivate = isPrivate
+        self.takesText = takesText
+        self.spot = spot
     }
 }
 
@@ -106,7 +124,7 @@ public final class DictationSession {
     private let patience: Duration
     private let keepsLastFor: Duration
     private var current: DictationOptions?
-    private var currentPlace = TypingPlace()
+    public private(set) var currentPlace = TypingPlace()
     private var startTask: Task<Bool, Never>?
     private var recordingTask: Task<Recorded?, Never>?
     private var workTask: Task<Void, Never>?
@@ -150,9 +168,9 @@ public final class DictationSession {
         let options = options()
         current = options
         isHandsFree = handsFree
-        phase = .starting
         inserter.rememberTarget()
         currentPlace = inserter.lastPlace
+        phase = .starting
         prepare(options)
         turn += 1
         let previous = recordingTask
@@ -253,6 +271,7 @@ public final class DictationSession {
     public func retry() {
         guard canRetry else { return }
         inserter.rememberTarget()
+        currentPlace = inserter.lastPlace
         let options = options()
         prepare(options)
         rewrite(options: options, place: inserter.lastPlace)
@@ -328,7 +347,7 @@ public final class DictationSession {
             recorded?.wasHandedOver = true
             end(.written(insertion, usedBackup: usedBackup))
             guard !recording.wasHandedOver, !places.contains(where: \.isPrivate) else { return }
-            let target = recording.places.last
+            let target = recording.places.last { $0.takesText } ?? places.last
             onWrite?(WrittenDictation(
                 text: text, heard: transcript, listener: usedBackup ? .tinyASR : options.listener, date: .now, appName: target?.appName,
                 appBundleID: target?.appBundleID

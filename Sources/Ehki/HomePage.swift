@@ -72,7 +72,7 @@ struct HomePage: View {
         } else if history.hasLoaded, history.problem == nil {
             EmptyMessage(
                 symbol: "waveform", title: Text("Nothing yet today"),
-                detail: Text("Hold \(model.settings.holdKey.title) anywhere, speak, then release.")
+                detail: Text(verbatim: model.howToSpeak)
             )
         }
     }

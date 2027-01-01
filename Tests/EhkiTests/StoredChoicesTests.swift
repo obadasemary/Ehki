@@ -72,6 +72,17 @@ final class StoredChoicesTests {
         UserDefaults.standard.persistentDomain(forName: name)?["AppleLanguages"] as? [String]
     }
 
+    @Test(arguments: [(nil, [HoldKeyChoice.rightOption, .leftOption]), ("rightOption", [.rightOption, .leftOption]), ("function", [.function])])
+    func theOldKeyChoiceIsCarriedOver(old: String?, keys: [HoldKeyChoice]) {
+        let suite = "ehki.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(old, forKey: "holdKey")
+        #expect(AppSettings(defaults: defaults).holdKeys == Set(keys))
+        AppSettings(defaults: defaults).holdKeys = [.rightControl]
+        #expect(AppSettings(defaults: defaults).holdKeys == [.rightControl])
+    }
+
     @Test func theInterfaceLanguageIsHandedToMacOS() {
         let settings = AppSettings(defaults: defaults)
         #expect(settings.interfaceLanguage == .system)

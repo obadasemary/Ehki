@@ -87,7 +87,7 @@ final class DictationControlTests {
         let model = model(microphone)
         model.toggleFromMenu()
         await until { model.session.phase == .listening }
-        model.choose(.rightCommand)
+        model.choose([.rightCommand])
         await until { !model.session.isBusy }
         #expect(await microphone.stops == 1)
         #expect(inserter.texts == ["hello"])
@@ -132,6 +132,69 @@ final class DictationControlTests {
         await until { model.session.phase == .finished(.microphoneFailed) }
         model.receive(.holdUp, at: 2)
         #expect(await microphone.starts == 2)
+    }
+
+    private let left = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | HoldKeyChoice.leftOption.flag)
+
+    @Test func aShortcutWithLeftOptionNeverStartsTheMicrophone() async {
+        let microphone = Microphone(fails: false)
+        let model = model(microphone)
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: left)
+        _ = model.keys.receive(.keyDown, code: 123, flags: left)
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: [])
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await microphone.starts == 0)
+        #expect(!model.session.isBusy)
+    }
+
+    @Test func holdingLeftOptionListensAndReleaseWrites() async {
+        let model = model(Microphone(fails: false))
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: left)
+        await until { model.session.phase == .listening }
+        model.session.dismiss()
+        try? await Task.sleep(for: .milliseconds(200))
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: [])
+        await until { inserter.texts == ["hello"] }
+    }
+
+    @Test func holdingAgainWhileTheLastResultShowsStillEnds() async {
+        let microphone = Microphone(fails: false)
+        let model = model(microphone)
+        model.receive(.holdDown, at: 1)
+        model.receive(.holdUp, at: 2)
+        await until { inserter.texts.count == 1 }
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: left)
+        await until { model.keys.held == .leftOption }
+        try? await Task.sleep(for: .milliseconds(30))
+        model.session.dismiss()
+        await until { model.session.phase == .listening }
+        try? await Task.sleep(for: .milliseconds(250))
+        _ = model.keys.receive(.flagsChanged, code: 58, flags: [])
+        await until { inserter.texts.count == 2 }
+        #expect(await microphone.stops == 2)
+    }
+
+    @Test func aQuickPressExplainsItself() async {
+        let model = model(Microphone(fails: false))
+        model.receive(.holdDown, at: 1)
+        model.receive(.holdUp, at: 1.1)
+        #expect(!model.isHinting)
+        await until { model.isHinting }
+        model.receive(.holdDown, at: 5)
+        #expect(!model.isHinting && model.session.isListening)
+        model.cancel()
+    }
+
+    @Test func onePressStartsAndOneStops() async {
+        let model = model(Microphone(fails: false))
+        model.choose(.press)
+        model.receive(.holdDown, at: 1)
+        #expect(!model.session.isBusy)
+        model.receive(.holdUp, at: 1.1)
+        await until { model.session.phase == .listening }
+        #expect(model.session.isHandsFree)
+        model.receive(.holdDown, at: 4)
+        await until { inserter.texts == ["hello"] }
     }
 
     @Test func aDoubleTapStillStaysOn() async {

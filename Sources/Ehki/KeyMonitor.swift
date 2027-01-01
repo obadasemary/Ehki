@@ -10,8 +10,9 @@ final class KeyMonitor: @unchecked Sendable {
     }
 
     private struct State {
-        var choice: HoldKeyChoice
-        var isDown = false
+        var choices: Set<HoldKeyChoice>
+        var held: HoldKeyChoice?
+        var isDown: Bool { held != nil }
         var takesEscape = false
         var tap: CFMachPort?
         var thread: TapThread?
@@ -22,10 +23,10 @@ final class KeyMonitor: @unchecked Sendable {
     private let send: @Sendable (Key, TimeInterval) -> Void
 
     init(
-        choice: HoldKeyChoice, isPressed: @escaping @Sendable (HoldKeyChoice) -> Bool = KeyMonitor.isReallyPressed,
+        choices: Set<HoldKeyChoice>, isPressed: @escaping @Sendable (HoldKeyChoice) -> Bool = KeyMonitor.isReallyPressed,
         send: @escaping @Sendable (Key, TimeInterval) -> Void
     ) {
-        state = OSAllocatedUnfairLock(uncheckedState: State(choice: choice))
+        state = OSAllocatedUnfairLock(uncheckedState: State(choices: choices))
         self.isPressed = isPressed
         self.send = send
     }
@@ -37,10 +38,12 @@ final class KeyMonitor: @unchecked Sendable {
         set { state.withLock { $0.takesEscape = newValue } }
     }
 
-    func choose(_ choice: HoldKeyChoice) {
+    var held: HoldKeyChoice? { state.withLock { $0.held } }
+
+    func choose(_ choices: Set<HoldKeyChoice>) {
         state.withLock {
-            $0.choice = choice
-            $0.isDown = false
+            $0.choices = choices
+            $0.held = nil
         }
     }
 
@@ -55,13 +58,12 @@ final class KeyMonitor: @unchecked Sendable {
     }
 
     func checkHeldKey() {
-        let (isDown, choice) = state.withLock { ($0.isDown, $0.choice) }
-        if isDown, !isPressed(choice) { release() }
+        if let held, !isPressed(held) { release() }
     }
 
     private func release() {
         let wasDown = state.withLock { state in
-            defer { state.isDown = false }
+            defer { state.held = nil }
             return state.isDown
         }
         if wasDown { tell(.holdUp) }
@@ -124,15 +126,17 @@ final class KeyMonitor: @unchecked Sendable {
     }
 
     private static func change(_ state: inout State, code: Int64, flags: CGEventFlags) -> Key? {
-        guard code == state.choice.keyCode else { return state.isDown ? .other : nil }
-        let pressed = flags.rawValue & state.choice.flag != 0
-        guard pressed != state.isDown else { return nil }
-        if pressed {
-            let others: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn]
-            guard flags.intersection(others.subtracting(state.choice.family)).isEmpty else { return nil }
+        if let held = state.held {
+            guard code == held.keyCode else { return .other }
+            guard flags.rawValue & held.flag == 0 else { return nil }
+            state.held = nil
+            return .holdUp
         }
-        state.isDown = pressed
-        return pressed ? .holdDown : .holdUp
+        guard let choice = state.choices.first(where: { $0.keyCode == code }), flags.rawValue & choice.flag != 0 else { return nil }
+        let others: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn]
+        guard flags.intersection(others.subtracting(choice.family)).isEmpty else { return nil }
+        state.held = choice
+        return .holdDown
     }
 
     private func tell(_ key: Key) {

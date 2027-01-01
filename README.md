@@ -6,7 +6,7 @@ Early version. Apple silicon, macOS 15 or later.
 
 ## Use it
 
-- Hold **Right Option**, speak, release.
+- Hold **Option**, speak, release.
 - Double-tap it to keep listening without holding; press once to stop.
 - **Esc** cancels.
 
