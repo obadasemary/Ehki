@@ -1,0 +1,22 @@
+[
+{"id": "a", "text": "محتاجين 175 كرسي", "want": ["175"]},
+{"id": "b", "text": "الفاتورة طلعت 382 جنيه", "want": ["382"]},
+{"id": "c", "text": "رقم الاوضة 419", "want": ["419"]},
+{"id": "d", "text": "عندنا 1600 يوزر", "want": ["1600"]},
+{"id": "e", "text": "المرتب بقى 18500", "want": ["18500"]},
+{"id": "f", "text": "ال bug رقم 2344 اتقفل", "want": ["2344"]},
+{"id": "g", "text": "الميعاد الساعة 7:20", "want": ["7:20"], "also": ["seven twenty", "twenty past seven"]},
+{"id": "h", "text": "هكلمك الساعة 9:40", "want": ["9:40"], "also": ["twenty to ten"]},
+{"id": "i", "text": "القطر بيتحرك 6:35", "want": ["6:35"], "also": ["twenty five to seven", "six thirty five"]},
+{"id": "j", "text": "هنبدأ الساعة 11:45", "want": ["11:45"], "also": ["quarter to twelve", "eleven forty five"]},
+{"id": "k", "text": "اتولد سنة 1993", "want": ["1993"]},
+{"id": "l", "text": "الاجتماع يوم 27 نوفمبر", "want": ["27"]},
+{"id": "m", "text": "فاضل 3 ايام و 5 ساعات", "want": ["3", "5"]},
+{"id": "n", "text": "النسبة وصلت 38 في المية", "want": ["38"]},
+{"id": "o", "text": "الشقة 120 متر ب 1.5 مليون", "want": ["120", "1.5"], "also": ["120.*million and a half", "120.*1\\.5 million", "one hundred and twenty.*million", "120.*one and a half million"]},
+{"id": "p", "text": "خصمنا ربع المبلغ يعني 250", "want": ["250"]},
+{"id": "q", "text": "ال timeout خليه 30 ثانية بدل 15", "want": ["30", "15"]},
+{"id": "r", "text": "في 69 test عدوا و 7 وقعوا", "want": ["69", "7"]},
+{"id": "s", "text": "ال version 5.2", "want": ["5.2"], "also": ["five points? two"]},
+{"id": "t", "text": "العربية ماشية 86000 كيلو", "want": ["86000"]}
+]
