@@ -42,6 +42,14 @@ struct HoldKeyTests {
         #expect(run([(.down, 0), (.up, 0.1), (.down, 0.3), (.up, 3)]) == [.begin, .tap, .begin, .finish])
     }
 
+    @Test func aSecondTapHeldALittleLongStillKeepsListening() {
+        #expect(run([(.down, 0), (.up, 0.18), (.down, 0.19), (.up, 0.55), (.down, 9)]) == [.begin, .tap, .begin, .lock, .finish])
+    }
+
+    @Test func tapsHalfASecondApartAreADoubleTap() {
+        #expect(run([(.down, 0), (.up, 0.1), (.down, 0.59), (.up, 0.7)]) == [.begin, .tap, .begin, .lock])
+    }
+
     @Test func typingASpecialCharacterCancels() {
         #expect(run([(.down, 0), (.otherKey, 0.5), (.up, 1)]) == [.begin, .cancel, nil])
     }

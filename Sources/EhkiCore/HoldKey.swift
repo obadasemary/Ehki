@@ -33,7 +33,7 @@ public struct HoldKey: Sendable {
     }
 
     public static let shortestHold: TimeInterval = 0.3
-    public static let doubleTapGap: TimeInterval = 0.35
+    public static let doubleTapGap: TimeInterval = 0.5
     public static let longestPress: TimeInterval = 0.8
     public static let extraTapGap: TimeInterval = 0.4
 
@@ -75,13 +75,13 @@ public struct HoldKey: Sendable {
             lastTap = nil
             return .begin
         case let (.holding(since, secondTap), .up):
+            if secondTap, time - since <= Self.longestPress {
+                state = .handsFree(since: time)
+                return .lock
+            }
             if time - since >= Self.shortestHold {
                 state = .idle
                 return .finish
-            }
-            if secondTap {
-                state = .handsFree(since: time)
-                return .lock
             }
             state = .idle
             lastTap = time
