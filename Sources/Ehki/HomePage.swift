@@ -36,6 +36,8 @@ struct HomePage: View {
             }
             divider
             fact("Listener") { ListenerPicker(model: model) }
+            divider
+            fact("Write") { WritePicker(model: model) }
         }
         .labelsHidden()
         .pickerStyle(.menu)

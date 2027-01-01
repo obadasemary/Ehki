@@ -24,11 +24,13 @@ public enum InsertionResult: Equatable, Sendable {
 public protocol Inserting: AnyObject {
     var lastPlace: TypingPlace { get }
     func rememberTarget()
+    func isInPrivatePlace() -> Bool
     func insert(_ text: String) async -> InsertionResult
     func waitUntilDone() async
 }
 
 extension Inserting {
+    public func isInPrivatePlace() -> Bool { lastPlace.isPrivate }
     public func waitUntilDone() async {}
 }
 
@@ -36,17 +38,20 @@ public struct DictationOptions: Sendable {
     public var listener: Listener
     public var language: SpokenLanguage
     public var cleanup: Cleanup
+    public var translator: (any Translating)?
 
-    public init(listener: Listener, language: SpokenLanguage, cleanup: Cleanup) {
+    public init(listener: Listener, language: SpokenLanguage, cleanup: Cleanup, translator: (any Translating)? = nil) {
         self.listener = listener
         self.language = language
         self.cleanup = cleanup
+        self.translator = translator
     }
 }
 
 public struct WrittenDictation: Equatable, Sendable {
     public let text: String
     public let heard: String
+    public let spoken: String?
     public let listener: Listener
     public let date: Date
     public let appName: String?
@@ -114,6 +119,8 @@ public final class DictationSession {
     public private(set) var isHandsFree = false
     public private(set) var lastText: String?
     public private(set) var listener = Listener.tinyASR
+    public private(set) var isTranslating = false
+    public private(set) var translationProblem: TranslationProblem?
     @ObservationIgnored public var onWrite: ((WrittenDictation) -> Void)?
     @ObservationIgnored public var onPhase: ((Phase) -> Void)?
 
@@ -124,6 +131,9 @@ public final class DictationSession {
     private let options: () -> DictationOptions
     private let patience: Duration
     private let keepsLastFor: Duration
+    private let translationLimit: (String) -> Duration
+    private var writesAsSpoken = false
+    private var giveUpTranslating: (() -> Void)?
     private var current: DictationOptions?
     public private(set) var currentPlace = TypingPlace()
     private var startTask: Task<Bool, Never>?
@@ -144,6 +154,7 @@ public final class DictationSession {
         inserter: any Inserting,
         patience: Duration = .seconds(8),
         keepsLastFor: Duration = .seconds(300),
+        translationLimit: @escaping (String) -> Duration = TranslationText.allowance,
         options: @escaping () -> DictationOptions
     ) {
         self.recorder = recorder
@@ -152,6 +163,7 @@ public final class DictationSession {
         self.inserter = inserter
         self.patience = patience
         self.keepsLastFor = keepsLastFor
+        self.translationLimit = translationLimit
         self.options = options
     }
 
@@ -168,6 +180,7 @@ public final class DictationSession {
         guard !isBusy else { return false }
         let options = options()
         current = options
+        translationProblem = nil
         isHandsFree = handsFree
         inserter.rememberTarget()
         currentPlace = inserter.lastPlace
@@ -189,8 +202,11 @@ public final class DictationSession {
         return true
     }
 
+    public var willTranslate: Bool { current?.translator != nil && !currentPlace.isPrivate }
+
     private func prepare(_ options: DictationOptions) {
         listener = options.listener
+        if let translator = options.translator { Task { await translator.prepare() } }
         guard let engine = large[options.listener] else { return }
         loads += 1
         Task { [weak self] in
@@ -256,8 +272,14 @@ public final class DictationSession {
         return task
     }
 
+    public func finishWithoutTranslating() {
+        writesAsSpoken = true
+        giveUpTranslating?()
+    }
+
     private func startWork(_ body: @escaping @MainActor (DictationSession, Int) async -> Void) {
         work += 1
+        translationProblem = nil
         phase = .working
         workTask = Task { [weak self, work] in
             guard let self else { return }
@@ -332,13 +354,18 @@ public final class DictationSession {
         guard work == id else { return }
         switch result {
         case let .heard(transcript, usedBackup):
-            let text = options.cleanup.clean(transcript)
-            guard !text.isEmpty else {
+            let spoken = options.cleanup.clean(transcript)
+            guard !spoken.isEmpty else {
                 end(.noSpeech)
                 return
             }
-            lastText = text
             var places = recording.places
+            let translation = await translate(spoken, options: options, places: places)
+            guard work == id else { return }
+            let english = try? translation?.get()
+            if case let .failure(problem)? = translation { translationProblem = problem }
+            let text = english ?? spoken
+            lastText = text
             var insertion = InsertionResult.refused
             if !recording.mayHaveLanded {
                 isInserting = true
@@ -352,14 +379,45 @@ public final class DictationSession {
             guard !recording.wasHandedOver, !places.contains(where: \.isPrivate) else { return }
             let target = recording.places.last { $0.takesText } ?? places.last
             onWrite?(WrittenDictation(
-                text: text, heard: transcript, listener: usedBackup ? .tinyASR : options.listener, date: .now, appName: target?.appName,
-                appBundleID: target?.appBundleID
+                text: text, heard: transcript, spoken: english == nil ? nil : spoken, listener: usedBackup ? .tinyASR : options.listener,
+                date: .now, appName: target?.appName, appBundleID: target?.appBundleID
             ))
         case .silence:
             end(.noSpeech)
         case .failed:
             end(.listenerFailed)
         }
+    }
+
+    private func translate(
+        _ text: String, options: DictationOptions, places: [TypingPlace]
+    ) async -> Result<String, TranslationProblem>? {
+        guard options.translator != nil, !writesAsSpoken, let translator = self.options().translator, TranslationText.needsTranslation(text)
+        else { return nil }
+        guard !places.contains(where: \.isPrivate), !inserter.isInPrivatePlace() else { return .failure(.passwordField) }
+        let (answers, answer) = AsyncStream.makeStream(of: Result<String, TranslationProblem>.self)
+        let asking = Task {
+            do {
+                let english = TranslationText.accepted(try await translator.translate(text), for: text)
+                answer.yield(english.map { .success($0) } ?? .failure(.failed))
+            } catch {
+                answer.yield(.failure(error as? TranslationProblem ?? .failed))
+            }
+        }
+        let waiting = Task { [limit = translationLimit(text)] in
+            try? await Task.sleep(for: limit)
+            answer.yield(.failure(.tooSlow))
+        }
+        isTranslating = true
+        giveUpTranslating = { answer.yield(.failure(.tooSlow)) }
+        defer {
+            asking.cancel()
+            waiting.cancel()
+            isTranslating = false
+            giveUpTranslating = nil
+        }
+        for await first in answers { return first }
+        return nil
     }
 
     private enum Transcription {

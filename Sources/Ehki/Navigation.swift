@@ -36,6 +36,7 @@ final class Navigation {
     private(set) var page = Page.home
     private(set) var fixing: Dictation?
     var wantsListeners = false
+    var wantsTranslation = false
 
     func go(to page: Page) {
         self.page = page

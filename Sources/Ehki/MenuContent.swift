@@ -28,6 +28,8 @@ struct MenuContent: View {
         }
         .pickerStyle(.inline)
         Divider()
+        WritePicker(model: model).pickerStyle(.inline)
+        Divider()
         Button("How Ehki works") { model.firstRun.replay() }
         Button("Check for updates…") { model.updates.check() }.disabled(!model.updates.canCheck)
         Button("Settings…") { model.windows.show(model, .settings) }.keyboardShortcut(",")

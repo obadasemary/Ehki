@@ -31,6 +31,9 @@ struct LanguageTests {
         let data = try Data(contentsOf: Self.resources.appending(path: "Info.plist"))
         let info = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         #expect(Set(info["CFBundleLocalizations"] as? [String] ?? []) == Set(InterfaceLanguage.shipped.map(\.rawValue)))
+        let folders = try FileManager.default.contentsOfDirectory(at: Self.resources, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "lproj" }.map { $0.deletingPathExtension().lastPathComponent }
+        #expect(Set(folders) == Set(InterfaceLanguage.shipped.map(\.rawValue)))
     }
 
     @Test func theDockShowsEhkiOnlyWhileItsWindowIsOpenAndAllowed() {

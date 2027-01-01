@@ -7,6 +7,7 @@ enum SealedDictation {
         var date: Date
         var text: String
         var heard: String
+        var spoken: String?
         var appName: String?
         var appBundleID: String?
         var listener: Listener
@@ -16,8 +17,8 @@ enum SealedDictation {
 
     static func seal(_ dictation: Dictation, key: SymmetricKey) throws -> Data {
         let record = Record(
-            date: dictation.date, text: dictation.text, heard: dictation.heard, appName: dictation.appName,
-            appBundleID: dictation.appBundleID, listener: dictation.listener
+            date: dictation.date, text: dictation.text, heard: dictation.heard, spoken: dictation.spoken,
+            appName: dictation.appName, appBundleID: dictation.appBundleID, listener: dictation.listener
         )
         let box = try AES.GCM.seal(JSONEncoder().encode(record), using: key, authenticating: context(dictation.id))
         guard let sealed = box.combined else { throw CryptoKitError.incorrectParameterSize }
@@ -33,8 +34,8 @@ enum SealedDictation {
               let record = try? JSONDecoder().decode(Record.self, from: plain)
         else { return nil }
         return Dictation(
-            id: id, date: record.date, text: record.text, heard: record.heard, appName: record.appName,
-            appBundleID: record.appBundleID, listener: record.listener
+            id: id, date: record.date, text: record.text, heard: record.heard, spoken: record.spoken,
+            appName: record.appName, appBundleID: record.appBundleID, listener: record.listener
         )
     }
 

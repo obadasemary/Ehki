@@ -52,6 +52,28 @@ struct EncryptedLibraryTests {
         #expect(try await open().all() == saved.reversed())
     }
 
+    @Test func aTranslatedDictationKeepsAllThree() async throws {
+        let one = Dictation(
+            date: base, text: "Merge the PR", heard: "اعمل ميرج للبي ار", spoken: "اعمل merge للـ PR", appName: nil, appBundleID: nil, listener: .cohere
+        )
+        try await open().add(one)
+        #expect(try await open().all() == [one])
+        for search in ["PR", "ميرج", "اعمل merge"] { #expect(try await open().all(search).count == 1) }
+    }
+
+    @Test func historyFromBeforeTranslationStillOpens() async throws {
+        let id = UUID()
+        let library = try open()
+        try await library.add(item("جديد", at: 1))
+        let old = #"{"date":1000,"text":"قديم","heard":"قديم","appName":"Notes","listener":"tinyASR"}"#
+        let prefix = Data("EHKI".utf8) + [1]
+        let box = try AES.GCM.seal(Data(old.utf8), using: key, authenticating: prefix + Data("dictation \(id.uuidString)".utf8))
+        try (prefix + box.combined!).write(to: folder.items.appending(path: "\(id.uuidString).ehki"))
+        let all = try await open().all()
+        #expect(all.map(\.text) == ["جديد", "قديم"])
+        #expect(all.last?.spoken == nil)
+    }
+
     @Test func pagesAreNewestFirstWithNothingMissedOrRepeated() async throws {
         let library = try open()
         let saved = (0..<25).map { item("n\($0)", at: Double($0)) }

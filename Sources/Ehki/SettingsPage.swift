@@ -14,6 +14,8 @@ struct SettingsPage: View {
                 SectionTitle("Listeners")
                 ListenerCards(model: model).id("listeners")
                 ReadySettings(model: model)
+                SectionTitle("Translate")
+                TranslationSettings(model: model).id("translation")
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
@@ -24,6 +26,11 @@ struct SettingsPage: View {
                 guard wants else { return }
                 model.navigation.wantsListeners = false
                 DispatchQueue.main.async { scroll.scrollTo("listeners", anchor: .top) }
+            }
+            .onChange(of: model.navigation.wantsTranslation, initial: true) { _, wants in
+                guard wants else { return }
+                model.navigation.wantsTranslation = false
+                DispatchQueue.main.async { scroll.scrollTo("translation", anchor: .top) }
             }
         }
     }
@@ -187,7 +194,7 @@ private struct UpdateSettings: View {
     }
 }
 
-private struct About: View {
+struct About: View {
     @Environment(\.isNarrow) private var isNarrow
 
     var body: some View {
@@ -211,7 +218,7 @@ private struct About: View {
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(Palette.dim)
                 }
-                Text("Your voice never leaves this Mac. The network is used only to download models and check for updates.")
+                Text("Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to ChatGPT.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)

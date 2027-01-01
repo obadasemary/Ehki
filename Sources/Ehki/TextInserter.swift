@@ -56,6 +56,11 @@ final class TextInserter: Inserting {
         )
     }
 
+    func isInPrivatePlace() -> Bool {
+        _ = focusedTarget()
+        return lastPlace.isPrivate
+    }
+
     func waitUntilDone() async {
         await clipboard.waitUntilReturned()
     }

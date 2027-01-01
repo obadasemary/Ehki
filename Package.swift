@@ -22,14 +22,16 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-L\(vendor)/tinyasr", "-ltinyasr"])]
         ),
         .target(name: "EhkiLibrary", dependencies: ["EhkiCore"]),
+        .target(name: "EhkiTranslation", dependencies: ["EhkiCore"]),
         .executableTarget(
             name: "Ehki",
-            dependencies: ["EhkiCore", "EhkiEngines", "EhkiLibrary", .product(name: "Sparkle", package: "Sparkle")],
+            dependencies: ["EhkiCore", "EhkiEngines", "EhkiLibrary", "EhkiTranslation", .product(name: "Sparkle", package: "Sparkle")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(name: "EhkiCoreTests", dependencies: ["EhkiCore"]),
         .testTarget(name: "EhkiTests", dependencies: ["Ehki", "EhkiCore", "EhkiLibrary"]),
         .testTarget(name: "EhkiLibraryTests", dependencies: ["EhkiLibrary"]),
+        .testTarget(name: "EhkiTranslationTests", dependencies: ["EhkiTranslation"]),
         .testTarget(name: "EhkiEnginesTests", dependencies: ["EhkiEngines", "EhkiListener"]),
     ]
 )

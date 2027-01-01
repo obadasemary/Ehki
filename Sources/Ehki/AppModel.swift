@@ -23,6 +23,7 @@ final class AppModel {
     let microphoneCheck: MicrophoneCheck
     let navigation = Navigation()
     let windows = Windows()
+    let translation: Translation
     let qwenCleo: QwenCleoEngine
     let cohere: CohereDictation
     private(set) var session: DictationSession!
@@ -71,6 +72,7 @@ final class AppModel {
         settings = AppSettings(defaults: place.defaults)
         history = History(limit: settings.historyLimit, open: place.openLibrary, setAside: place.setLibraryAside)
         microphoneCheck = MicrophoneCheck(makeRecorder: place.makeMeter)
+        translation = Translation(service: place.translator, defaults: place.defaults, open: place.openPage)
         words = WordStore(file: support.appending(path: "words.json"))
         store = ModelStore(folder: support.appending(path: "Models"))
         self.tinyASR = tinyASR ?? TinyASREngine(models: Bundle.main.resourceURL!.appending(path: "TinyASR"))
@@ -92,7 +94,7 @@ final class AppModel {
         session = DictationSession(
             recorder: recorder, tinyASR: self.tinyASR, large: [.qwenCleo: qwenCleo, .cohere: cohere], inserter: self.inserter
         ) { [unowned self] in
-            DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup())
+            DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup(), translator: translation.translator)
         }
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
@@ -130,6 +132,7 @@ final class AppModel {
 
     func start() {
         history.start()
+        Task { await translation.start() }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.startNewDay() }
         }
@@ -169,8 +172,8 @@ final class AppModel {
 
     func save(_ written: WrittenDictation) {
         history.add(Dictation(
-            date: written.date, text: written.text, heard: written.heard, appName: written.appName, appBundleID: written.appBundleID,
-            listener: written.listener
+            date: written.date, text: written.text, heard: written.heard, spoken: written.spoken, appName: written.appName,
+            appBundleID: written.appBundleID, listener: written.listener
         ))
     }
 
@@ -401,6 +404,8 @@ final class AppModel {
         isQuitting = true
         keys.stop()
         session.finish()
+        session.finishWithoutTranslating()
+        translation.cancelConnecting()
         let deadline = ContinuousClock.now + longestGoodbye
         while session.isBusy, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
         session.cancel()

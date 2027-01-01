@@ -11,7 +11,8 @@
 - **Your keys.** One key or several together; hold, press once or press twice.
 - **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
 - **In your language.** Menus in English, Arabic, French, German, Japanese, Portuguese, Simplified Chinese, Spanish and Turkish. It listens to Arabic and English.
-- **Private.** No account, no analytics, no server.
+- **English when you want it.** Speak Arabic and get English, with your own ChatGPT Plus or Pro plan. Off until you turn it on.
+- **Private.** No Ehki account, no analytics, no server of ours.
 
 > Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
 
@@ -39,6 +40,7 @@ Without a Developer ID certificate, macOS asks for both again after every build.
 | Cancel | **Esc** |
 | Change the keys | Settings, then **Add keys…** |
 | Keep Ehki out of the Dock | Settings, then **Hide from the Dock** |
+| Write in English | Settings, **Continue with ChatGPT**, then **Write in English**. Switch back any time from the menu or Home |
 | Fix a word | Home or History, then **Fix a word** |
 
 One dictation can be up to 5 minutes.
@@ -66,10 +68,17 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 - The sound of a dictation is never saved to a file or sent. The last one stays in memory until the next, or 5 minutes, for Undo and Retry.
 - History keeps only text, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
 - The network is used to download QwenCleo or Cohere 2B when you ask for it, and to check GitHub for a new version once a day. You can turn that check off.
+- If you connect ChatGPT and turn on **Write in English**, the text of each dictation that has Arabic in it is sent to OpenAI under your own account, and Ehki asks OpenAI not to store it. Sound is never sent, and neither is text for a password field. The sign-in is kept in your Keychain, and **Disconnect** removes it.
+
+## Write in English
+
+Listening still happens on your Mac; only the text goes out. If ChatGPT is slow, offline or over its limit, what you said is written as you said it, and the pill tells you why. History keeps both what was heard and what was written.
+
+This uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits.
 
 ## What is next
 
-Meetings, then translation to English with your own AI account. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
+Meetings, and more choices for translation. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
 
 ## Licence and credits
 

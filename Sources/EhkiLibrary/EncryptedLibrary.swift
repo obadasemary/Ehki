@@ -12,7 +12,7 @@ public actor EncryptedLibrary: DictationLibrary {
 
         init(_ dictation: Dictation) {
             self.dictation = dictation
-            searchable = Array(TextRules.folded(dictation.text + "\n" + dictation.heard).utf8)
+            searchable = Array(TextRules.folded([dictation.text, dictation.heard, dictation.spoken].compactMap(\.self).joined(separator: "\n")).utf8)
             words = TextRules.wordCount(dictation.text)
         }
     }

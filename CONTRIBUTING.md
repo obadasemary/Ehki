@@ -16,7 +16,8 @@ Tests that need a downloaded model or a private recording skip themselves.
 
 - **Sound stays on the Mac.** It is never written to a file or sent.
 - **No dictated text in the log.**
-- **Nobody's words are changed in meaning.** Cleanup is fixed rules only.
+- **Nobody's words are changed in meaning.** Cleanup is fixed rules only. Translation is the one exception, and only for people who turned it on.
+- **Tests never call OpenAI.** They use the fake server in `Tests/EhkiTranslationTests`.
 - Every text on screen exists in all nine languages, and a test checks that none is missing. Arabic and English layouts are both looked at.
 - New behaviour comes with a test. Code has no explanatory comments; names should do that job.
 - Claims about accuracy come with a measurement on public audio.

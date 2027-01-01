@@ -28,7 +28,7 @@ final class PillController {
         case .starting, .listening, .working: show(near: model.session.currentPlace.spot)
         case let .finished(outcome):
             show(near: model.session.currentPlace.spot)
-            hide(after: Self.time(for: outcome))
+            hide(after: max(Self.time(for: outcome), model.session.translationProblem == nil ? .zero : .seconds(6)))
         }
     }
 
@@ -94,6 +94,7 @@ final class FirstClickView<Content: View>: NSHostingView<Content> {
 struct PillView: View {
     let model: AppModel
     var sample: DictationSession.Phase?
+    var sampleProblem: TranslationProblem?
 
     private var phase: DictationSession.Phase { sample ?? model.session.phase }
 
@@ -114,6 +115,7 @@ struct PillView: View {
                 } else {
                     LevelBars(level: model.level).foregroundStyle(Palette.voice)
                     target
+                    if model.session.willTranslate { Text("In English").foregroundStyle(.secondary) }
                     if let start = model.startedAt {
                         Text(start, style: .timer).monospacedDigit().foregroundStyle(.secondary)
                     }
@@ -128,13 +130,17 @@ struct PillView: View {
                     Text("Not listening. Still writing the last one…")
                 } else {
                     ProgressView().controlSize(.small)
-                    Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
+                    if model.session.isTranslating {
+                        Text("ChatGPT is translating…")
+                    } else {
+                        Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
+                    }
                 }
             case let .finished(outcome):
                 if model.isPressIgnored {
                     notListening
                     Text("Not listening")
-                    if case .written(.inserted, _) = outcome {} else { result(outcome) }
+                    if case .written(.inserted, _) = outcome, model.session.translationProblem == nil {} else { result(outcome) }
                 } else {
                     result(outcome)
                 }
@@ -153,6 +159,16 @@ struct PillView: View {
 
     @ViewBuilder
     private func result(_ outcome: DictationSession.Outcome) -> some View {
+        switch (outcome, sampleProblem ?? model.session.translationProblem) {
+        case let (.written(insertion, _), problem?):
+            TranslationResult(model: model, problem: problem, wasWritten: [.inserted, .pasted].contains(insertion))
+            if insertion == .pasted ? problem != .overLimit : insertion != .inserted { copyButton }
+        default: plainResult(outcome)
+        }
+    }
+
+    @ViewBuilder
+    private func plainResult(_ outcome: DictationSession.Outcome) -> some View {
         switch outcome {
         case let .written(.inserted, usedBackup):
             Image(systemName: "checkmark").foregroundStyle(.green).accessibilityLabel("Done")

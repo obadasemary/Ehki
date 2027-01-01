@@ -24,13 +24,17 @@ GPT translation that uses the person's own ChatGPT subscription, so Arabic promp
 Officially supported by OpenAI, in preview, for open-source and locally hosted apps.
 Paid or remotely hosted apps go through an interest form.
 
+Checked again in the official pages on 2027-01-02, and built. Open-source apps need no approval, no registration by the author and no client secret.
+
 - OAuth + PKCE in the system browser, loopback callback on 127.0.0.1, one client ID issued at first sign-in.
 - Scopes: openid profile email offline_access resource.invoke chatgpt.tokens.use.direct
 - Then POST https://api.openai.com/v1/responses with the access token, `store: false`, `stream: true`.
 - `temperature` and `max_output_tokens` are rejected. Audio input and the transcription API are not supported, so speech
   recognition stays on the Mac and only text goes to GPT.
 - No Codex SDK or app-server needed: a translation is one HTTP request.
-- Not verified: which plans qualify (secondary sources disagree), model choice, real latency. Nothing has been signed in or called yet.
+- ChatGPT Plus and Pro qualify. Plus has a five-hour limit shared with every app that uses the plan; each app can also get its own limit in ChatGPT's settings.
+- Models come from `GET /v1/models` for that account. Access tokens last an hour, refresh tokens 30 days, and each refresh replaces the token.
+- Not verified: real latency and translation quality. Nothing has been signed in or called yet.
 
 Sources:
 - https://developers.openai.com/siwc/token-sharing-open-source

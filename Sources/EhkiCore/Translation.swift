@@ -1,0 +1,68 @@
+import Foundation
+
+public enum TranslationProblem: String, Error, CaseIterable, Sendable {
+    case offline
+    case signedOut
+    case overLimit
+    case tooSlow
+    case notAllowed
+    case failed
+    case passwordField
+}
+
+public protocol Translating: Sendable {
+    func prepare() async
+    func translate(_ text: String) async throws -> String
+}
+
+public struct TranslationModel: Codable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let name: String
+    public let effort: String?
+
+    public init(id: String, name: String, effort: String? = nil) {
+        self.id = id
+        self.name = name
+        self.effort = effort
+    }
+}
+
+public protocol TranslationService: Sendable {
+    func account() async throws -> String?
+    func connect(asAnother: Bool, page: CallbackPage, open: @escaping @Sendable (URL) async -> Void) async throws -> String
+    func disconnect() async throws -> Bool
+    func prepare() async
+    func models() async throws -> [TranslationModel]
+    func translate(_ text: String, with model: TranslationModel) async throws -> String
+}
+
+public struct CallbackPage: Sendable {
+    public let title: String
+    public let detail: String
+    public let isRightToLeft: Bool
+
+    public init(title: String, detail: String, isRightToLeft: Bool = false) {
+        self.title = title
+        self.detail = detail
+        self.isRightToLeft = isRightToLeft
+    }
+}
+
+public enum TranslationText {
+    public static func needsTranslation(_ text: String) -> Bool {
+        text.unicodeScalars.contains(where: Script.isArabic)
+    }
+
+    public static func accepted(_ answer: String, for original: String) -> String? {
+        let kept = answer.unicodeScalars.filter { scalar in
+            scalar == "\n" || scalar == "\t" || scalar.properties.generalCategory != .control
+        }
+        let text = String(String.UnicodeScalarView(kept)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= original.count * 4 + 80 else { return nil }
+        return text
+    }
+
+    public static func allowance(for text: String) -> Duration {
+        .seconds(10) + .milliseconds(5 * text.count)
+    }
+}

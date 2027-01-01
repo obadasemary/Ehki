@@ -2,6 +2,7 @@
 import AppKit
 import EhkiCore
 import EhkiLibrary
+import EhkiTranslation
 import SwiftUI
 
 actor MemoryLibrary: DictationLibrary {
@@ -262,7 +263,56 @@ await click(isArabic ? 577 : 426, 141)
             await save(broken, width: 860, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
             await savePills(to: folder.appending(path: "pills-\(suffix).png"))
             await saveMarks(to: folder.appending(path: "marks-\(suffix).png"))
+            await shootTranslation(suffix, into: folder)
         }
+    }
+
+    private static func translating(_ isOn: Bool = true, problem: (any Error)? = nil) async -> AppModel {
+        let heard = samples()
+        var items = heard
+        items[0] = Dictation(
+            date: heard[0].date, text: "Please send me a screenshot of the payment page.", heard: heard[0].heard, spoken: heard[0].text, appName: "Slack",
+            appBundleID: nil, listener: .cohere
+        )
+        var place = place { [items] in MemoryLibrary(items) }
+        place.translationService = DemoTranslation(problem: problem)
+        let model = AppModel(place: place)
+        model.settings.finishedSetup = true
+        model.translation.connect()
+        await model.translation.waitUntilDone()
+        model.translation.isWelcoming = false
+        if problem == nil { model.translation.isOn = isOn }
+        return model
+    }
+
+    private static func shootTranslation(_ suffix: String, into folder: URL) async {
+        for width in [860.0, 480.0] {
+            let size = width > 500 ? suffix : "\(suffix)-narrow"
+            for (name, problem) in [("connected", nil), ("declined", SignInProblem.declined)] {
+                let model = await translating(problem: problem)
+                let view = PageFrame(model: model) { PageView(title: "Settings") { SectionTitle("Translate"); TranslationSettings(model: model); About() } }
+                model.navigation.go(to: .settings)
+                await save(view, width: width, height: 560, to: folder.appending(path: "translate-\(name)-\(size).png"))
+            }
+            await save(await translating(), width: width, height: 620, to: folder.appending(path: "home-english-\(size).png"))
+        }
+        let fixing = await translating()
+        fixing.start()
+        await fixing.history.waitUntilDone()
+        let item = fixing.history.today[0]
+        fixing.navigation.go(to: .history)
+        await save(
+            PageFrame(model: fixing) { FixPage(model: fixing, dictation: item) }, width: 860, height: 420,
+            to: folder.appending(path: "fix-english-\(suffix).png")
+        )
+        let list = VStack(spacing: 4) {
+            ForEach(TranslationProblem.allCases, id: \.self) { problem in
+                PillView(model: fixing, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 54)
+            }
+            PillView(model: fixing, sample: .finished(.written(.refused, usedBackup: false)), sampleProblem: .offline).frame(height: 54)
+        }
+        .frame(width: 420).padding().background(Color(white: 0.55))
+        await save(list, width: 452, height: 500, to: folder.appending(path: "pills-english-\(suffix).png"))
     }
 
     private static func fake(_ package: ModelPackage, in folder: URL) {

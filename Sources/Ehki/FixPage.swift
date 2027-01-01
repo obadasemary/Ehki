@@ -16,7 +16,7 @@ struct FixPage: View {
     init(model: AppModel, dictation: Dictation, selection: ClosedRange<Int>? = nil, correction: String = "") {
         self.model = model
         self.dictation = dictation
-        fix = WordFix(text: dictation.text, heard: dictation.heard)
+        fix = WordFix(text: dictation.spoken ?? dictation.text, heard: dictation.heard)
         _selection = State(initialValue: selection)
         _correction = State(initialValue: correction)
         let spelling = selection.map { fix.heardAs($0, correction: correction) }
@@ -27,6 +27,10 @@ struct FixPage: View {
     var body: some View {
         PageView(title: "Fix a word") {
             Text("Click the word that is wrong. Hold Shift to choose several.").font(.system(size: 13)).foregroundStyle(Palette.dim)
+            if dictation.spoken != nil {
+                Text("This is what you said. Fixing it helps next time, and the English already written does not change.")
+                    .font(.system(size: 13)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+            }
             sentence
             if selection != nil { form }
             HStack {
@@ -90,7 +94,7 @@ struct FixPage: View {
         guard let result else { return }
         if remembers { model.remember(fix.written(correction), heard: spellings) }
         var fixed = dictation
-        fixed.text = result
+        if fixed.spoken == nil { fixed.text = result } else { fixed.spoken = result }
         model.history.update(fixed)
         model.navigation.finishFixing()
     }

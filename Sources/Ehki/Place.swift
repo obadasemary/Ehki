@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import EhkiCore
 import EhkiLibrary
+import EhkiTranslation
 
 struct Microphone: Identifiable, Equatable {
     let id: String
@@ -21,10 +22,15 @@ struct Place {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }
     var setLibraryAside: @Sendable () throws -> Void = { try EncryptedLibrary.setAside() }
+    var translationService: (any TranslationService)?
+    var openPage: @Sendable (URL) async -> Void = { url in await MainActor.run { _ = NSWorkspace.shared.open(url) } }
     var canListen = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var canType = { AXIsProcessTrusted() }
     var microphones = { MicrophoneRecorder.devices.map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
     var defaultMicrophone = { AVCaptureDevice.default(for: .audio).map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
+    var translator: any TranslationService {
+        translationService ?? (listensToKeys ? ChatGPT() : ChatGPT(addresses: .nowhere, secret: MemorySecret()))
+    }
     var makeRecorder: MakeRecorder = { MicrophoneRecorder(device: $0, level: $1) }
     var makeMeter: MakeRecorder = { MicrophoneRecorder(keepsSound: false, device: $0, level: $1) }
     var areKeysRunning: (() -> Bool)?
