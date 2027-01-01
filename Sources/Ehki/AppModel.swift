@@ -1,5 +1,4 @@
 import AppKit
-import AVFoundation
 import Carbon.HIToolbox
 import EhkiCore
 import EhkiEngines
@@ -27,6 +26,7 @@ final class AppModel {
     let qwenCleo: QwenCleoEngine
     let cohere: CohereDictation
     private(set) var session: DictationSession!
+    private(set) var firstRun: FirstRun!
     private(set) var level: Float = 0
     private(set) var startedAt: Date?
     private(set) var downloads: [Listener: Download] = [:]
@@ -96,6 +96,8 @@ final class AppModel {
         }
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
+        firstRun = FirstRun(model: self)
+        windows.onClose = { [weak self] in self?.firstRun.windowClosed() }
         keys = KeyMonitor(choices: settings.speakingKeys, isPressed: isPressed) { [weak self] key, time in
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
@@ -253,19 +255,18 @@ final class AppModel {
     }
 
     func askForMicrophone() {
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+        if place.canAskForMicrophone() {
             Task {
-                _ = await AVCaptureDevice.requestAccess(for: .audio)
+                await place.askForMicrophone()
                 checkPermissions()
             }
         } else {
-            openPrivacy("Privacy_Microphone")
+            place.openPrivacy("Privacy_Microphone")
         }
     }
 
     func askForAccessibility() {
-        let asked = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        if !asked { openPrivacy("Privacy_Accessibility") }
+        firstRun.askForAccessibility()
     }
 
     func install(_ listener: Listener) {
@@ -319,16 +320,15 @@ final class AppModel {
         let canType = place.canType()
         if self.canListen != canListen { self.canListen = canListen }
         if self.canType != canType { self.canType = canType }
-        guard place.listensToKeys, !isQuitting else { return }
-        if canType, !keys.isRunning {
-            keys.restart()
-        } else if !canType {
-            keys.stop()
+        guard !isQuitting else { return }
+        if place.listensToKeys {
+            if canType, !keys.isRunning {
+                keys.restart()
+            } else if !canType {
+                keys.stop()
+            }
         }
-    }
-
-    private func openPrivacy(_ pane: String) {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+        firstRun.check(areKeysRunning: place.areKeysRunning?() ?? (!place.listensToKeys || keys.isRunning))
     }
 
     func receive(_ key: KeyMonitor.Key, at time: TimeInterval) {
@@ -352,6 +352,7 @@ final class AppModel {
 
     private func phaseChanged() {
         keys.takesEscape = session.isBusy
+        firstRun.hear(session.phase, inBox: inserter.lastPlace.appBundleID == Bundle.main.bundleIdentifier)
         guard !session.isListening else { return }
         limit?.cancel()
         if holdKey.isActive, pendingBegin == nil { holdKey.reset() }

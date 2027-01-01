@@ -68,20 +68,21 @@ enum Demo {
         exit(0)
     }
 
-    private static func place(_ library: @escaping @Sendable () throws -> any DictationLibrary, allowed: Bool = true) -> Place {
+    static func place(_ library: @escaping @Sendable () throws -> any DictationLibrary, allowed: Bool = true) -> Place {
         let suite = "ehki.demo.\(UUID().uuidString)"
         suites.append(suite)
         let defaults = UserDefaults(suiteName: suite)!
-        return Place(
+        let place = Place(
             folder: URL(filePath: folder!).appending(path: UUID().uuidString), defaults: defaults, listensToKeys: false,
             showsEdgeMark: ProcessInfo.processInfo.environment["EHKI_SHOTS"] == nil,
             openLibrary: library, setLibraryAside: {}, canListen: { allowed }, canType: { allowed },
             microphones: { [Microphone(id: "demo", name: "MacBook Pro")] }, defaultMicrophone: { Microphone(id: "demo", name: "MacBook Pro") },
             makeRecorder: { _, level in QuietMicrophone(level: level) }, makeMeter: { _, level in QuietMicrophone(level: level) }
         )
+        return withoutTouchingTheMac(place)
     }
 
-    static func makeModel() -> AppModel { full() }
+    static func makeModel() -> AppModel { isFirstRun ? firstRun() : full() }
 
     private static let pills: [DictationSession.Phase] = [
         .listening, .working, .finished(.written(.pasted, usedBackup: false)), .finished(.written(.refused, usedBackup: false)),
@@ -132,10 +133,10 @@ enum Demo {
         print("direction", NSApp.userInterfaceLayoutDirection.rawValue, "menu", NSApp.mainMenu?.items.map(\.title) ?? [])
         Task {
             if ProcessInfo.processInfo.environment["EHKI_TRY"] != nil {
-                await tryWindow(into: URL(filePath: output))
+                if isFirstRun { await tryPanel() } else { await tryWindow(into: URL(filePath: output)) }
                 quit()
             }
-            await shoot(into: URL(filePath: output))
+            if isFirstRun { await shootFirstRun(into: URL(filePath: output)) } else { await shoot(into: URL(filePath: output)) }
             quit()
         }
     }
@@ -331,7 +332,7 @@ await click(isArabic ? 577 : 426, 141)
 
     private typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
 
-    private static func picture(of window: NSWindow) -> CGImage? {
+    static func picture(of window: NSWindow) -> CGImage? {
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
         let capture = unsafeBitCast(symbol, to: Capture.self)
         return capture(.null, CGWindowListOption.optionIncludingWindow.rawValue, UInt32(window.windowNumber),
@@ -342,7 +343,9 @@ await click(isArabic ? 577 : 426, 141)
         await save(MainView(model: model), width: width, height: height, to: file, prepare: model)
     }
 
-    private static func save(_ view: some View, width: Double, height: Double, to file: URL, prepare model: AppModel? = nil) async {
+    static func save(
+        _ view: some View, width: Double, height: Double, to file: URL, prepare model: AppModel? = nil, typing text: String? = nil
+    ) async {
         model?.start()
         await model?.history.waitUntilDone()
         let owner = model ?? full()
@@ -353,6 +356,10 @@ await click(isArabic ? 577 : 426, 141)
         window.orderFrontRegardless()
         try? await Task.sleep(for: .milliseconds(450))
         await model?.history.waitUntilDone()
+        if let text {
+            (window.firstResponder as? NSTextView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+            try? await Task.sleep(for: .milliseconds(200))
+        }
         window.layoutIfNeeded()
         if let picture = picture(of: window) {
             try? NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])?.write(to: file)

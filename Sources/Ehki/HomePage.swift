@@ -99,6 +99,7 @@ private struct Problems: View {
         if !model.canListen {
             Notice(text: Text("Ehki cannot hear you. Allow the microphone.")) { Button("Allow…") { model.askForMicrophone() } }
         }
+        if model.firstRun.access.state == .keysFailed { KeysNotice(model: model) }
         if !model.canType {
             Notice(text: Text("Ehki cannot notice the key or write for you. Allow Accessibility.")) {
                 Button("Allow…") { model.askForAccessibility() }

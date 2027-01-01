@@ -38,7 +38,6 @@
 "Microphone" = "माइक्रोफ़ोन";
 "Accessibility" = "ऐक्सेसिबिलिटी";
 "To notice the key and put text where your cursor is." = "कुंजी पहचानने और आपके कर्सर की जगह टेक्स्ट लिखने के लिए।";
-"Who listens" = "कौन सुनता है";
 "Practice text" = "अभ्यास का टेक्स्ट";
 "Allow…" = "अनुमति दें…";
 "Words" = "शब्द";
@@ -173,7 +172,6 @@
 "How to start" = "कैसे शुरू करें";
 "Hold while speaking" = "बोलते समय दबाए रखें";
 "Press %@ anywhere, speak, then press it again." = "कहीं भी %@ दबाएँ, बोलें, फिर दोबारा दबाएँ।";
-"Try it: click below first." = "आज़माएँ: पहले नीचे क्लिक करें।";
 "Keep holding while you speak, or press twice" = "बोलते समय दबाए रखें, या दो बार दबाएँ";
 "Not written. Your text is ready" = "लिखा नहीं गया। आपका टेक्स्ट तैयार है";
 "Click where you want to write" = "जहाँ लिखना है वहाँ क्लिक करें";

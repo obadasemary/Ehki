@@ -4,8 +4,8 @@ struct MainView: View {
     let model: AppModel
 
     var body: some View {
-        WindowFrame(navigation: model.settings.finishedSetup ? model.navigation : nil) {
-            if model.settings.finishedSetup { page } else { FirstRunPage(model: model) }
+        WindowFrame(navigation: model.firstRun.isShowing ? nil : model.navigation) {
+            if model.firstRun.isShowing { FirstRunPage(model: model) } else { page }
         }
     }
 

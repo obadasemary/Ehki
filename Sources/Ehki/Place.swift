@@ -27,4 +27,21 @@ struct Place {
     var defaultMicrophone = { AVCaptureDevice.default(for: .audio).map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
     var makeRecorder: MakeRecorder = { MicrophoneRecorder(device: $0, level: $1) }
     var makeMeter: MakeRecorder = { MicrophoneRecorder(keepsSound: false, device: $0, level: $1) }
+    var areKeysRunning: (() -> Bool)?
+    var canAskForMicrophone = { AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined }
+    var askForMicrophone: () async -> Void = { _ = await AVCaptureDevice.requestAccess(for: .audio) }
+    var askForAccessibility: () -> Void = { _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) }
+    var openPrivacy: (String) -> Void = { pane in
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    }
+    var showInFinder: () -> Void = { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+    var reopen: () -> Void = { Reopening.start() }
+    var present: (NSWindow, NSApplication.ActivationPolicy, _ overOthers: Bool) -> Void = { window, policy, overOthers in
+        NSApp.setActivationPolicy(policy)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        if overOthers { window.orderFrontRegardless() }
+    }
+    var hide: (NSWindow) -> Void = { $0.orderOut(nil) }
+    var float: (NSPanel) -> Void = { $0.orderFrontRegardless() }
 }

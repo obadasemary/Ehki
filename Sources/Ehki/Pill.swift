@@ -87,7 +87,7 @@ final class PillController {
     }
 }
 
-private final class FirstClickView<Content: View>: NSHostingView<Content> {
+final class FirstClickView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 }
 

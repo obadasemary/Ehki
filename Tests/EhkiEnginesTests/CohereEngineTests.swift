@@ -108,11 +108,13 @@ struct ListenerHelperTests {
         let line = output.fileHandleForReading.availableData
         let process = try #require(Int32(String(decoding: line, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)))
         #expect(isAlive(process))
-        let end = Process()
-        end.executableURL = URL(filePath: "/usr/bin/pkill")
-        end.arguments = ["-9", "-P", "\(owner.processIdentifier)", "sleep"]
-        try end.run()
-        #expect(try await wait { !isAlive(process) })
+        #expect(try await wait {
+            let end = Process()
+            end.executableURL = URL(filePath: "/usr/bin/pkill")
+            end.arguments = ["-9", "-P", "\(owner.processIdentifier)", "sleep"]
+            try? end.run()
+            return !isAlive(process)
+        })
         owner.terminate()
     }
 }

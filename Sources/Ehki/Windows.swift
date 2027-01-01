@@ -4,15 +4,19 @@ import SwiftUI
 @MainActor
 final class Windows: NSObject, NSWindowDelegate {
     private(set) var main: NSWindow?
+    var onClose: (() -> Void)?
 
-    func show(_ model: AppModel, _ page: Page? = nil) {
+    func show(_ model: AppModel, _ page: Page? = nil, overOthers: Bool = false) {
+        model.firstRun.windowOpened(at: page)
         if let page { model.navigation.go(to: page) }
         let window = main ?? make(model)
         main = window
         model.history.refresh()
-        NSApp.setActivationPolicy(Self.policy(hidesFromDock: model.settings.hidesFromDock, isOpen: true))
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        model.place.present(window, Self.policy(hidesFromDock: model.settings.hidesFromDock, isOpen: true), overOthers)
+    }
+
+    func stepAside(_ model: AppModel) {
+        if let main { model.place.hide(main) }
     }
 
     static func policy(hidesFromDock: Bool, isOpen: Bool) -> NSApplication.ActivationPolicy {
@@ -51,6 +55,7 @@ final class Windows: NSObject, NSWindowDelegate {
         main?.contentViewController = nil
         main?.delegate = nil
         main = nil
+        onClose?()
         NSApp.setActivationPolicy(.accessory)
     }
 }
