@@ -47,6 +47,7 @@ final class AppModel {
     private var lastKeys: SpeakingKeys?
     private(set) var keys: KeyMonitor!
     private var pill: PillController!
+    private(set) var edgeMark: EdgeMarkController!
     private var limit: Task<Void, Never>?
     private var pendingBegin: Task<Void, Never>?
     private var hint: Task<Void, Never>?
@@ -99,6 +100,7 @@ final class AppModel {
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
         pill = PillController(model: self)
+        edgeMark = EdgeMarkController(model: self)
         for listener in Listener.allCases { checkInstalled(listener) }
     }
 
@@ -146,6 +148,7 @@ final class AppModel {
         }
         if place.looksForUpdates { updates.start() }
         checkPermissions()
+        if place.showsEdgeMark { edgeMark.start() }
         if !settings.finishedSetup || !canListen || !canType { windows.show(self, .home) }
     }
 

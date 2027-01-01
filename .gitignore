@@ -1,5 +1,5 @@
 recordings/
-Vendor/
+/Vendor
 .build/
 build/
 .DS_Store

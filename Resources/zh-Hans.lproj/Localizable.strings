@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "每天一次，来自 GitHub。未经你同意不会安装任何内容。";
 "Hide from the Dock" = "在程序坞中隐藏";
 "Ehki stays in the menu bar, even while this window is open." = "即使此窗口打开，Ehki 也只留在菜单栏中。";
+"Mark on the edge of the screen" = "屏幕边缘的标记";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "表示 Ehki 已就绪。点按即可说话，拖移可更改位置。";
+"Which edge" = "哪一侧";
+"Left" = "左侧";
+"Right" = "右侧";
+"Bottom" = "底部";
+"Dictate" = "听写";

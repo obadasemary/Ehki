@@ -29,7 +29,7 @@ struct SettingsPage: View {
     }
 }
 
-private struct Setting<Value: View>: View {
+struct Setting<Value: View>: View {
     let title: LocalizedStringKey
     var detail: LocalizedStringKey?
     @ViewBuilder let value: Value
@@ -110,6 +110,7 @@ private struct DictationSettings: View {
                 Toggle("Hide from the Dock", isOn: $settings.hidesFromDock).toggleStyle(.switch).tint(Palette.on)
                     .onChange(of: settings.hidesFromDock) { model.windows.dockChanged(hides: settings.hidesFromDock) }
             }
+            EdgeMarkSetting(choice: model.settings.edgeMark)
             Setting(title: "Open at login", detail: loginFailed ? "macOS did not allow this change." : nil) {
                 Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.on).onChange(of: opensAtLogin, changeLogin)
             }

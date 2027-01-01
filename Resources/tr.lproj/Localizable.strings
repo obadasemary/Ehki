@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "Günde bir kez, GitHub üzerinden. Onayınız olmadan hiçbir şey yüklenmez.";
 "Hide from the Dock" = "Dock’ta gizle";
 "Ehki stays in the menu bar, even while this window is open." = "Bu pencere açıkken bile Ehki menü çubuğunda kalır.";
+"Mark on the edge of the screen" = "Ekranın kenarındaki işaret";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "Ehki’nin hazır olduğunu gösterir. Konuşmak için tıklayın, taşımak için sürükleyin.";
+"Which edge" = "Hangi kenar";
+"Left" = "Sol";
+"Right" = "Sağ";
+"Bottom" = "Alt";
+"Dictate" = "Dikte et";

@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "Einmal am Tag, über GitHub. Ohne dein Ja wird nichts installiert.";
 "Hide from the Dock" = "Im Dock ausblenden";
 "Ehki stays in the menu bar, even while this window is open." = "Ehki bleibt in der Menüleiste, auch wenn dieses Fenster offen ist.";
+"Mark on the edge of the screen" = "Markierung am Bildschirmrand";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "Zeigt, dass Ehki bereit ist. Zum Sprechen anklicken, zum Verschieben ziehen.";
+"Which edge" = "Welcher Rand";
+"Left" = "Links";
+"Right" = "Rechts";
+"Bottom" = "Unten";
+"Dictate" = "Diktieren";

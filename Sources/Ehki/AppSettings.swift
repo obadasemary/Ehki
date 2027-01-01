@@ -43,6 +43,7 @@ enum InterfaceLanguage: String, CaseIterable {
 @Observable
 final class AppSettings {
     private let defaults: UserDefaults
+    let edgeMark: EdgeMarkChoice
 
     var listener: Listener { didSet { defaults.set(listener.rawValue, forKey: "listener") } }
     var language: SpokenLanguage { didSet { defaults.set(language.rawValue, forKey: "language") } }
@@ -68,6 +69,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        edgeMark = EdgeMarkChoice(defaults: defaults)
         listener = defaults.string(forKey: "listener").flatMap(Listener.init) ?? .tinyASR
         language = defaults.string(forKey: "language").flatMap(SpokenLanguage.init) ?? .automatic
         let saved = defaults.data(forKey: "speakingKeys").flatMap { try? JSONDecoder().decode([SpeakingKeys].self, from: $0) } ?? []

@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "1日1回、GitHubで確認します。許可なくインストールすることはありません。";
 "Hide from the Dock" = "Dockに表示しない";
 "Ehki stays in the menu bar, even while this window is open." = "このウインドウを開いている間も、Ehkiはメニューバーにだけ表示されます。";
+"Mark on the edge of the screen" = "画面の端のマーク";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "Ehkiの準備ができていることを示します。クリックで話し、ドラッグで移動します。";
+"Which edge" = "表示する端";
+"Left" = "左";
+"Right" = "右";
+"Bottom" = "下";
+"Dictate" = "音声入力";

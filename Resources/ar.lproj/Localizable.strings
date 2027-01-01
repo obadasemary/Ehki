@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "مرة في اليوم، من GitHub. ومفيش حاجة بتتركب غير بموافقتك.";
 "Hide from the Dock" = "اخفي احكي من الـ Dock";
 "Ehki stays in the menu bar, even while this window is open." = "بيفضل في شريط القوايم بس، حتى والنافذة دي مفتوحة.";
+"Mark on the edge of the screen" = "علامة على طرف الشاشة";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "بتعرّفك إن احكي جاهز. دوس عليها عشان تتكلم، واسحبها عشان تنقلها.";
+"Which edge" = "أنهي طرف";
+"Left" = "الشمال";
+"Right" = "اليمين";
+"Bottom" = "تحت";
+"Dictate" = "اتكلم";

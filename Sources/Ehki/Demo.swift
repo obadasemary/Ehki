@@ -74,6 +74,7 @@ enum Demo {
         let defaults = UserDefaults(suiteName: suite)!
         return Place(
             folder: URL(filePath: folder!).appending(path: UUID().uuidString), defaults: defaults, listensToKeys: false,
+            showsEdgeMark: ProcessInfo.processInfo.environment["EHKI_SHOTS"] == nil,
             openLibrary: library, setLibraryAside: {}, canListen: { allowed }, canType: { allowed },
             microphones: { [Microphone(id: "demo", name: "MacBook Pro")] }, defaultMicrophone: { Microphone(id: "demo", name: "MacBook Pro") },
             makeRecorder: { _, level in QuietMicrophone(level: level) }, makeMeter: { _, level in QuietMicrophone(level: level) }
@@ -259,6 +260,7 @@ await click(isArabic ? 577 : 426, 141)
             broken.settings.finishedSetup = true
             await save(broken, width: 860, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
             await savePills(to: folder.appending(path: "pills-\(suffix).png"))
+            await saveMarks(to: folder.appending(path: "marks-\(suffix).png"))
         }
     }
 
@@ -281,6 +283,50 @@ await click(isArabic ? 577 : 426, 141)
         }
         .padding().frame(width: 460).background(Color(white: 0.55))
         await save(list, width: 460, height: Double(pills.count) * 58 + 30, to: file)
+    }
+
+    private static let marks: [EdgeMarkState] = [
+        .ready, .starting, .listening, .writing, .blocked(.microphone), .blocked(.accessibility), .blocked(.keyboard),
+    ]
+
+    private static func saveMarks(to file: URL) async {
+        let keys = SpeakingKeys.title(of: SpeakingKeys.standard)
+        func mark(_ state: EdgeMarkState, _ edge: ScreenEdge, _ isPointedAt: Bool) -> some View {
+            let look = EdgeMarkLook()
+            (look.state, look.edge, look.isPointedAt) = (state, edge, isPointedAt)
+            let (thickness, length) = (state.thickness(isPointedAt: isPointedAt), state.length(isPointedAt: isPointedAt))
+            return EdgeMarkView(look: look) { 0.12 }
+                .frame(width: edge.isSide ? thickness : length, height: edge.isSide ? length : thickness)
+        }
+        func speaks(_ state: EdgeMarkState) -> Bool {
+            if case .blocked = state { true } else { state == .ready }
+        }
+        let sheet = HStack(spacing: 0) {
+            ForEach([Color.white, Color(white: 0.5), .black], id: \.self) { background in
+                VStack(spacing: 10) {
+                    ForEach(marks.indices, id: \.self) { index in
+                        HStack(spacing: 8) {
+                            mark(marks[index], .left, false).frame(width: 40, alignment: .leading)
+                            mark(marks[index], .left, true)
+                            if speaks(marks[index]) { EdgeMarkLabel(state: marks[index], keys: keys).followsAppLanguage() }
+                            Spacer(minLength: 0)
+                            mark(marks[index], .right, false)
+                        }
+                        .frame(height: 60)
+                    }
+                    HStack(alignment: .bottom, spacing: 10) {
+                        ForEach(marks.prefix(5).indices, id: \.self) { mark(marks[$0], .bottom, false) }
+                    }
+                    HStack(alignment: .bottom, spacing: 10) {
+                        ForEach(marks.prefix(5).indices, id: \.self) { mark(marks[$0], .bottom, true) }
+                    }
+                }
+                .frame(width: 620, height: 600)
+                .background(background)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        await save(sheet, width: 1860, height: 600, to: file)
     }
 
     private typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?

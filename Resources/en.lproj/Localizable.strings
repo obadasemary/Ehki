@@ -204,3 +204,10 @@
 "Once a day, from GitHub. Nothing is installed without your yes." = "Once a day, from GitHub. Nothing is installed without your yes.";
 "Hide from the Dock" = "Hide from the Dock";
 "Ehki stays in the menu bar, even while this window is open." = "Ehki stays in the menu bar, even while this window is open.";
+"Mark on the edge of the screen" = "Mark on the edge of the screen";
+"Shows that Ehki is ready. Click it to speak, and drag it to move it." = "Shows that Ehki is ready. Click it to speak, and drag it to move it.";
+"Which edge" = "Which edge";
+"Left" = "Left";
+"Right" = "Right";
+"Bottom" = "Bottom";
+"Dictate" = "Dictate";

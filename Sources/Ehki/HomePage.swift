@@ -104,6 +104,7 @@ private struct Problems: View {
                 Button("Allow…") { model.askForAccessibility() }
             }
         }
+        if model.isKeyboardBlocked { Notice(Text("Another app is blocking keyboard shortcuts")) }
         if model.isChosenMicrophoneMissing {
             Notice(text: Text("The microphone you chose is not connected, so the system one is used.")) {
                 Button("Use system default") { model.settings.microphone = nil }
