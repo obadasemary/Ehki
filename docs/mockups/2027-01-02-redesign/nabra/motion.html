@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>نبرة: الحركة</title>
+<style>body{margin:0;min-height:100vh;display:grid;justify-items:center;align-content:center;gap:22px;font:16px -apple-system,sans-serif;background:var(--page);color:var(--ink);text-align:center;padding:24px;box-sizing:border-box}h1{font-size:38px;margin:0}p{margin:0;color:var(--dim);font-size:18px;min-height:54px;max-width:560px;line-height:1.5}#big{width:300px;height:300px}.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}button,select{font:inherit;padding:9px 18px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--page)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.pill{display:inline-flex;gap:10px;align-items:center;height:50px;border-radius:26px;background:var(--card);border:1px solid var(--line);padding-inline:8px 20px;min-width:130px}.bar{padding:5px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);display:grid}svg{display:block}</style>
+<h1>الرمز بيتحرك إزاي</h1><div id="big"></div><p id="say"></p>
+<div class="row"><span class="pill"><span id="small"></span><span id="word"></span></span><span class="bar" id="mono"></span></div>
+<div class="row" id="states"></div>
+<div class="row"><label><input type="checkbox" id="calm"> تقليل الحركة</label><select id="theme" aria-label="الألوان"></select><button id="mode">فاتح / غامق</button></div>
+<script src="source/themes.js"></script><script src="source/mark.js"></script><script src="source/mono.js"></script>
+<script>
+const $ = i => document.getElementById(i), M = { solid, svg, bars, outline, silhouette };
+const S = { idle: ['مستني', 'ساكن خالص، ومش بياخد حاجة من الجهاز.', 'جاهز'], recording: ['بيسجل', 'العمدان بتطول مع صوتك، والفتحة بتوسع. الصوت هنا متخيل، مش من الميكروفون.', '0:07'], thinking: ['بيفكر', 'لفة كاملة كل 6 ثواني، بسرعة واحدة.', 'بيكتب…'], done: ['خلص', 'بيرجع مكانه في أقل من نص ثانية، وعلامة صح بتظهر.', 'تمام'] };
+let state = 'idle', theme = 'nabra', dark = true, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, C, turn = 0, level = 0, last = 0, step = 0, held = 0, still = 0;
+const sign = { thinking: '<g fill="V"><circle cx="-7.200" r="2.500"/><circle r="2.500"/><circle cx="7.200" r="2.500"/></g>', done: '<path d="M-9 0L-3 6L9 -6" fill="none" stroke="V" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/>' };
+const pal = x => ({ en: C.english, mid: C.blend, ar: C.arabic, voice: C.voice, ...x });
+const voice = t => Math.max(0, Math.min(1, .5 + .32 * Math.sin(t * 7.1) * Math.sin(t * 1.7) + .28 * Math.sin(t * 12.3 + 1) * Math.sin(t * .9)));
+function draw(t) {
+  const rec = state == 'recording', k = calm ? (rec ? held : 0) : level, glyph = sign[state] ? sign[state].replace('V', C.voice) : '';
+  const list = [[-12, 2.5], [-6, 6.5], [0, 11.5], [6, 5], [12, 2.5]].map(([x, h], i) => [x, Math.max(1, h * (.28 + k * (i % 2 ? .9 : 1.02)))]);
+  const fade = calm && state == 'thinking' ? .8 + .2 * Math.cos(t * TAU / 1.6) : 1, open = calm ? 1 : 1 - .3 * level;
+  $('big').innerHTML = svg(300, `<g opacity="${fade}" transform="rotate(${turn}) scale(${calm ? 1 : 1 + .05 * level})">${lines(pal(), { bars: [], swell: open })}</g>${glyph || bars(C.voice, list, 3.9)}`, 52);
+  $('small').innerHTML = svg(36, `<g opacity="${fade}" transform="rotate(${turn})">${solid(pal({ sharp: 1 }), { hole: [33, 21.5, 21], grow: 1, bars: 0 })}</g>${glyph ? `<g transform="scale(1.35)">${glyph}</g>` : bars(C.voice, list.map(([x, h]) => [x * 1.33, h * 1.15]), 5)}`, 48);
+  $('mono').innerHTML = mono(M, state == 'done' ? 'idle' : state, C.ink, 18, calm ? 0 : turn);
+}
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - last); last = t;
+  const want = state == 'recording' ? voice(t) : 0; level += (want - level) * Math.min(1, dt / (want > level ? .06 : .18));
+  if (t - step > .25) { step = t; held = Math.round(voice(t) * 3) / 3; }
+  if (state == 'thinking' && !calm) turn = (turn + 60 * dt) % 360; else if (turn) { const to = turn > 180 ? 360 : 0; turn = calm ? 0 : turn + (to - turn) * Math.min(1, dt / .1); if (Math.abs(turn - to) < .3) turn = 0; }
+  draw(t);
+  if (state == 'recording' || state == 'thinking' || turn || level > .004) requestAnimationFrame(frame); else { level = 0; draw(t); still = 1; }
+}
+const wake = () => { if (still) { still = 0; last = performance.now() / 1000; requestAnimationFrame(frame); } };
+function show() {
+  C = THEMES[theme][dark ? 'dark' : 'light']; for (const [k, v] of Object.entries(C)) document.body.style.setProperty('--' + k, v);
+  $('states').innerHTML = Object.entries(S).map(([k, v]) => `<button data-k="${k}" aria-pressed="${k == state}">${v[0]}</button>`).join('');
+  $('say').textContent = calm && state == 'thinking' ? 'من غير لف: بيبهت ويرجع بهدوء كل 1.6 ثانية.' : calm && state == 'recording' ? 'العمدان بس بتتغير، أربع مرات في الثانية.' : S[state][1]; $('word').textContent = S[state][2]; wake(); if (!still) draw(last);
+}
+$('states').onclick = e => { const k = e.target.dataset.k; if (k) { state = k; show(); $('states').querySelector(`[data-k=${k}]`).focus(); } };
+$('calm').checked = calm; $('calm').onchange = e => { calm = e.target.checked; show(); };
+$('theme').innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.ar}</option>`).join(''); $('theme').onchange = e => { theme = e.target.value; show(); };
+$('mode').onclick = () => { dark = !dark; show(); };
+const q = new URLSearchParams(location.search); if (S[q.get('state')]) state = q.get('state'); if (q.has('calm')) calm = $('calm').checked = true;
+show(); requestAnimationFrame(frame);
+</script></html>
