@@ -1,8 +1,15 @@
-# Ehki on iPhone: app and keyboard
+# Ehki on iPhone and iPad: app and keyboard
 
 Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here has run on an iPhone yet. All web sources were read on 2 January 2027; dates in the text are the sources' own.
 
 **Labels:** *measured here* = on a Mac, for this plan. *Measured by others* = on their phones. *Published* = the maker's claim. *Guess* = ours, untested.
+
+## Decided by Obada, 2 January 2027
+
+- **iPhone and iPad**, as one app with its keyboard. The research below was done for iPhone only.
+- **Accounts are for sync only**, with no Ehki sign-in for now. Apple through iCloud comes first, Google after it. See [#34](https://github.com/obadasemary/Ehki/issues/34).
+
+**What iPad adds to the plan:** wide and floating keyboard layouts, the app beside another app on screen, and an iPad in the phase 0 test. Keyboard memory, the web page route and the app session are all unchecked on iPad.
 
 ## 1. Decisions first
 
@@ -22,7 +29,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 | 3 | May Ehki keep the microphone on for a few minutes between dictations? | Yes: 5 minutes by default, started by the person, with a clear Stop. It shows the orange dot and uses battery |
 | 4 | May the keyboard open the Ehki app? | No. Show "Open Ehki, then come back". It costs taps but follows the App Review text |
 | 5 | Which typing keys? | Simple Arabic and English letters, numbers, delete, space and return. No autocorrect at first |
-| 6 | Which iPhones? | iOS 26 or later. Choose the oldest model after phase 0 |
+| 6 | Which iPhones and iPads? | iOS 26 and iPadOS 26 or later. Choose the oldest model after phase 0 |
 | 7 | TestFlight or App Store first? | TestFlight, then the App Store. Both need the paid Apple Developer Program |
 | 8 | iCloud? | Yes for words and shared settings, behind a switch. History has its own switch, off by default |
 | 9 | Should Apple be unable to read synced history, for everyone? | Yes. Seal it with Ehki's own key, shared through iCloud Keychain. Words can use Apple's encrypted fields |
@@ -214,7 +221,7 @@ Checked by compiling against the iPhone SDK, with iOS 18 as the target.
 
 Sizes are rough guesses relative to each other, not dates.
 
-### Phase 0: throwaway test on a real iPhone (small)
+### Phase 0: throwaway test on a real iPhone and iPad (small)
 
 One app and one keyboard with one button. This needs temporary Apple identifiers, so ask Obada before creating them.
 
@@ -255,7 +262,7 @@ TestFlight starts in phase 1. Try App Review at the end of phase 2, before build
 
 ## 9. Not checked
 
-- Anything on an iPhone: memory, speed, recording, background time or Egyptian quality.
+- Anything on an iPhone or iPad: memory, speed, recording, background time or Egyptian quality.
 - The web page route on iOS newer than 27.2.1; we found no clear report.
 - Whether Cohere can run while the app is in the background, where iOS may limit the graphics chip.
 - iCloud between a Developer ID Mac app and an iPhone app. Apple's tables allow it; we have not tried it.
