@@ -5,6 +5,10 @@ struct MenuContent: View {
     let model: AppModel
 
     var body: some View {
+        if let version = model.updates.waiting {
+            Button("Update to Ehki \(version)…") { model.updates.check() }
+            Divider()
+        }
         Button("Open Ehki") { model.windows.show(model) }
         if !model.canListen || !model.canType {
             Button("Finish setup…") { model.windows.show(model, .home) }

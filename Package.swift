@@ -8,7 +8,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],
     targets: [
-        .target(name: "CTinyASR"),
+        .target(name: "CTinyASR", exclude: ["LICENSE"]),
         .binaryTarget(name: "CTranscribe", path: "Vendor/transcribe/TranscribeCpp.xcframework"),
         .executableTarget(
             name: "EhkiListener",

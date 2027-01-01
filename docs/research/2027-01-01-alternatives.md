@@ -129,9 +129,9 @@ No official way was found to join outside meetings without a server. A bot does 
 
 | Listener | Licence | Arabic mixed with English | An hour on a Mac | Main doubt |
 | --- | --- | --- | --- | --- |
-| TinyASR (in Ehki) | Apache-2.0 since 2026-12-29 | 0 of 17 English terms in English letters on our clips; the word list fixes them. No published figure | 36 s, 0.4 GB (measured here, synthetic) | Long files: [speech lost after a pause](https://github.com/dkaraush/tinyasr/issues/107), fixed 2027-01-01 and not in our pinned version |
+| TinyASR (in Ehki) | Apache-2.0 since 2026-12-29 | 0 of 17 English terms in English letters on our clips; the word list fixes them. No published figure | 36 s, 0.4 GB (measured here, synthetic) | Long files: [speech lost after a pause](https://github.com/dkaraush/tinyasr/issues/107), with a fix on 2027-01-01 that is in our pinned version since [#3](https://github.com/obadasemary/Ehki/issues/3). The upstream report is still open |
 | QwenCleo (in Ehki) | Apache-2.0 | 20.75% on its [author's own clips](https://huggingface.co/mohammedaly22/QwenCleo-ASR); lost to TinyASR on our seven | About 2.5 min (measured here, synthetic) | No punctuation, no word times; its card warns about far and noisy audio |
-| [Cohere Transcribe 2, 2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | Apache-2.0 | [21.02%](https://arxiv.org/html/2612.19230), best open result, run by Cohere, not stated to be Egyptian | About 3.7 min on an M1 (derived, UNCONFIRMED) | Never compared with QwenCleo. Whether English stays in English letters is not stated |
+| [Cohere Transcribe 2, 2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | Apache-2.0 | [21.02%](https://arxiv.org/html/2612.19230), best open result, run by Cohere, not stated to be Egyptian | About 3.7 min on an M1 (derived, UNCONFIRMED) | Compared with QwenCleo here later the same day, in the [listener check](2027-01-01-listener-check.md): Cohere keeps the meaning of 92 of 100 conversational lines against 65, and writes 84% of English words in English letters against 70% |
 | [Jais-ASR](https://huggingface.co/IFM/Jais-ASR) | Apache-2.0 | Has an Egyptian setting and a mixed mode; no figure for that mode | No figure; about 5 GB | Needs a patched llama.cpp |
 | Whisper large-v3 | MIT | 72.11% in Cohere's test | | Invents text in silence |
 | Apple | System | No Arabic in SpeechTranscriber on macOS 26.7.3; `ar-SA` only in DictationTranscriber | | |
@@ -187,10 +187,10 @@ recording, no installed app was used. **These show speed and memory only, not ac
 
 | Test | Result | What it does not show |
 | --- | --- | --- |
-| TinyASR, one 55 s clip repeated to one hour | 36 s on 4 threads, 89 s on 1; peak 383 MB and 312 MB; CPU energy 522 J (about 0.15 Wh) | Only one voice and one text. The energy is the processor only, estimated by macOS, not a battery test. Ehki's pinned version lacks the long-file fix |
+| TinyASR, one 55 s clip repeated to one hour | 36 s on 4 threads, 89 s on 1; peak 383 MB and 312 MB; CPU energy 522 J (about 0.15 Wh) | Only one voice and one text. The energy is the processor only, estimated by macOS, not a battery test. Measured before the long-file fix, which Ehki's pinned version now has |
 | TinyASR, speech, 20 s of near silence, speech | Nothing lost | One case. It does not clear the reported bug |
 | QwenCleo, 32 pieces of 28 s | 38 s, so about 2.5 min for an hour of speech | Real speech may be slower |
-| QwenCleo memory | 1.3 GB by `footprint`; the phase 1 design says about 3.1 GB | The two were measured differently, and this one may miss graphics memory. Plan for 3.1 GB |
+| QwenCleo memory | 1.3 GB by `footprint`; the phase 1 design says about 3.1 GB | The two were measured differently, and this one leaves out the model, which is mapped from disk. Plan for 3.1 GB. It grew with use until 2027-01-02: see the [listener check](2027-01-01-listener-check.md) |
 | Jais 3 7B writing notes for 14 lines | About 1 minute, because it reasons at length first and the switch to stop that did not work | |
 | Jais reading a 16,000-token transcript | 51 s before writing the first word; 5.1 GB | An hour is about 20,000 to 26,000 tokens (estimate). Full notes for an hour were **not** measured |
 

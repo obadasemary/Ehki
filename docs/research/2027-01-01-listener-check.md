@@ -116,6 +116,20 @@ counts 0. The cutting has to be tuned and confirmed on new audio before meetings
 Word errors count "meeting" written in Arabic letters as a mistake, so they are harsher than the meaning marks. Other builds were running, so times
 are approximate.
 
+**QwenCleo's 6.4 GB was the server keeping old answers, not the model.** llama-server stores every finished request in memory, up to 8 GB by
+default, and Ehki never reuses them. Measured again on 2027-01-02, with synthetic speech sent as Ehki sends it (M4 Pro, `footprint`, which
+leaves out most of the 1.8 GB model because it is mapped from disk):
+
+| QwenCleo's memory after | As it was | With `--cache-ram 0` |
+| --- | --- | --- |
+| Loading | 1.27 GB | 1.27 GB |
+| One dictation of about 5 minutes | 1.95 GB | 1.33 GB |
+| 40 more short ones | 2.42 GB | 1.33 GB |
+| 36 more pieces of 28 s | 4.37 GB | 1.36 GB |
+
+The time was the same: 129 s and 131 s. Ehki now sets it, so "about 3 GB" in Settings, which counts the model, holds however long QwenCleo
+stays loaded. The joined hour was not run again.
+
 ### What to keep in mind
 
 - One marker marked all 200 lines. Obada's 20 lines, in `tools/listener-check/twenty-lines.html`, check whether the marking is fair. They are not

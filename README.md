@@ -53,13 +53,13 @@ Three models can turn your voice into text. All of them run on your Mac, and you
 
 | | TinyASR | QwenCleo | Cohere 2B |
 | --- | --- | --- | --- |
-| Best for | Speed, mostly Arabic | English terms inside Arabic | **Arabic and English mixed** |
+| Best for | Speed, mostly Arabic | Lines full of English terms | **Everyday Arabic and English mixed** |
 | Download | None, built in | 2.5 GB | 2.35 GB |
 | Punctuation | Yes | No | Yes |
 | English inside Arabic | Known words only, from the word list | By itself | By itself |
 | Memory while working | Small | About 3 GB | About 2.6 GB |
 
-On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyASR 37%. [All the measurements](docs/research/2027-01-01-listener-check.md), including what failed.
+On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyASR 37%. In everyday speech, Cohere 2B wrote 84% of English words in English letters and QwenCleo 70%. In lines chosen for being hard, QwenCleo led, 77% to 66%. [All the measurements](docs/research/2027-01-01-listener-check.md), including what failed.
 
 **Known limits:** very short answers, such as a single "no", are often missed when the language is detected each time. A long English sentence followed by Arabic can lose one of the two.
 
@@ -82,4 +82,4 @@ Meetings, and more choices for translation. Follow the [Roadmap](https://github.
 
 ## Licence and credits
 
-Ehki is under the [MIT licence](LICENSE). It is built on [TinyASR](https://github.com/dkaraush/tinyasr), [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF), [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf), [llama.cpp](https://github.com/ggml-org/llama.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [Silero VAD](https://github.com/snakers4/silero-vad). Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).
+Ehki is under the [MIT licence](LICENSE). It is built on [TinyASR](https://github.com/dkaraush/tinyasr), [QwenCleo-ASR](https://huggingface.co/mohammedaly22/QwenCleo-ASR) by Mohammed Aly, itself built on [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-1.7B), [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) by Cohere, [llama.cpp](https://github.com/ggml-org/llama.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp), [Sparkle](https://github.com/sparkle-project/Sparkle) and [Silero VAD](https://github.com/snakers4/silero-vad). Everyone's work and licences are in [THIRD-PARTY.md](THIRD-PARTY.md).

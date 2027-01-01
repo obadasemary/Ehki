@@ -22,7 +22,7 @@ public struct QwenCleoEngine: SpeechEngine {
         self.projector = projector
         server = LlamaServer(
             executable: executable,
-            arguments: ["-m", model.path, "--mmproj", projector.path, "-ngl", "99", "-c", "4096", "--parallel", "1"],
+            arguments: ["-m", model.path, "--mmproj", projector.path, "-ngl", "99", "-c", "4096", "--parallel", "1", "--cache-ram", "0"],
             idleLimit: idleLimit
         )
     }

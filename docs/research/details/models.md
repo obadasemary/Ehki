@@ -13,7 +13,7 @@ How to read it:
 | Question | Answer | Confidence |
 |---|---|---|
 | Diarizer | FluidAudio (Apache-2.0) running Nemotron-3-Diarization in Core ML (OpenMDW-1.1) | High on licence, speed and English; no Arabic number exists |
-| Listener to test first | Cohere Transcribe 2.0 2B (Apache-2.0) | Medium. Best published open Arabic-English result, but never tested on Egyptian meetings, nor against QwenCleo |
+| Listener to test first | Cohere Transcribe 2.0 2B (Apache-2.0) | Medium. Best published open Arabic-English result, but never tested on Egyptian meetings. Compared with QwenCleo later the same day, in the [listener check](../2027-01-01-listener-check.md) |
 | Listeners to test beside it | Jais-ASR, QwenCleo, TinyASR, Cohere Nano | They must be compared on the same Egyptian clips |
 | Notes with own subscription | ChatGPT through Sign in with ChatGPT, text only | High: official, in preview |
 | Notes, local | Gemma 4 12B or Qwen3.5 9B (both Apache-2.0); Jais 3 7B as an Arabic alternative | Low on Egyptian note quality: nobody has published it |
@@ -119,7 +119,7 @@ Privacy:
 | Cohere 2.0 Nano 450M | Apache-2.0 | Yes, same caveat | Same | About twice the 2B's error | M1 about 43-50x |
 | **Jais-ASR** (4B decoder) | Apache-2.0 | None stated | Caller must split | **Documented: `code_switch=True` keeps the original script** | No Mac figure; about 5 GiB at 4-bit |
 | **QwenCleo** 1.7B | Apache-2.0 | None; Qwen's aligner has no Arabic | 20 s windows, 2 s overlap | Project test: 10/17 terms in Latin | About 3.1 GB (project test) |
-| **TinyASR** | Apache-2.0 since 2026-12-29 | Yes | Built for it, 2-3 MiB audio memory | Arabic pack has no English; project test 0/17 Latin | About 155x on M5 Pro; 120-302 MB |
+| **TinyASR** | Apache-2.0 since 2026-12-29 | Yes | Built for it, 2-3 MiB audio memory | Arabic pack has no English; project test 0/17 Latin | On M5 Pro with 4 threads: about 155x in its GitHub README, about 120x on its Hugging Face page; 120-302 MB |
 | Whisper large-v3 / turbo | MIT | Yes | 30 s windows | Weak | turbo 1.6 GB |
 | Nemotron 3.5 streaming 0.6B | OpenMDW-1.1 | Not checked | Streaming | Not published | Core ML port exists |
 | Apple | system | - | - | **SpeechTranscriber has no Arabic; DictationTranscriber has ar-SA only** | - |
@@ -356,4 +356,4 @@ Models keep their own licences; the MIT licence covers only Ehki's code. Downloa
 - sherpa-onnx diarization figures and its models' licences.
 - Apple's Arabic speech support on macOS 27.
 - No dataset audio was listened to.
-- QwenCleo, Jais-ASR and Cohere were compared only through their own publishers' numbers.
+- QwenCleo, Jais-ASR and Cohere were compared only through their own publishers' numbers here. Cohere and QwenCleo were run on the same clips later the same day, in the [listener check](../2027-01-01-listener-check.md).

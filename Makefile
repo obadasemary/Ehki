@@ -1,4 +1,4 @@
-.PHONY: engines app test install
+.PHONY: engines app test install release
 
 engines:
 	./scripts/engines.sh
@@ -13,3 +13,6 @@ install: app
 	@! pgrep -xq Ehki || { echo 'Quit Ehki first.'; exit 1; }
 	rm -rf "/Applications/Ehki.app"
 	ditto build/Ehki.app "/Applications/Ehki.app"
+
+release:
+	@TEAM="$(TEAM)" PROFILE="$(PROFILE)" VERSION="$(VERSION)" DRY_RUN="$(DRY_RUN)" TIMESTAMP="$(TIMESTAMP)" ./scripts/release.sh

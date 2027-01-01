@@ -20,8 +20,10 @@ libggml.1.dylib libggml-cpu.1.dylib libggml-blas.1.dylib libggml-metal.1.dylib l
 check() { echo "$2  $1" | shasum -a 256 -c - >/dev/null || { echo "Checksum failed: $1" >&2; exit 1; }; }
 
 tinyasr() {
-  [ -f "$VENDOR/tinyasr/.done-$ASR_REV" ] && return
+  [ -f "$VENDOR/tinyasr/.done-$ASR_REV" ] && [ -s "$VENDOR/tinyasr/Rust.html" ] && return
   command -v cargo >/dev/null || { echo "Install Rust first: https://rustup.rs" >&2; exit 1; }
+  local notices; notices="$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html"
+  [ -s "$notices" ] || { echo "This Rust has no licence page for its library. Install it from https://rustup.rs" >&2; exit 1; }
   local src="$TMP/tinyasr" out="$VENDOR/tinyasr" paths=()
   rm -rf "$out"; mkdir -p "$out/models"
   git init -q "$src"
@@ -35,6 +37,8 @@ tinyasr() {
   done
   (cd "$src" && MACOSX_DEPLOYMENT_TARGET=15.0 cargo rustc --offline --release --features c-api --lib --crate-type staticlib)
   cp "$src/target/release/libtinyasr.a" "$src/LICENSE" "$out/"
+  cp "$notices" "$out/Rust.html"
+  cp "$src/LICENSE" Sources/CTinyASR/
   cp "$src/include/tinyasr.h" "$src/include/tinylid.h" Sources/CTinyASR/include/
   touch "$out/.done-$ASR_REV"
 }
