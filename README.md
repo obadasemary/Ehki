@@ -67,6 +67,6 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 
 Meetings, then translation to English with your own AI account. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
 
-## Built on
+## Licence and credits
 
-[TinyASR](https://github.com/dkaraush/tinyasr), [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF), [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf), [llama.cpp](https://github.com/ggml-org/llama.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [Silero VAD](https://github.com/snakers4/silero-vad). Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).
+Ehki is under the [MIT licence](LICENSE). It is built on [TinyASR](https://github.com/dkaraush/tinyasr), [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF), [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf), [llama.cpp](https://github.com/ggml-org/llama.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [Silero VAD](https://github.com/snakers4/silero-vad). Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).

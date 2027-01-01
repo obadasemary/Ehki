@@ -30,6 +30,7 @@ cp "$(swift build -c release --show-bin-path)/EhkiListener" "$C/Helpers/"
 ditto --arch arm64 Vendor/transcribe/TranscribeCpp.xcframework/macos-arm64_x86_64/CTranscribe.framework "$C/Frameworks/CTranscribe.framework"
 rm -rf "$C/Frameworks/CTranscribe.framework/Headers" "$C/Frameworks/CTranscribe.framework/Modules" "$C"/Frameworks/CTranscribe.framework/Versions/A/{Headers,Modules}
 cp Vendor/transcribe/silero-vad-v6.2-F32.gguf "$C/Resources/"
+cp LICENSE "$C/Resources/Licenses/Ehki.txt"
 cp Vendor/tinyasr/LICENSE "$C/Resources/Licenses/TinyASR.txt"
 cp Vendor/llama/LICENSE "$C/Resources/Licenses/llama.cpp.txt"
 cp Vendor/transcribe/TranscribeCpp.xcframework/LICENSE "$C/Resources/Licenses/transcribe.cpp.txt"

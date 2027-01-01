@@ -75,4 +75,8 @@ make install
 
 الاجتماعات، وبعدها الترجمة للإنجليزي بحساب الـ AI بتاعك. تابع الـ [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
 
+## الرخصة
+
+احكي برخصة [MIT](LICENSE). والحاجات المبني عليها ورخصها في [THIRD-PARTY.md](THIRD-PARTY.md).
+
 </div>
