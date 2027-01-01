@@ -377,5 +377,14 @@
 "Written as spoken: %@ did not allow it" = "Wie gesprochen geschrieben: %@ hat es nicht erlaubt";
 "Written as spoken: %@ had a problem" = "Wie gesprochen geschrieben: Problem bei %@";
 "%@ is translating…" = "%@ übersetzt…";
-"Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose." = "Deine Stimme verlässt diesen Mac nie. Das Netzwerk wird genutzt, um Modelle zu laden, nach Updates zu suchen und, nur wenn du „Auf Englisch schreiben“ einschaltest, Text an den gewählten Übersetzer zu senden.";
 "Some of them may need a bigger Claude plan." = "Für einige brauchst du eventuell einen größeren Claude-Tarif.";
+"Translate on this Mac" = "Auf diesem Mac übersetzen";
+"Downloads Gemma 4 12B, a free model by Google. It needs no account, and nothing leaves this Mac. It takes 7 GB of disk, and about 8 GB of memory while in use." = "Lädt Gemma 4 12B, ein kostenloses Modell von Google. Es braucht kein Konto, und nichts verlässt diesen Mac. Es belegt 7 GB Speicherplatz und bei Benutzung etwa 8 GB Arbeitsspeicher.";
+"This Mac has less than 24 GB of memory, so this may be slow. 24 GB is our estimate, not something we tested." = "Dieser Mac hat weniger als 24 GB Arbeitsspeicher, daher kann es langsam sein. 24 GB sind unsere Schätzung, nicht getestet.";
+"Nothing leaves this Mac. It uses about 8 GB of memory while in use, and leaves memory after 15 minutes without use." = "Nichts verlässt diesen Mac. Es braucht bei Benutzung etwa 8 GB Arbeitsspeicher und gibt ihn nach 15 Minuten ohne Benutzung frei.";
+"Paused at %@. Download continues from there." = "Bei %@ angehalten. Der Download geht von dort weiter.";
+"This frees the space it takes. Using it again means downloading it again." = "Das gibt den belegten Platz frei. Um es wieder zu benutzen, musst du es neu laden.";
+"%@ could not be removed. Try again." = "%@ konnte nicht entfernt werden. Versuche es noch einmal.";
+"Written as spoken: %@ is not on this Mac" = "Wie gesprochen geschrieben: %@ ist nicht auf diesem Mac";
+"Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac." = "Deine Stimme verlässt diesen Mac nie. Das Netzwerk wird genutzt, um Modelle zu laden, nach Updates zu suchen und, nur wenn du „Auf Englisch schreiben“ einschaltest, Text an den gewählten Übersetzer zu senden, außer er läuft auf diesem Mac.";
+"Written as spoken: a number was missing" = "Wie gesprochen geschrieben: eine Zahl fehlte";

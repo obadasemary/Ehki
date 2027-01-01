@@ -3,20 +3,27 @@ import EhkiCore
 import EhkiTranslation
 import Foundation
 
-actor DemoTranslation: BrowserTranslationService, KeyTranslationService, ProgramTranslationService {
+actor DemoTranslation: BrowserTranslationService, KeyTranslationService, ProgramTranslationService, DownloadedTranslationService {
     private var name: String?
     private let problem: (any Error)?
     private let isConfirmed: Bool
     private let answers: String
     private let modelName: String
+    nonisolated let spaceNeeded = ModelPackage.gemma.bytes
+    private let part: Double
+    private let isStuck: Bool
+    private(set) var stops = 0
+    private(set) var installs = 0
     private(set) var texts: [String] = []
     private(set) var usedModels: [String] = []
     private(set) var accountReads = 0
 
     init(
         name: String? = nil, answers: String = "someone@example.com", modelName: String = "GPT Example", problem: (any Error)? = nil,
-        isConfirmed: Bool = true
+        isConfirmed: Bool = true, part: Double = 0, isStuck: Bool = false
     ) {
+        self.part = part
+        self.isStuck = isStuck
         self.answers = answers
         self.modelName = modelName
         self.name = name
@@ -47,6 +54,15 @@ actor DemoTranslation: BrowserTranslationService, KeyTranslationService, Program
     }
 
     func prepare() {}
+    func stop() { stops += 1 }
+    func downloadedPart() -> Double { part }
+
+    func install(progress: @escaping @Sendable (Double) -> Void) async throws -> String {
+        installs += 1
+        progress(part)
+        if isStuck { try await Task.sleep(for: .seconds(600)) }
+        return try connect()
+    }
 
     func models() -> [TranslationModel] {
         [TranslationModel(id: "first", name: modelName, efforts: [.low, .medium, .high, .xhigh]),

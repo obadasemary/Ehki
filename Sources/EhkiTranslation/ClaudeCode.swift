@@ -23,7 +23,7 @@ public struct ClaudeCode: ProgramTranslationService {
         self.folder = ProgramFolder(root: folder)
     }
 
-    public var extraTime: Duration { ProgramText.extraTime }
+    public func extraTime(for _: String) -> Duration { ProgramText.extraTime }
 
     public func account() -> String? { runner.find(Self.program).map(Self.shown) }
 

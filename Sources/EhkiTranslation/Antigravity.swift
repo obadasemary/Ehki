@@ -47,7 +47,7 @@ public actor Antigravity: ProgramTranslationService {
         self.folder = ProgramFolder(root: folder)
     }
 
-    public nonisolated var extraTime: Duration { ProgramText.extraTime }
+    public nonisolated func extraTime(for _: String) -> Duration { ProgramText.extraTime }
 
     public func account() -> String? {
         guard let program = runner.find(Self.program) else { return nil }

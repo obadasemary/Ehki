@@ -47,6 +47,15 @@ public struct ModelPackage: Equatable, Sendable {
             sha256: "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca"
         ),
     ])
+
+    public static let gemma = ModelPackage(folder: "Gemma", files: [
+        ModelFile(
+            name: "gemma-4-12b-it-qat-q4_0.gguf",
+            url: URL(string: "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf")!,
+            bytes: 6_975_879_296,
+            sha256: "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+        ),
+    ])
 }
 
 extension Listener {
@@ -86,6 +95,11 @@ public actor ModelStore {
 
     public nonisolated func isInstalled(_ package: ModelPackage) -> Bool {
         package.files.allSatisfy { Self.size(of: location(of: $0, in: package)) == $0.bytes }
+    }
+
+    public nonisolated func downloadedPart(of package: ModelPackage) -> Double {
+        let have = package.files.reduce(Int64(0)) { $0 + max(Self.size(of: location(of: $1, in: package)), Self.size(of: part(of: $1, in: package))) }
+        return min(1, Double(have) / Double(package.bytes))
     }
 
     public func install(_ package: ModelPackage, progress: @escaping @Sendable (Double) -> Void) async throws {

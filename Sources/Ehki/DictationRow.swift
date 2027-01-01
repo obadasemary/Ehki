@@ -35,6 +35,12 @@ extension Listener {
     }
 
     var spaceNeeded: String {
-        ((Double(package?.bytes ?? 0) + 1_000_000_000) / 1_000_000_000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en")))
+        (package?.bytes ?? 0).spaceNeeded
+    }
+}
+
+extension Int64 {
+    var spaceNeeded: String {
+        ((Double(self) + 1_000_000_000) / 1_000_000_000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en")))
     }
 }

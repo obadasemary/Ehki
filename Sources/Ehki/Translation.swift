@@ -46,6 +46,10 @@ final class Translation {
         for account in accounts { account.cancelConnecting() }
     }
 
+    func stop() async {
+        for account in accounts { await account.service.stop() }
+    }
+
     private func changed(_ account: TranslationAccount) {
         if account.id == chosenID, !account.isReady { isOn = false }
         guard !isOn, !chosen.isReady, let other = account.isReady ? account : ready.first else { return }
@@ -53,7 +57,7 @@ final class Translation {
     }
 
     var translator: (any Translating)? {
-        writesEnglish ? Translator(translation: self, account: chosen, extraTime: chosen.service.extraTime) : nil
+        writesEnglish ? Translator(translation: self, account: chosen, service: chosen.service) : nil
     }
 
     fileprivate func translate(_ text: String, by account: TranslationAccount) async throws -> String {
@@ -65,9 +69,10 @@ final class Translation {
 private struct Translator: Translating {
     let translation: Translation
     let account: TranslationAccount
-    let extraTime: Duration
+    let service: any TranslationService
 
-    func prepare() async { await account.service.prepare() }
+    func extraTime(for text: String) -> Duration { service.extraTime(for: text) }
+    func prepare() async { await service.prepare() }
     func translate(_ text: String) async throws -> String { try await translation.translate(text, by: account) }
 }
 
@@ -77,7 +82,7 @@ extension TranslatorID {
         case .chatGPT: ChatGPTAddresses.usage
         case .claudeCode: ClaudeCode.usage
         case .claudeKey: TranslationAPI.claudeUsage
-        case .antigravity: nil
+        case .antigravity, .gemma: nil
         case .geminiKey: TranslationAPI.geminiUsage
         }
     }

@@ -51,18 +51,26 @@ private struct TranslationAccountCard: View {
     let canSwitch: Bool
     @State var isAsking: Bool
     @State private var key = ""
+    @State private var isRemoving = false
 
     var body: some View {
         @Bindable var account = account
         if let trouble = account.trouble {
-            Notice(text: trouble.text(for: account.id)) {
+            Notice(text: trouble.text(for: account)) {
                 if trouble == .notConfirmed, account.id == .chatGPT { Button("Manage usage") { model.manageUsage(account.id) } }
             }
         }
         Rows {
             header
             if isAsking, account.state == .disconnected { question }
-            if account.isReady {
+            if account.isDownload, !account.isConnected, model.place.memory < Self.comfortableMemory {
+                Label {
+                    Text("This Mac has less than 24 GB of memory, so this may be slow. 24 GB is our estimate, not something we tested.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: { Image(systemName: "exclamationmark.triangle") }
+                    .font(.system(size: 12)).foregroundStyle(Palette.warning)
+            }
+            if account.isReady, !account.isDownload {
                 Setting(title: "Model", detail: account.id == .claudeCode ? "Some of them may need a bigger Claude plan." : "The ones your account offers.") {
                     models
                 }
@@ -84,6 +92,8 @@ private struct TranslationAccountCard: View {
         }
     }
 
+    private static let comfortableMemory: UInt64 = 24 << 30
+
     private func note(_ text: LocalizedStringKey) -> some View {
         Text(text).font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
     }
@@ -91,7 +101,7 @@ private struct TranslationAccountCard: View {
     private func row(_ detail: Text, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: account.id.name)
+                title
                 detail.font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,9 +110,45 @@ private struct TranslationAccountCard: View {
         .frame(minHeight: 24)
     }
 
+    private var title: Text {
+        switch account.id {
+        case .gemma: Text("Translate on this Mac")
+        case .chatGPT where account.isConnected: Text("Using ChatGPT plan")
+        default: Text(verbatim: account.id.name)
+        }
+    }
+
+    private var pausedAt: Text {
+        Text("Paused at \(account.downloaded.formatted(.percent.precision(.fractionLength(0)))). Download continues from there.")
+    }
+
     @ViewBuilder
     private var header: some View {
         switch account.state {
+        case .disconnected where account.isDownload:
+            row(account.downloaded > 0 ? Text(account.id.offer) + Text(verbatim: "\n") + pausedAt : Text(account.id.offer)) {
+                HStack(spacing: 8) {
+                    if account.canBeRemoved { removeButton }
+                    Button("Download") { account.connect() }.buttonStyle(.ehkiSmall)
+                }
+                .fixedSize()
+            }
+        case .connecting where account.isDownload:
+            row(Text(account.id.offer)) {
+                VStack(alignment: .trailing, spacing: 4) {
+                    ProgressView(value: account.downloaded).frame(width: 90)
+                    HStack {
+                        if account.downloaded < 1 {
+                            Text(account.downloaded, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                        } else {
+                            Text("Checking…")
+                        }
+                        Button("Pause") { account.cancelConnecting() }.buttonStyle(.ehkiSmall)
+                    }
+                    .font(.caption)
+                }
+                .fixedSize()
+            }
         case .disconnected:
             row(Text(account.id.offer)) {
                 HStack(spacing: 8) {
@@ -126,12 +172,12 @@ private struct TranslationAccountCard: View {
         case let .connected(name):
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
-                    if account.id == .chatGPT { Text("Using ChatGPT plan") } else { Text(verbatim: account.id.name) }
+                    title
                     Text(verbatim: name).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if account.id.usagePage != nil { Button("Manage usage") { model.manageUsage(account.id) }.buttonStyle(.ehkiSmall) }
-                Button("Disconnect") { account.disconnect() }.buttonStyle(.ehkiDanger)
+                if account.isDownload { removeButton } else { Button("Disconnect") { account.disconnect() }.buttonStyle(.ehkiDanger) }
                 if canSwitch {
                     Toggle(isOn: Binding(get: { account.isSwitchedOn }, set: { account.switchOn($0) })) { Text("Use \(account.id.name)") }
                         .toggleStyle(.switch).tint(Palette.on).labelsHidden()
@@ -140,6 +186,15 @@ private struct TranslationAccountCard: View {
         case .disconnecting:
             row(Text(verbatim: "")) { ProgressView().controlSize(.small) }
         }
+    }
+
+    private var removeButton: some View {
+        Button("Remove", role: .destructive) { isRemoving = true }.buttonStyle(.ehkiDanger)
+            .confirmationDialog("Remove \(account.id.name) from this Mac?", isPresented: $isRemoving) {
+                Button("Remove", role: .destructive) { account.disconnect() }
+            } message: {
+                Text("This frees the space it takes. Using it again means downloading it again.")
+            }
     }
 
     private var question: some View {
@@ -203,6 +258,8 @@ private extension TranslatorID {
     var offer: LocalizedStringKey {
         switch self {
         case .chatGPT: "Uses your own ChatGPT Plus or Pro plan. You sign in on OpenAI’s page, in your browser."
+        case .gemma:
+            "Downloads Gemma 4 12B, a free model by Google. It needs no account, and nothing leaves this Mac. It takes 7 GB of disk, and about 8 GB of memory while in use."
         case .claudeCode: "Uses the Claude Code app already on this Mac, with your own Claude plan."
         case .claudeKey: "Uses your own Anthropic API key. You pay Anthropic for what you use."
         case .antigravity: "Uses the Antigravity command line app (agy) already on this Mac, with your own Google plan."
@@ -212,7 +269,7 @@ private extension TranslatorID {
 
     var warning: LocalizedStringKey {
         switch self {
-        case .chatGPT: ""
+        case .chatGPT, .gemma: ""
         case .claudeCode:
             "Anthropic does not clearly say that an app like Ehki may use your Claude plan this way. It could stop working, or count as breaking their rules. Each translation uses your plan’s limits. Anthropic may learn from the text, unless you turn that off in Claude’s settings."
         case .claudeKey:
@@ -228,6 +285,8 @@ private extension TranslatorID {
         switch self {
         case .chatGPT:
             "When this is on, the text of a dictation goes to OpenAI through your ChatGPT account, and Ehki asks OpenAI not to store it. Your voice stays on this Mac, and text for a password field is not sent."
+        case .gemma:
+            "Nothing leaves this Mac. It uses about 8 GB of memory while in use, and leaves memory after 15 minutes without use."
         case .claudeCode:
             "The text goes to Anthropic through Claude Code, and Ehki asks it not to save the chat on this Mac. If you turned on its debug logs, they may keep the text. Your voice is never sent."
         case .claudeKey:
@@ -255,8 +314,13 @@ private extension TranslationEffort {
 }
 
 private extension TranslationAccount.Trouble {
-    func text(for id: TranslatorID) -> Text {
-        switch self {
+    @MainActor func text(for account: TranslationAccount) -> Text {
+        let id = account.id
+        return switch self {
+        case .download(.noSpace): Text("Not enough free space. \(id.name) needs about \(account.spaceNeeded.spaceNeeded) GB.")
+        case .download(.damaged): Text("The downloaded file was damaged and was removed. Try again.")
+        case .download(.stopped): Text("The download stopped. Try again and it continues from where it was.")
+        case .download(.notRemoved): Text("\(id.name) could not be removed. Try again.")
         case .signIn(.declined): Text("ChatGPT was not connected, because it was not allowed in the browser.")
         case .signIn(.planNotShared): Text("Ehki was not allowed to use your ChatGPT plan. Connect again and allow it.")
         case .signIn(.differentAccount): Text("That is a different ChatGPT account. To use it, choose Another account.")
@@ -297,6 +361,8 @@ struct TranslationResult: View {
     private var reason: LocalizedStringKey {
         switch problem {
         case .offline: "Written as spoken: no internet"
+        case .signedOut where asked == .gemma: "Written as spoken: \(asked.name) is not on this Mac"
+        case .missingNumber: "Written as spoken: a number was missing"
         case .signedOut: "Written as spoken: connect \(asked.name) again"
         case .overLimit: "Written as spoken: \(asked.name) limit reached"
         case .tooSlow: "Written as spoken: \(asked.name) was too slow"

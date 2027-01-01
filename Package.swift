@@ -22,7 +22,7 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-L\(vendor)/tinyasr", "-ltinyasr"])]
         ),
         .target(name: "EhkiLibrary", dependencies: ["EhkiCore"]),
-        .target(name: "EhkiTranslation", dependencies: ["EhkiCore"]),
+        .target(name: "EhkiTranslation", dependencies: ["EhkiCore", "EhkiEngines"]),
         .executableTarget(
             name: "Ehki",
             dependencies: ["EhkiCore", "EhkiEngines", "EhkiLibrary", "EhkiTranslation", .product(name: "Sparkle", package: "Sparkle")],

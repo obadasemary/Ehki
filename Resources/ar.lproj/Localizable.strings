@@ -377,5 +377,14 @@
 "Written as spoken: %@ did not allow it" = "اتكتب زي ما اتقال: %@ ما سمحش";
 "Written as spoken: %@ had a problem" = "اتكتب زي ما اتقال: حصلت مشكلة في %@";
 "%@ is translating…" = "بيترجم بـ %@…";
-"Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose." = "صوتك مش بيخرج من الماك. الإنترنت بيستخدم عشان تحميل الموديلات، والبحث عن تحديثات، ولو شغلت «اكتب بالإنجليزي» بس، عشان يبعت النص للمترجم اللي اخترته.";
+"Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac." = "صوتك مش بيخرج من الماك. الإنترنت بيستخدم عشان تحميل الموديلات، والبحث عن تحديثات، ولو شغلت «اكتب بالإنجليزي» بس، عشان يبعت النص للمترجم اللي اخترته لو مش شغال على الماك نفسه.";
 "Some of them may need a bigger Claude plan." = "بعضهم ممكن يحتاج اشتراك Claude أكبر.";
+"Translate on this Mac" = "ترجم على الماك ده";
+"Downloads Gemma 4 12B, a free model by Google. It needs no account, and nothing leaves this Mac. It takes 7 GB of disk, and about 8 GB of memory while in use." = "بينزّل Gemma 4 12B، موديل مجاني من Google. مش محتاج حساب، ومفيش حاجة بتخرج من الماك. بياخد 7 جيجا من المساحة، وحوالي 8 جيجا من الرام وهو شغال.";
+"This Mac has less than 24 GB of memory, so this may be slow. 24 GB is our estimate, not something we tested." = "الماك ده فيه أقل من 24 جيجا رام، فممكن يبقى بطيء. الـ 24 جيجا تقدير مننا، مش حاجة جربناها.";
+"Nothing leaves this Mac. It uses about 8 GB of memory while in use, and leaves memory after 15 minutes without use." = "مفيش حاجة بتخرج من الماك. بياخد حوالي 8 جيجا رام وهو شغال، وبيخرج من الرام بعد 15 دقيقة من غير استخدام.";
+"Paused at %@. Download continues from there." = "واقف عند %@. التحميل هيكمل من مكانه.";
+"This frees the space it takes. Using it again means downloading it again." = "ده بيفضّي المساحة اللي واخدها. ولو عايز تستخدمه تاني لازم تحمله تاني.";
+"%@ could not be removed. Try again." = "%@ ما اتمسحش. جرب تاني.";
+"Written as spoken: %@ is not on this Mac" = "اتكتب زي ما اتقال: %@ مش على الماك";
+"Written as spoken: a number was missing" = "اتكتب زي ما اتقال: فيه رقم ناقص";

@@ -414,6 +414,7 @@ final class AppModel {
         await history.waitUntilDone()
         await qwenCleo.server.stop()
         await cohere.helper.stop()
+        await translation.stop()
     }
 
     func cancel() {

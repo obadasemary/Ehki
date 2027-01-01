@@ -18,6 +18,14 @@ final class TranslationAccount: Identifiable {
         case modelsFailed
         case notConfirmed
         case keychain
+        case download(DownloadTrouble)
+    }
+
+    enum DownloadTrouble: Equatable {
+        case noSpace
+        case damaged
+        case stopped
+        case notRemoved
     }
 
     nonisolated let id: TranslatorID
@@ -26,6 +34,7 @@ final class TranslationAccount: Identifiable {
     private(set) var models: [TranslationModel] = []
     private(set) var trouble: Trouble?
     private(set) var hasConnectedBefore: Bool
+    private(set) var downloaded = 0.0
     var isWelcoming = false
 
     private(set) var isSwitchedOn: Bool { didSet { defaults.set(!isSwitchedOn, forKey: key("isOff")) } }
@@ -72,7 +81,8 @@ final class TranslationAccount: Identifiable {
     var mayTranslate: Bool { isSwitchedOn && (isConnected || hasConnectedBefore) }
 
     func start() async {
-        guard hasConnectedBefore, state == .disconnected else { return }
+        guard hasConnectedBefore || isDownload, state == .disconnected else { return }
+        await checkDownload()
         do {
             if let name = try await service.account() { state = .connected(name) }
         } catch {
@@ -89,8 +99,20 @@ final class TranslationAccount: Identifiable {
             )
             connect { [open] in try await service.connect(asAnother: asAnother, page: page, open: open) }
         case let .program(service): connect { try await service.connect() }
+        case let .download(service):
+            connect { [weak self] in
+                try await service.install { part in
+                    Task { @MainActor in
+                        if self?.state == .connecting { self?.downloaded = part }
+                    }
+                }
+            }
         case .key: break
         }
+    }
+
+    private func checkDownload() async {
+        if case let .download(service) = way { downloaded = await service.downloadedPart() }
     }
 
     func connect(key: String) {
@@ -117,8 +139,21 @@ final class TranslationAccount: Identifiable {
             } catch {
                 state = .disconnected
                 if let problem = error as? SignInProblem { trouble = .signIn(problem) }
+                if isDownload {
+                    await checkDownload()
+                    trouble = Self.trouble(downloading: error)
+                }
             }
             connecting = nil
+        }
+    }
+
+    private static func trouble(downloading error: any Error) -> Trouble? {
+        switch error {
+        case is CancellationError, URLError.cancelled: nil
+        case ModelStoreError.notEnoughSpace: .download(.noSpace)
+        case ModelStoreError.badChecksum: .download(.damaged)
+        default: .download(.stopped)
         }
     }
 
@@ -127,7 +162,11 @@ final class TranslationAccount: Identifiable {
     }
 
     var isBrowserAccount: Bool { if case .browser = way { true } else { false } }
-    var canBeRemoved: Bool { isConnected || (state == .disconnected && hasConnectedBefore && !isBrowserAccount) }
+    var isDownload: Bool { if case .download = way { true } else { false } }
+    var spaceNeeded: Int64 { if case let .download(service) = way { service.spaceNeeded } else { 0 } }
+    var canBeRemoved: Bool {
+        isConnected || (state == .disconnected && (isDownload ? downloaded > 0 : hasConnectedBefore && !isBrowserAccount))
+    }
 
     func disconnect() {
         guard canBeRemoved else { return }
@@ -140,6 +179,7 @@ final class TranslationAccount: Identifiable {
                 let isConfirmed = try await service.disconnect()
                 state = .disconnected
                 models = []
+                downloaded = 0
                 if !isBrowserAccount {
                     hasConnectedBefore = false
                     defaults.set(false, forKey: key("hasConnected"))
@@ -147,7 +187,7 @@ final class TranslationAccount: Identifiable {
                 if !isConfirmed { trouble = .notConfirmed }
             } catch {
                 state = before
-                trouble = .keychain
+                trouble = isDownload ? .download(.notRemoved) : .keychain
             }
         }
     }

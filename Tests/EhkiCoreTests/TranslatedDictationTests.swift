@@ -18,17 +18,18 @@ private actor Translator: Translating {
     private(set) var texts: [String] = []
     private(set) var prepares = 0
     private(set) var wasCancelled = false
-    nonisolated let extraTime: Duration
+    private let extra: Duration
     init(_ answer: String, delay: Duration = .zero, extraTime: Duration = .zero) {
         self.answer = .success(answer)
-        self.extraTime = extraTime
+        extra = extraTime
         self.delay = delay
     }
     init(failing problem: any Error) {
         answer = .failure(problem)
-        extraTime = .zero
+        extra = .zero
         delay = .zero
     }
+    nonisolated func extraTime(for _: String) -> Duration { extra }
     func prepare() { prepares += 1 }
     func translate(_ text: String) async throws -> String {
         texts.append(text)

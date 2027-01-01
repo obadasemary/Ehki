@@ -47,7 +47,7 @@ public struct WordList: Sendable {
         caseRules = (own + builtIn).compactMap { word in
             let text = word.written.trimmingCharacters(in: .whitespacesAndNewlines)
             guard written.insert(text.lowercased()).inserted, text.contains(where: \.isUppercase) else { return nil }
-            return Self.rule(#"(?<![A-Za-z0-9_])()"# + NSRegularExpression.escapedPattern(for: text) + #"(?![A-Za-z0-9_])"#, written: text)
+            return Self.rule(#"(?<![A-Za-z0-9_]|[A-Za-z0-9_][./])()"# + NSRegularExpression.escapedPattern(for: text) + #"(?![A-Za-z0-9_]|[./][A-Za-z0-9_])"#, written: text)
         }
     }
 

@@ -8,14 +8,14 @@ your key → microphone → listener → cleanup → (English, if you turned it 
 2. **Microphone.** Sound is kept in memory only. Recording stops by itself after 5 minutes and keeps what was said.
 3. **Listener.** TinyASR always hears first. It decides whether anyone spoke, and its text is the backup if QwenCleo or Cohere 2B fails.
 4. **Cleanup.** Fixed rules, no AI: remove fillers such as "اممم", remove a small word repeated by accident, fix spaces, and apply the word list. ميرج becomes merge, and للميرج becomes للـ merge. Numbers joined by نقطة, دوت, point or dot become digits: ثمانية عشر نقطة ثلاثة نقطة واحد is written 18.3.1. What you said is never rephrased here.
-5. **English, only if you turned it on.** Text with Arabic in it goes to the one translator you chose, with instructions to translate it and never to answer it. Ehki waits about 10 seconds, a little more for long text, and 10 more for Claude Code and Antigravity, which have to start first. If it fails, the text is not sent to another translator. Any problem means the text from step 4 is written, and the pill says why. Esc stops it.
+5. **English, only if you turned it on.** Text with Arabic in it goes to the one translator you chose, with instructions to translate it and never to answer it. Ehki waits about 10 seconds, a little more for long text, and 10 more for Claude Code and Antigravity, which have to start first. Gemma 4 on this Mac also gets 10 more, and more again for long text. If it fails, the text is not sent to another translator. Any problem means the text from step 4 is written, and the pill says why. Esc stops it.
 6. **Writing.** Ehki writes straight into the field when the app allows it, and checks that it landed. In browsers, terminals and apps built on Electron it pastes, then puts your old clipboard back when it can.
 
 If the field changed while you spoke, nothing is written there. The text waits on the small pill with a **Copy** button. Ehki never presses Return for you.
 
 ## Where things run
 
-TinyASR runs inside Ehki. QwenCleo and Cohere 2B run in helper processes, so a crash there cannot lose your dictation. They start loading when you start speaking, and leave memory after 15 minutes without use. Settings can keep them ready.
+TinyASR runs inside Ehki. QwenCleo and Cohere 2B run in helper processes, so a crash there cannot lose your dictation. They start loading when you start speaking, and leave memory after 15 minutes without use. Settings can keep them ready. Gemma 4, if you downloaded it to translate, runs the same way in its own process, reachable from this Mac only and behind a one-time key.
 
 ## Where things are kept
 
@@ -42,6 +42,14 @@ Ehki says this in short before it connects any of the four. It never shows a Cla
 
 **When it runs a program**, Ehki gives it no tools and a working folder with nothing of yours in it. The dictation goes in through standard input, never as an argument other programs could see. Esc or the time limit ends the program. Claude Code is asked not to save the chat; its debug logs, if you turned them on, may still keep the text. `agy` always saves chats, so Ehki deletes its own after each translation, when it opens, and when you disconnect. A copy can stay if that fails.
 
+## Translating on this Mac
+
+**Translate on this Mac** downloads Gemma 4 12B from Google's page on Hugging Face, only when you press **Download**. Ehki checks the free space first, and the file's checksum after. A paused download continues from where it was.
+
+It runs with the same `llama-server` as QwenCleo, in a process of its own. It starts loading when you start speaking, if it is the chosen translator and **Write in English** is on. It leaves memory after 15 minutes without use, and when Ehki quits or crashes.
+
+It gets the same instructions as the others, with thinking off. If a number written in digits is missing from the English, your own words are written instead. The check first rejected 2 of 48 good lines, so it was loosened; after that it rejected none of them, and none of 63 others. It is weak for numbers up to 12, because words such as "one" or "second" count as the number. It cannot catch a wrong number that you said as a word, or one that keeps the digit, such as 7:20 for "7 less a third" (6:40). [How it was chosen](research/2027-01-02-local-translation.md).
+
 Another one can be added with one more `TranslationService`.
 
 ## Numbers
@@ -56,7 +64,7 @@ The Numbers page is counted from that history each time, and no total is stored.
 | `Sources/EhkiEngines` | The three listeners |
 | `Sources/EhkiListener` | The helper process for Cohere 2B |
 | `Sources/EhkiLibrary` | Encrypted history |
-| `Sources/EhkiTranslation` | The translators: ChatGPT sign-in, API keys in the Keychain, running `claude` and `agy` |
+| `Sources/EhkiTranslation` | The translators: ChatGPT sign-in, API keys in the Keychain, running `claude` and `agy`, Gemma 4 on this Mac |
 | `Sources/Ehki` | The app: window, menu bar, pill, microphone, writing |
 | `tools/` | The checks behind the numbers in `docs/research` |
 

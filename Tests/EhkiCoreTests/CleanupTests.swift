@@ -59,6 +59,11 @@ struct CleanupTests {
         #expect(cleanup.clean(heard) == written)
     }
 
+    @Test(arguments: ["افتح LoginView.swift وشوفه", "ادخل على swift.org", "شوف src/swift/main"])
+    func namesInsideFilesAndAddressesStay(text: String) {
+        #expect(cleanup.clean(text) == text)
+    }
+
     @Test func fillersAndStuttersGo() {
         #expect(cleanup.clean("اممم، أنا أنا رايح في في السوق") == "أنا رايح في السوق")
         #expect(cleanup.clean("Um, the the meeting is, uh, late") == "the meeting is, late")

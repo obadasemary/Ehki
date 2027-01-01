@@ -139,6 +139,12 @@ enum Demo {
             }
             if isFirstRun {
                 await shootFirstRun(into: URL(filePath: output))
+            } else if ProcessInfo.processInfo.environment["EHKI_GEMMA_SHOTS"] != nil {
+                for name in [NSAppearance.Name.aqua, .darkAqua] {
+                    NSApp.appearance = NSAppearance(named: name)
+                    try? FileManager.default.createDirectory(at: URL(filePath: output), withIntermediateDirectories: true)
+                    await shootGemma("\(AppLanguage.code)-\(name == .aqua ? "light" : "dark")", into: URL(filePath: output))
+                }
             } else if ProcessInfo.processInfo.environment["EHKI_NUMBERS"] != nil {
                 await shootNumbers(into: URL(filePath: output))
             } else {
@@ -273,18 +279,19 @@ await click(isArabic ? 577 : 426, 141)
         }
     }
 
-    private static func ways(problem: (any Error)? = nil) -> [TranslatorID: TranslationWay] {
+    private static func ways(problem: (any Error)? = nil, gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B")) -> [TranslatorID: TranslationWay] {
         let claude = DemoTranslation(answers: "~/.local/bin/claude", modelName: "Claude Example", problem: problem)
         let antigravity = DemoTranslation(answers: "~/.local/bin/agy", modelName: "Gemini Example", problem: problem)
         return [
-            .chatGPT: .browser(DemoTranslation(problem: problem)), .claudeCode: .program(claude),
+            .chatGPT: .browser(DemoTranslation(problem: problem)), .gemma: .download(gemma), .claudeCode: .program(claude),
             .claudeKey: .key(DemoTranslation(answers: "…wxyz", modelName: "Claude Example", problem: problem)), .antigravity: .program(antigravity),
             .geminiKey: .key(DemoTranslation(answers: "…abcd", modelName: "Gemini Example", problem: problem)),
         ]
     }
 
     private static func translating(
-        _ isOn: Bool = true, problem: (any Error)? = nil, connected: [TranslatorID] = [.chatGPT]
+        _ isOn: Bool = true, problem: (any Error)? = nil, connected: [TranslatorID] = [.chatGPT],
+        gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B"), memory: UInt64 = 48 << 30
     ) async -> AppModel {
         let heard = samples()
         var items = heard
@@ -293,7 +300,8 @@ await click(isArabic ? 577 : 426, 141)
             appBundleID: nil, listener: .cohere
         )
         var place = place { [items] in MemoryLibrary(items) }
-        place.translationWays = ways(problem: problem)
+        place.translationWays = ways(problem: problem, gemma: gemma)
+        place.memory = memory
         let model = AppModel(place: place)
         model.settings.finishedSetup = true
         for id in connected {
@@ -313,6 +321,38 @@ await click(isArabic ? 577 : 426, 141)
                 TranslationSettings(model: model, asking: asking)
             }
         }
+    }
+
+    private static func shootGemma(_ suffix: String, into folder: URL) async {
+        for width in [860.0, 480.0] {
+            let size = width > 500 ? suffix : "\(suffix)-narrow"
+            func shoot(_ name: String, _ model: AppModel) async {
+                await model.translation.start()
+                model.navigation.go(to: .settings)
+                await save(translate(model), width: width, height: 780, to: folder.appending(path: "gemma-\(name)-\(size).png"))
+            }
+            await shoot("offer", await translating(connected: []))
+            await shoot("small-mac", await translating(connected: [], memory: 16 << 30))
+            await shoot("paused", await translating(connected: [], gemma: DemoTranslation(part: 0.45)))
+            await shoot("ready", await translating(connected: [.gemma]))
+            await shoot("both", await translating(connected: [.chatGPT, .gemma]))
+            await shoot("no-space", await translating(
+                problem: ModelStoreError.notEnoughSpace(needed: 1), connected: [.gemma], gemma: DemoTranslation(problem: ModelStoreError.notEnoughSpace(needed: 1))
+            ))
+            let loading = await translating(connected: [], gemma: DemoTranslation(part: 0.45, isStuck: true))
+            loading.translation.account(.gemma)?.connect()
+            await shoot("loading", loading)
+            loading.translation.cancelConnecting()
+        }
+        let model = await translating(connected: [.gemma])
+        _ = try? await model.translation.translator?.translate("نص")
+        let list = VStack(spacing: 4) {
+            ForEach([TranslationProblem.signedOut, .tooSlow, .failed, .missingNumber], id: \.self) { problem in
+                PillView(model: model, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 54)
+            }
+        }
+        .frame(width: 420).padding().background(Color(white: 0.55))
+        await save(list, width: 452, height: 270, to: folder.appending(path: "gemma-pills-\(suffix).png"))
     }
 
     private static func shootTranslation(_ suffix: String, into folder: URL) async {
@@ -354,7 +394,7 @@ await click(isArabic ? 577 : 426, 141)
             PillView(model: fixing, sample: .finished(.written(.refused, usedBackup: false)), sampleProblem: .offline).frame(height: 54)
         }
         .frame(width: 420).padding().background(Color(white: 0.55))
-        await save(list, width: 452, height: 500, to: folder.appending(path: "pills-english-\(suffix).png"))
+        await save(list, width: 452, height: 570, to: folder.appending(path: "pills-english-\(suffix).png"))
     }
 
     private static func fake(_ package: ModelPackage, in folder: URL) {

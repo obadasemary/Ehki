@@ -20,11 +20,13 @@ final class SeveralTranslatorsTests {
         var chatGPT = DemoTranslation(name: "someone@example.com")
         var claudeCode = DemoTranslation()
         var geminiKey = DemoTranslation()
+        var gemma = DemoTranslation(answers: "Gemma 4 12B")
     }
 
     private func translation(_ services: Services) -> Translation {
         Translation(ways: [
             .chatGPT: .browser(services.chatGPT), .claudeCode: .program(services.claudeCode), .geminiKey: .key(services.geminiKey),
+            .gemma: .download(services.gemma),
         ], defaults: defaults) { _ in }
     }
 
@@ -148,6 +150,65 @@ final class SeveralTranslatorsTests {
         try await connect(.geminiKey, in: translation(Services()))
         let saved = String(describing: UserDefaults.standard.persistentDomain(forName: suite) ?? [:])
         #expect(saved.contains("geminiKey") && !saved.contains("a secret key"))
+    }
+
+    private func gemma(_ service: DemoTranslation) -> (Translation, TranslationAccount) {
+        let translation = translation(Services(chatGPT: DemoTranslation(), gemma: service))
+        return (translation, translation.account(.gemma)!)
+    }
+
+    @Test func gemmaIsNotDownloadedUntilThePersonAsks() async {
+        let service = DemoTranslation(answers: "Gemma 4 12B")
+        let (translation, gemma) = gemma(service)
+        await translation.start()
+        #expect(gemma.state == .disconnected && !gemma.canBeRemoved && translation.translator == nil)
+        #expect(await service.installs == 0)
+        gemma.connect()
+        await gemma.waitUntilDone()
+        #expect(await service.installs == 1)
+        #expect(gemma.isReady && !gemma.isWelcoming && !translation.isOn)
+        #expect(translation.chosenID == .gemma)
+    }
+
+    @Test func aPausedDownloadKeepsItsPlaceAndCanBeRemoved() async {
+        let (translation, gemma) = gemma(DemoTranslation(part: 0.4, isStuck: true))
+        gemma.connect()
+        #expect(gemma.state == .connecting)
+        translation.cancelConnecting()
+        await gemma.waitUntilDone()
+        #expect(gemma.state == .disconnected && gemma.trouble == nil && gemma.downloaded == 0.4)
+        #expect(gemma.canBeRemoved)
+        gemma.disconnect()
+        while gemma.state == .disconnecting { await Task.yield() }
+        #expect(gemma.downloaded == 0 && !gemma.canBeRemoved)
+    }
+
+    @Test func aFailedDownloadIsExplained() async {
+        let failures: [(any Error, TranslationAccount.DownloadTrouble)] = [
+            (ModelStoreError.notEnoughSpace(needed: 1), .noSpace), (ModelStoreError.badChecksum, .damaged), (URLError(.networkConnectionLost), .stopped),
+        ]
+        for (error, trouble) in failures {
+            let (_, gemma) = gemma(DemoTranslation(problem: error))
+            gemma.connect()
+            await gemma.waitUntilDone()
+            #expect(gemma.trouble == .download(trouble) && !gemma.isConnected && !gemma.hasConnectedBefore)
+        }
+    }
+
+    @Test func removingGemmaTurnsEnglishOff() async {
+        let (translation, gemma) = gemma(DemoTranslation())
+        gemma.connect()
+        await gemma.waitUntilDone()
+        translation.isOn = true
+        gemma.disconnect()
+        while gemma.state == .disconnecting { await Task.yield() }
+        #expect(!translation.isOn && translation.translator == nil && !gemma.hasConnectedBefore)
+    }
+
+    @Test func quittingStopsEveryTranslator() async {
+        let service = DemoTranslation()
+        await gemma(service).0.stop()
+        #expect(await service.stops == 1)
     }
 
     @Test func aPlaceThatIsNotRealHasNoRealTranslators() async {

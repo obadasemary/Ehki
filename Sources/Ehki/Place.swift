@@ -22,6 +22,7 @@ struct Place {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }
     var setLibraryAside: @Sendable () throws -> Void = { try EncryptedLibrary.setAside() }
+    var memory = ProcessInfo.processInfo.physicalMemory
     var translationWays: [TranslatorID: TranslationWay]?
     var openPage: @Sendable (URL) async -> Void = { url in await MainActor.run { _ = NSWorkspace.shared.open(url) } }
     var canListen = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
@@ -33,6 +34,7 @@ struct Place {
         guard listensToKeys else {
             return [
                 .chatGPT: .browser(ChatGPT(addresses: .nowhere, secret: MemorySecret())),
+                .gemma: .download(Gemma(store: ModelStore(folder: URL(filePath: "/dev/null")), executable: URL(filePath: "/dev/null"))),
                 .claudeCode: .program(ClaudeCode(runner: NoPrograms())),
                 .claudeKey: .key(KeyAccount(.claude("https://nowhere.invalid"), secret: MemorySecret())),
                 .antigravity: .program(Antigravity(runner: NoPrograms())),
@@ -40,7 +42,10 @@ struct Place {
             ]
         }
         return [
-            .chatGPT: .browser(ChatGPT()), .claudeCode: .program(ClaudeCode()), .claudeKey: .key(KeyAccount(.claude())),
+            .chatGPT: .browser(ChatGPT()), .gemma: .download(Gemma(
+                store: ModelStore(folder: folder.appending(path: "Models")), executable: Bundle.main.bundleURL.appending(path: "Contents/Helpers/llama-server")
+            )),
+            .claudeCode: .program(ClaudeCode()), .claudeKey: .key(KeyAccount(.claude())),
             .antigravity: .program(Antigravity()), .geminiKey: .key(KeyAccount(.gemini())),
         ]
     }

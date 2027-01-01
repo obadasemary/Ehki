@@ -83,6 +83,18 @@ struct ModelStoreTests {
         #expect(try Data(contentsOf: store.location(of: package.files[0], in: package)) == content)
     }
 
+    @Test func aPausedDownloadIsMeasuredAndCanBeThrownAway() async throws {
+        let store = ModelStore(folder: folder)
+        let package = self.package(URL(string: "http://127.0.0.1:1/x")!)
+        #expect(store.downloadedPart(of: package) == 0)
+        try FileManager.default.createDirectory(at: folder.appending(path: "m"), withIntermediateDirectories: true)
+        try content.prefix(100_000).write(to: folder.appending(path: "m/m.gguf.part"))
+        #expect(store.downloadedPart(of: package) == 0.25)
+        #expect(!store.isInstalled(package))
+        try await store.remove(package)
+        #expect(store.downloadedPart(of: package) == 0)
+    }
+
     @Test func anInterruptedDownloadIsAnError() async throws {
         let server = try FileServer(content: content, sendOnly: 150_000)
         let package = self.package(await server.start())
@@ -106,7 +118,7 @@ struct ModelStoreTests {
         await #expect(throws: ModelStoreError.notEnoughSpace(needed: 400_000)) { try await store.install(package) { _ in } }
     }
 
-    @Test(arguments: [ModelPackage.qwenCleo, .cohere])
+    @Test(arguments: [ModelPackage.qwenCleo, .cohere, .gemma])
     func everyModelFileIsPinned(package: ModelPackage) {
         for file in package.files {
             #expect(file.url.scheme == "https")
