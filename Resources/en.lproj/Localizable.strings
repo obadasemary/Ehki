@@ -80,7 +80,7 @@
 "History is off" = "History is off";
 "What you say is written and not kept. You can turn history on in Settings." = "What you say is written and not kept. You can turn history on in Settings.";
 "Nothing yet today" = "Nothing yet today";
-"Hold %@ anywhere, speak, then release." = "Hold %@ anywhere, speak, then release.";
+"Hold %@ anywhere, speak, then release. Or press it twice to speak without holding, and once to stop." = "Hold %@ anywhere, speak, then release. Or press it twice to speak without holding, and once to stop.";
 "Ehki cannot hear you. Allow the microphone." = "Ehki cannot hear you. Allow the microphone.";
 "Ehki cannot notice the key or write for you. Allow Accessibility." = "Ehki cannot notice the key or write for you. Allow Accessibility.";
 "The microphone you chose is not connected, so the system one is used." = "The microphone you chose is not connected, so the system one is used.";

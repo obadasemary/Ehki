@@ -198,7 +198,7 @@ final class AppModel {
     var howToSpeak: String {
         let keys = HoldKeyChoice.title(of: settings.holdKeys)
         return switch settings.keyStyle {
-        case .hold: String(localized: "Hold \(keys) anywhere, speak, then release.")
+        case .hold: String(localized: "Hold \(keys) anywhere, speak, then release. Or press it twice to speak without holding, and once to stop.")
         case .press: String(localized: "Press \(keys) anywhere, speak, then press it again.")
         }
     }

@@ -80,7 +80,7 @@
 "History is off" = "السجل مقفول";
 "What you say is written and not kept. You can turn history on in Settings." = "كلامك بيتكتب ومش بيتحفظ. تقدر تشغل السجل من الإعدادات.";
 "Nothing yet today" = "لسه مفيش حاجة النهاردة";
-"Hold %@ anywhere, speak, then release." = "دوس باستمرار على %@ في أي مكان، واتكلم، وبعدين سيب.";
+"Hold %@ anywhere, speak, then release. Or press it twice to speak without holding, and once to stop." = "دوس باستمرار على %@ في أي مكان، واتكلم، وبعدين سيب. أو دوس مرتين بسرعة واتكلم من غير ما تفضل دايس، ودوسة توقفه.";
 "Ehki cannot hear you. Allow the microphone." = "احكي مش سامعك. اسمح بالميكروفون.";
 "Ehki cannot notice the key or write for you. Allow Accessibility." = "احكي مش شايف الزرار ومش قادر يكتب. اسمح بتسهيلات الاستخدام.";
 "The microphone you chose is not connected, so the system one is used." = "الميكروفون اللي اخترته مش متوصل، فبنستخدم اختيار الماك.";

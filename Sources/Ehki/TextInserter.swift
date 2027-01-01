@@ -215,6 +215,7 @@ final class TextInserter: Inserting {
         clipboard.lend(text, for: wait)
         for event in events {
             event.flags = .maskCommand
+            event.setIntegerValueField(.eventSourceUserData, value: KeyMonitor.ownEvent)
             event.post(tap: .cghidEventTap)
         }
         return true

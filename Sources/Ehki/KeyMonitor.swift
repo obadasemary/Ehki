@@ -9,6 +9,8 @@ final class KeyMonitor: @unchecked Sendable {
         case other
     }
 
+    static let ownEvent: Int64 = 0x45686B69
+
     private struct State {
         var choices: Set<HoldKeyChoice>
         var held: HoldKeyChoice?
@@ -72,7 +74,7 @@ final class KeyMonitor: @unchecked Sendable {
     private func addTap() -> Bool {
         let mask = 1 << CGEventType.flagsChanged.rawValue | 1 << CGEventType.keyDown.rawValue
         let callback: CGEventTapCallBack = { _, type, event, context in
-            guard let context else { return Unmanaged.passUnretained(event) }
+            guard let context, event.getIntegerValueField(.eventSourceUserData) != KeyMonitor.ownEvent else { return Unmanaged.passUnretained(event) }
             let monitor = Unmanaged<KeyMonitor>.fromOpaque(context).takeUnretainedValue()
             let swallow = monitor.receive(type, code: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags)
             return swallow ? nil : Unmanaged.passUnretained(event)

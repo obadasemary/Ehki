@@ -20,6 +20,20 @@ struct HoldKeyTests {
             == [.begin, .tap, .begin, .lock, .finish, nil])
     }
 
+    @Test func anExtraTapDoesNotStopWhatTheDoubleTapStarted() {
+        #expect(run([(.down, 0), (.up, 0.1), (.down, 0.2), (.up, 0.3), (.down, 0.39), (.up, 0.5), (.down, 5)])
+            == [.begin, .tap, .begin, .lock, nil, nil, .finish])
+    }
+
+    @Test func aDoubleTapStopsWithoutStartingAgain() {
+        #expect(run([(.down, 0), (.up, 0.1), (.down, 0.2), (.up, 0.3), (.down, 6), (.up, 6.1), (.down, 6.23), (.up, 6.3), (.down, 7)])
+            == [.begin, .tap, .begin, .lock, .finish, nil, nil, nil, .begin])
+    }
+
+    @Test func holdingAgainRightAfterAHoldStillListens() {
+        #expect(run([(.down, 0), (.up, 2), (.down, 2.1)]) == [.begin, .finish, .begin])
+    }
+
     @Test func slowSecondTapIsNotADoubleTap() {
         #expect(run([(.down, 0), (.up, 0.1), (.down, 1), (.up, 1.1)]) == [.begin, .tap, .begin, .tap])
     }
