@@ -39,8 +39,7 @@ public actor EncryptedLibrary: DictationLibrary {
 
     @discardableResult
     public static func setAside(_ folder: URL = standardFolder) throws -> URL {
-        let aside = folder.deletingLastPathComponent()
-            .appending(path: "\(folder.lastPathComponent)-set-aside-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let aside = LibraryFiles(folder: folder).newSetAsideFolder()
         try FileManager.default.moveItem(at: folder, to: aside)
         return aside
     }
@@ -66,6 +65,11 @@ public actor EncryptedLibrary: DictationLibrary {
     public func deleteAll() async throws {
         loaded = nil
         for file in try files.contents(of: files.dictations) { try files.remove(file) }
+        for folder in try files.setAsideFolders() {
+            let aside = LibraryFiles(folder: folder)
+            try aside.remove(aside.dictations)
+            if try !aside.holdsItems() { try aside.remove(folder) }
+        }
     }
 
     public func dictations(matching search: String, before date: Date?, limit: Int) async throws -> [Dictation] {

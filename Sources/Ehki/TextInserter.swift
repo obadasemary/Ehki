@@ -8,10 +8,13 @@ final class TextInserter: Inserting {
     private struct Target {
         let process: InsertionProcess
         let name: String
+        let label: String?
+        let bundleID: String?
         let kind: InsertionAppKind
         let element: AXUIElement?
-        let field: InsertionField?
+        var field: InsertionField?
         let window: AXUIElement?
+        let privacy: InsertionPrivacy
 
         var isOwnApp: Bool { process.pid == getpid() }
     }
@@ -32,11 +35,15 @@ final class TextInserter: Inserting {
 
     private let log = Logger(subsystem: "app.ehki", category: "insertion")
     private let system = AXUIElementCreateSystemWide()
+    private let ownWindow: () -> NSWindow?
     private var target: Target?
+    private(set) var lastPlace = TypingPlace()
+    private let clipboard = ClipboardLoan()
     private var kinds: [URL: InsertionAppKind] = [:]
     private var unconfirmedApps: Set<String> = []
 
-    init() {
+    init(ownWindow: @escaping () -> NSWindow? = { NSApp.keyWindow }) {
+        self.ownWindow = ownWindow
         AXUIElementSetMessagingTimeout(system, 0.5)
     }
 
@@ -44,18 +51,30 @@ final class TextInserter: Inserting {
         target = focusedTarget()
     }
 
+    func waitUntilDone() async {
+        await clipboard.waitUntilReturned()
+    }
+
     func insert(_ text: String) async -> InsertionResult {
-        guard let target, let now = focusedTarget() else { return refuse(.noTarget, name: target?.name) }
+        let now = focusedTarget()
+        guard let target, var now else { return refuse(.noTarget, name: target?.name) }
+        var remembered = target.field
+        let sameField = now.isOwnApp || Self.same(target.element, now.element) ?? false
+        if !sameField, now.kind != .terminal, let before = target.element, let after = now.element {
+            remembered?.isInPage = Self.isInPage(before)
+            now.field?.isInPage = Self.isInPage(after)
+        }
         let check = InsertionCheck(
             kind: now.kind,
             sameApp: target.process.pid == now.process.pid,
             sameWindow: Self.same(target.window, now.window),
-            sameField: Self.same(target.element, now.element) ?? false,
-            remembered: target.field,
+            sameField: sameField,
+            remembered: remembered,
             current: now.field,
-            secureInputBlocks: Self.secureInput().blocks(now.process)
+            privacy: now.privacy
         )
         if let refusal = check.refusal { return refuse(refusal, name: now.name) }
+        let text = InsertionText.fitted(text, kind: now.kind, field: now.field)
         if now.isOwnApp { return insertIntoOwnField(text, name: now.name) }
         if !unconfirmedApps.contains(now.name), let element = now.element, now.field?.isNativeText(in: now.kind) == true {
             switch await write(text, into: element) {
@@ -64,12 +83,13 @@ final class TextInserter: Inserting {
                 return result
             case .unconfirmed:
                 unconfirmedApps.insert(now.name)
-                return refuse(.unconfirmed, name: now.name)
+                _ = refuse(.unconfirmed, name: now.name)
+                return .unconfirmed
             case .notSupported:
                 break
             }
         }
-        guard paste(text) else { return refuse(.noKeyEvents, name: now.name) }
+        guard paste(text, for: InsertionText.clipboardWait(kind: now.kind, field: now.field)) else { return refuse(.noKeyEvents, name: now.name) }
         record(.paste, .pasted, name: now.name)
         return .pasted
     }
@@ -84,35 +104,61 @@ final class TextInserter: Inserting {
     }
 
     private func focusedTarget() -> Target? {
-        if NSApp.keyWindow != nil {
+        let found = findTarget()
+        let privacy = found?.privacy ?? InsertionPrivacy(field: nil, secureInput: Self.secureInput(), target: nil)
+        lastPlace = TypingPlace(appName: found?.label, appBundleID: found?.bundleID, isPrivate: privacy.isPrivate)
+        return found
+    }
+
+    private func findTarget() -> Target? {
+        if let window = ownWindow() {
+            let editor = window.firstResponder as? NSTextView
+            let field = editor.map { editor in
+                InsertionField(
+                    role: editor.isFieldEditor ? kAXTextFieldRole : kAXTextAreaRole,
+                    subrole: editor.delegate is NSSecureTextField ? kAXSecureTextFieldSubrole : nil, attributes: []
+                )
+            }
+            let process = Self.process(getpid())
             return Target(
-                process: Self.process(getpid()), name: Bundle.main.bundleIdentifier ?? "app.ehki", kind: .unrecognised,
-                element: nil, field: nil, window: nil
+                process: process, name: Bundle.main.bundleIdentifier ?? "app.ehki", label: NSRunningApplication.current.localizedName,
+                bundleID: Bundle.main.bundleIdentifier, kind: .unrecognised, element: nil, field: field, window: nil,
+                privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process)
             )
         }
         let focused = Self.element(system, kAXFocusedApplicationAttribute).flatMap(Self.owner)
         let elementOwner = Self.element(system, kAXFocusedUIElementAttribute).flatMap(Self.owner).map(Self.process)
         let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        return InsertionFocus.app(focused: focused, elementOwner: elementOwner, frontmost: frontmost).map(describe)
+        let isKnown = InsertionFocus.isKnown(focused: focused, elementOwner: elementOwner)
+        return InsertionFocus.app(focused: focused, elementOwner: elementOwner, frontmost: frontmost).map { describe($0, isKnown: isKnown) }
     }
 
-    private func describe(_ pid: pid_t) -> Target {
+    private func describe(_ pid: pid_t, isKnown: Bool) -> Target {
         let app = NSRunningApplication(processIdentifier: pid)
         let root = AXUIElementCreateApplication(pid)
-        let element = Self.element(root, kAXFocusedUIElementAttribute)
+        let answers = Self.answers(root)
+        let element = answers ? Self.element(root, kAXFocusedUIElementAttribute) : nil
+        let field = element.map { element in
+            let attributes = Self.names(of: element)
+            return InsertionField(
+                role: Self.string(element, kAXRoleAttribute),
+                subrole: Self.string(element, kAXSubroleAttribute),
+                attributes: attributes,
+                domIdentifier: attributes.contains("AXDOMIdentifier") ? Self.string(element, "AXDOMIdentifier") : nil,
+                domClasses: attributes.contains("AXDOMClassList") ? Self.value(element, "AXDOMClassList") as? [String] ?? [] : []
+            )
+        }
+        let process = Self.process(pid)
         return Target(
-            process: Self.process(pid),
+            process: process,
             name: app?.bundleIdentifier ?? "pid \(pid)",
+            label: app?.localizedName,
+            bundleID: app?.bundleIdentifier,
             kind: kind(of: app),
             element: element,
-            field: element.map { element in
-                InsertionField(
-                    role: Self.string(element, kAXRoleAttribute),
-                    subrole: Self.string(element, kAXSubroleAttribute),
-                    attributes: Self.names(of: element)
-                )
-            },
-            window: Self.element(root, kAXFocusedWindowAttribute)
+            field: field,
+            window: answers ? Self.element(root, kAXFocusedWindowAttribute) : nil,
+            privacy: InsertionPrivacy(field: field, secureInput: Self.secureInput(), target: process, isTargetKnown: isKnown)
         )
     }
 
@@ -128,8 +174,7 @@ final class TextInserter: Inserting {
     }
 
     private func insertIntoOwnField(_ text: String, name: String) -> InsertionResult {
-        guard let field = NSApp.keyWindow?.firstResponder as? NSTextView, field.isEditable else { return refuse(.notEditable, name: name) }
-        guard !(field.delegate is NSSecureTextField) else { return refuse(.passwordField, name: name) }
+        guard let field = ownWindow()?.firstResponder as? NSTextView, field.isEditable else { return refuse(.notEditable, name: name) }
         field.insertText(text, replacementRange: field.selectedRange())
         record(.ownField, .inserted, name: name)
         return .inserted
@@ -155,28 +200,14 @@ final class TextInserter: Inserting {
         }.value
     }
 
-    private func paste(_ text: String) -> Bool {
+    private func paste(_ text: String, for wait: Duration) -> Bool {
         let source = CGEventSource(stateID: .privateState)
         let events = [true, false].compactMap { CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: $0) }
         guard events.count == 2 else { return false }
-        let board = NSPasteboard.general
-        let saved = Self.canRead(board) ? Self.copy(of: board) : nil
-        board.prepareForNewContents(with: .currentHostOnly)
-        board.setString(text, forType: .string)
-        board.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
-        board.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
-        let change = board.changeCount
+        clipboard.lend(text, for: wait)
         for event in events {
             event.flags = .maskCommand
             event.post(tap: .cghidEventTap)
-        }
-        if let saved {
-            Task {
-                try? await Task.sleep(for: .milliseconds(700))
-                guard board.changeCount == change else { return }
-                board.clearContents()
-                board.writeObjects(saved)
-            }
         }
         return true
     }
@@ -207,24 +238,28 @@ final class TextInserter: Inserting {
         string(element, kAXSelectedTextAttribute)?.utf16.count
     }
 
-    private static func canRead(_ board: NSPasteboard) -> Bool {
-        guard #available(macOS 15.4, *) else { return true }
-        return board.accessBehavior == .alwaysAllow || board.accessBehavior == .default
-    }
-
-    private static func copy(of board: NSPasteboard) -> [NSPasteboardItem] {
-        (board.pasteboardItems ?? []).map { item in
-            let copy = NSPasteboardItem()
-            for type in item.types {
-                if let data = item.data(forType: type) { copy.setData(data, forType: type) }
-            }
-            return copy
-        }
-    }
-
     private static func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+
+    private static func answers(_ app: AXUIElement) -> Bool {
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(app, kAXRoleAttribute as CFString, &role) != .cannotComplete
+    }
+
+    private static func isInPage(_ element: AXUIElement) -> Bool? {
+        let deadline = ContinuousClock.now + .milliseconds(300)
+        var next: AXUIElement? = element
+        while let current = next, ContinuousClock.now < deadline {
+            switch string(current, kAXRoleAttribute) {
+            case "AXWebArea": return true
+            case kAXWindowRole, kAXApplicationRole: return false
+            case nil: return nil
+            default: next = Self.element(current, kAXParentAttribute)
+            }
+        }
+        return nil
     }
 
     private static func element(_ element: AXUIElement, _ name: String) -> AXUIElement? {

@@ -36,7 +36,7 @@ final class PillController {
         case .written(.inserted, usedBackup: false): .seconds(0.9)
         case .written(.inserted, usedBackup: true): .seconds(3)
         case .written(.pasted, _): .seconds(4)
-        case .written(.refused, _): .seconds(15)
+        case .written(.refused, _), .written(.unconfirmed, _): .seconds(15)
         case .noSpeech: .seconds(1.8)
         case .microphoneFailed: .seconds(5)
         case .cancelled: .seconds(5)
@@ -57,6 +57,7 @@ final class PillController {
     private func hide(after delay: Duration) {
         hiding = Task {
             try? await Task.sleep(for: delay)
+            while model.isPressIgnored, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             guard !Task.isCancelled else { return }
             panel?.orderOut(nil)
             model.session.dismiss()
@@ -95,19 +96,34 @@ struct PillView: View {
                 ProgressView().controlSize(.small)
             case .listening:
                 Circle().fill(.red).frame(width: 8, height: 8)
-                LevelBars(level: model.level).foregroundStyle(Palette.voice)
-                if let start = model.startedAt {
-                    Text(start, style: .timer).monospacedDigit().foregroundStyle(.secondary)
+                if model.isKeyboardBlocked {
+                    Text("Another app blocks the keyboard")
+                } else {
+                    LevelBars(level: model.level).foregroundStyle(Palette.voice)
+                    if let start = model.startedAt {
+                        Text(start, style: .timer).monospacedDigit().foregroundStyle(.secondary)
+                    }
                 }
-                if model.session.isHandsFree {
+                if model.session.isHandsFree || model.isKeyboardBlocked {
                     Button("Cancel") { model.cancel() }.controlSize(.small)
                     Button("Finish") { model.toggleFromMenu() }.controlSize(.small)
                 }
             case .working:
-                ProgressView().controlSize(.small)
-                Text("Writing…")
+                if model.isPressIgnored {
+                    notListening
+                    Text("Not listening. Still writing the last one…")
+                } else {
+                    ProgressView().controlSize(.small)
+                    Text(model.session.isListenerLoading ? "QwenCleo is still loading…" : "Writing…")
+                }
             case let .finished(outcome):
-                result(outcome)
+                if model.isPressIgnored {
+                    notListening
+                    Text("Not listening")
+                    if case .written(.inserted, _) = outcome {} else { result(outcome) }
+                } else {
+                    result(outcome)
+                }
             }
         }
         .font(.system(size: 13, weight: .medium))
@@ -131,7 +147,7 @@ struct PillView: View {
             Image(systemName: "checkmark").foregroundStyle(.green)
             Text(usedBackup ? "Pasted, using TinyASR" : "Pasted")
             copyButton
-        case .written(.refused, _):
+        case .written(.refused, _), .written(.unconfirmed, _):
             Image(systemName: "doc.on.clipboard")
             Text("Your text is ready")
             copyButton
@@ -149,6 +165,10 @@ struct PillView: View {
             Text("Cancelled")
             Button("Undo") { model.session.undo() }.controlSize(.small)
         }
+    }
+
+    private var notListening: some View {
+        Image(systemName: "mic.slash.fill").foregroundStyle(.orange).accessibilityHidden(true)
     }
 
     private var copyButton: some View {

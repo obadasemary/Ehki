@@ -29,4 +29,11 @@ struct InsertionFocusTests {
         #expect(InsertionFocus.app(focused: nil, elementOwner: nil, frontmost: 10) == 10)
         #expect(InsertionFocus.app(focused: nil, elementOwner: nil, frontmost: nil) == nil)
     }
+
+    @Test func aTargetIsKnownOnlyWhenTheSystemNamesIt() {
+        #expect(InsertionFocus.isKnown(focused: 10, elementOwner: nil))
+        #expect(InsertionFocus.isKnown(focused: nil, elementOwner: spotlight))
+        #expect(!InsertionFocus.isKnown(focused: nil, elementOwner: helper))
+        #expect(!InsertionFocus.isKnown(focused: nil, elementOwner: nil))
+    }
 }

@@ -38,7 +38,7 @@ instead of linking to it, and replaces the real one only after the tests pass.
   is renamed or removed without the coordinator.
 - History storage provides `public actor EncryptedLibrary: DictationLibrary` with `init(folder: URL, key: SymmetricKey) throws`, and
   `public enum LibraryKey { static func load() throws -> SymmetricKey }` (Keychain).
-- Insertion keeps the `Inserting` protocol and `InsertionResult` as they are.
+- `Inserting` also reports `lastPlace` (app, and whether it is private), which History uses. `InsertionResult.unconfirmed` means the text may have landed, so it is never written again.
 
 ## Order
 

@@ -74,5 +74,29 @@
 			<string>مفيش كلمات الأسبوع ده</string>
 		</dict>
 	</dict>
+	<key>%lld dictations are not saved yet, and are lost if you quit Ehki.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>zero</key>
+			<string>كله اتحفظ.</string>
+			<key>one</key>
+			<string>في كلام واحد لسه ما اتحفظش، وهيضيع لو قفلت احكي.</string>
+			<key>two</key>
+			<string>في اتنين لسه ما اتحفظوش، وهيضيعوا لو قفلت احكي.</string>
+			<key>few</key>
+			<string>في %lld لسه ما اتحفظوش، وهيضيعوا لو قفلت احكي.</string>
+			<key>many</key>
+			<string>في %lld لسه ما اتحفظوش، وهيضيعوا لو قفلت احكي.</string>
+			<key>other</key>
+			<string>في %lld لسه ما اتحفظوش، وهيضيعوا لو قفلت احكي.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

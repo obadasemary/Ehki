@@ -14,6 +14,7 @@ public actor LlamaServer {
     private var starting: Task<Connection, Error>?
     private var idle: Task<Void, Never>?
     private var uses = 0
+    private var isKept = false
 
     public init(executable: URL, arguments: [String], idleLimit: Duration = .seconds(15 * 60)) {
         self.executable = executable
@@ -34,16 +35,33 @@ public actor LlamaServer {
     }
 
     private func connect() async throws -> Connection {
-        if let starting, process?.isRunning == true { return try await starting.value }
+        if let starting, process?.isRunning == true { return try await Self.wait(for: starting) }
         stop()
-        let task = Task { try await launch() }
+        let task = Task { try await load() }
         starting = task
+        return try await Self.wait(for: task)
+    }
+
+    private func load() async throws -> Connection {
         do {
-            return try await task.value
+            return try await launch()
         } catch {
-            if starting == task { stop() }
+            if !Task.isCancelled { stop() }
             throw error
         }
+    }
+
+    private static func wait(for load: Task<Connection, Error>) async throws -> Connection {
+        let (answers, answer) = AsyncThrowingStream.makeStream(of: Connection.self)
+        Task {
+            do {
+                answer.yield(try await load.value)
+            } catch {
+                answer.finish(throwing: error)
+            }
+        }
+        for try await connection in answers { return connection }
+        throw CancellationError()
     }
 
     public func stop() {
@@ -56,8 +74,15 @@ public actor LlamaServer {
         process = nil
     }
 
+    public func keepLoaded(_ keeps: Bool) {
+        guard isKept != keeps else { return }
+        isKept = keeps
+        if uses == 0 { scheduleStop() }
+    }
+
     private func scheduleStop() {
         idle?.cancel()
+        guard !isKept else { return }
         idle = Task { [idleLimit, weak self] in
             try? await Task.sleep(for: idleLimit)
             guard !Task.isCancelled else { return }

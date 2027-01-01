@@ -13,6 +13,7 @@ struct SettingsPage: View {
                 DictationSettings(model: model)
                 SectionTitle("Listeners")
                 ListenerCards(model: model).id("listeners")
+                if model.download == .installed { ReadySetting(settings: model.settings) }
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
@@ -47,6 +48,21 @@ private struct Setting<Value: View>: View {
     }
 }
 
+private struct ReadySetting: View {
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        Rows {
+            Setting(
+                title: "Keep QwenCleo ready",
+                detail: "It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
+            ) {
+                Toggle("Keep QwenCleo ready", isOn: $settings.keepsQwenCleoLoaded).toggleStyle(.switch).tint(Palette.on)
+            }
+        }
+    }
+}
+
 private struct DictationSettings: View {
     let model: AppModel
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -67,6 +83,13 @@ private struct DictationSettings: View {
                 }
             }
             Setting(title: "Microphone") { MicrophonePicker(model: model) }
+            Setting(title: "Ehki’s language", detail: "Changes the next time you open Ehki.") {
+                Picker("Ehki’s language", selection: $settings.interfaceLanguage) {
+                    Text("Same as the Mac").tag(InterfaceLanguage.system)
+                    Text(verbatim: "العربية").tag(InterfaceLanguage.arabic)
+                    Text(verbatim: "English").tag(InterfaceLanguage.english)
+                }
+            }
             Setting(title: "Open at login", detail: loginFailed ? "macOS did not allow this change." : nil) {
                 Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.on).onChange(of: opensAtLogin, changeLogin)
             }
@@ -120,7 +143,7 @@ private struct PrivacySettings: View {
                 .confirmationDialog("Delete all history?", isPresented: $isDeleting) {
                     Button("Delete all history", role: .destructive) { model.history.deleteAll() }
                 } message: {
-                    Text("Every saved dictation is deleted from this Mac. Your words stay. It cannot be undone.")
+                    Text("Every saved dictation is deleted from this Mac, and so is any older history that was moved aside. Your words stay. It cannot be undone.")
                 }
         }
     }

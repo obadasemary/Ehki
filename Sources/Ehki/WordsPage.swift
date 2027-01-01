@@ -112,7 +112,7 @@ extension WordPack {
 
     var sample: String {
         switch id {
-        case .developer: "merge, build, branch"
+        case .developer: "merge, build, commit"
         case .work: "deadline, feedback, follow up"
         case .design: "padding, mockup, layout"
         }

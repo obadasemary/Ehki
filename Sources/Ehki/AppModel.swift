@@ -30,18 +30,32 @@ final class AppModel {
     private(set) var download = Download.absent
     private(set) var canListen = false
     private(set) var canType = false
+    private(set) var isPressIgnored = false
+    private(set) var isKeyboardBlocked = false
 
     private let store: ModelStore
-    private let tinyASR: TinyASREngine
+    private let tinyASR: any SpeechEngine
+    private let inserter: any Inserting
+    private let keyboardIsLocked: () -> Bool
+    private let longestDictation: Duration
+    private let longestGoodbye = Duration.seconds(20)
     private var holdKey = HoldKey()
-    private var keys: KeyMonitor!
+    private(set) var keys: KeyMonitor!
     private var pill: PillController!
     private var limit: Task<Void, Never>?
+    private var ignoredPress: (at: ContinuousClock.Instant, ending: Task<Void, Never>?)?
+    private var isQuitting = false
     private var downloadTask: Task<Void, Never>?
     private var cleanup: (words: [Word], packs: Set<WordPack.ID>, rules: Cleanup)?
-    static let longestDictation = Duration.seconds(300)
 
-    init(place: Place = Place()) {
+    init(
+        place: Place = Place(), inserter: (any Inserting)? = nil, tinyASR: (any SpeechEngine)? = nil, longestDictation: Duration = .seconds(300),
+        keyboardIsLocked: @escaping () -> Bool = { IsSecureEventInputEnabled() },
+        isPressed: @escaping @Sendable (HoldKeyChoice) -> Bool = KeyMonitor.isReallyPressed
+    ) {
+        self.inserter = inserter ?? TextInserter()
+        self.longestDictation = longestDictation
+        self.keyboardIsLocked = keyboardIsLocked
         self.place = place
         let support = place.folder
         settings = AppSettings(defaults: place.defaults)
@@ -49,7 +63,7 @@ final class AppModel {
         microphoneCheck = MicrophoneCheck(makeRecorder: place.makeMeter)
         words = WordStore(file: support.appending(path: "words.json"))
         store = ModelStore(folder: support.appending(path: "Models"))
-        tinyASR = TinyASREngine(models: Bundle.main.resourceURL!.appending(path: "TinyASR"))
+        self.tinyASR = tinyASR ?? TinyASREngine(models: Bundle.main.resourceURL!.appending(path: "TinyASR"))
         let package = ModelPackage.qwenCleo
         qwenCleo = QwenCleoEngine(
             executable: Bundle.main.bundleURL.appending(path: "Contents/Helpers/llama-server"),
@@ -61,12 +75,15 @@ final class AppModel {
             { [weak self] level in Task { @MainActor in self?.level = level } }
         )
         session = DictationSession(
-            recorder: recorder, tinyASR: tinyASR, qwenCleo: qwenCleo, inserter: TextInserter(), place: FocusedField.place
+            recorder: recorder, tinyASR: self.tinyASR, qwenCleo: qwenCleo, inserter: self.inserter
         ) { [unowned self] in
             DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup())
         }
         session.onWrite = { [weak self] in self?.save($0) }
-        keys = KeyMonitor(choice: settings.holdKey) { [unowned self] in receive($0) }
+        session.onPhase = { [weak self] _ in self?.phaseChanged() }
+        keys = KeyMonitor(choice: settings.holdKey, isPressed: isPressed) { [weak self] key, time in
+            DispatchQueue.main.async { self?.receive(key, at: time) }
+        }
         pill = PillController(model: self)
         download = store.isInstalled(package) ? .installed : .absent
     }
@@ -75,7 +92,7 @@ final class AppModel {
         settings.listener == .qwenCleo && download == .installed ? .qwenCleo : .tinyASR
     }
 
-    var isKeyboardLocked: Bool { IsSecureEventInputEnabled() }
+    var isKeyboardLocked: Bool { keyboardIsLocked() }
 
     var microphoneName: String {
         let chosen = settings.microphone.flatMap { id in place.microphones().first { $0.id == id } }
@@ -91,12 +108,19 @@ final class AppModel {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.startNewDay() }
         }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.keys.checkHeldKey() }
+            }
+        }
         pill.start()
+        keepQwenCleoLoaded()
         Task { [tinyASR] in try? await tinyASR.prepare() }
         Task {
             while !Task.isCancelled {
                 checkPermissions()
-                try? await Task.sleep(for: .seconds(canListen && canType ? 2 : 1))
+                checkKeyboard()
+                try? await Task.sleep(for: .seconds(canListen && canType && !session.isListening ? 2 : 1))
             }
         }
         checkPermissions()
@@ -141,14 +165,14 @@ final class AppModel {
 
     func choose(_ key: HoldKeyChoice) {
         settings.holdKey = key
-        keys.choice = key
+        keys.choose(key)
+        session.finish()
         holdKey.reset()
     }
 
     func toggleFromMenu() {
         if session.isBusy {
-            holdKey.reset()
-            apply(.finish)
+            session.finish()
         } else {
             holdKey.startHandsFree()
             apply(.begin)
@@ -224,15 +248,14 @@ final class AppModel {
         }
     }
 
-    private func checkPermissions() {
+    func checkPermissions() {
         let canListen = place.canListen()
         let canType = place.canType()
         if self.canListen != canListen { self.canListen = canListen }
         if self.canType != canType { self.canType = canType }
-        guard place.listensToKeys else { return }
+        guard place.listensToKeys, !isQuitting else { return }
         if canType, !keys.isRunning {
-            keys.stop()
-            keys.start()
+            keys.restart()
         } else if !canType {
             keys.stop()
         }
@@ -242,59 +265,104 @@ final class AppModel {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
     }
 
-    private func receive(_ key: KeyMonitor.Key) -> Bool {
-        let now = ProcessInfo.processInfo.systemUptime
+    func receive(_ key: KeyMonitor.Key, at time: TimeInterval) {
         switch key {
-        case .holdDown: applySoon(holdKey.handle(.down, at: now))
-        case .holdUp: applySoon(holdKey.handle(.up, at: now))
-        case .other: applySoon(holdKey.handle(.otherKey, at: now))
+        case .holdDown:
+            apply(holdKey.handle(.down, at: time))
+        case .holdUp:
+            endIgnoredPress()
+            apply(holdKey.handle(.up, at: time))
+        case .other:
+            apply(holdKey.handle(.otherKey, at: time))
         case .escape:
-            guard session.isBusy else { return false }
-            holdKey.reset()
-            DispatchQueue.main.async { [weak self] in self?.cancel() }
-            return true
+            if session.isBusy { cancel() }
         }
-        return false
+    }
+
+    private func phaseChanged() {
+        keys.takesEscape = session.isBusy
+        guard !session.isListening else { return }
+        limit?.cancel()
+        if holdKey.isActive { holdKey.reset() }
+    }
+
+    func checkKeyboard() {
+        let isBlocked = keyboardIsLocked()
+        if isKeyboardBlocked != isBlocked { isKeyboardBlocked = isBlocked }
+        if isBlocked { keys.checkHeldKey() }
+    }
+
+    private func ignorePress() {
+        ignoredPress?.ending?.cancel()
+        ignoredPress = (.now, nil)
+        isPressIgnored = true
+    }
+
+    private func endIgnoredPress() {
+        guard let press = ignoredPress, press.ending == nil else { return }
+        ignoredPress?.ending = Task { [weak self] in
+            try? await Task.sleep(until: press.at + .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            self?.isPressIgnored = false
+            self?.ignoredPress = nil
+        }
+    }
+
+    var wantsQwenCleoLoaded: Bool { settings.keepsQwenCleoLoaded && listener == .qwenCleo }
+
+    private func keepQwenCleoLoaded() {
+        withObservationTracking {
+            _ = wantsQwenCleoLoaded
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.keepQwenCleoLoaded() }
+        }
+        Task {
+            await qwenCleo.server.keepLoaded(wantsQwenCleoLoaded)
+            if wantsQwenCleoLoaded { try? await qwenCleo.prepare() }
+        }
+    }
+
+    func finishBeforeQuitting() async {
+        isQuitting = true
+        keys.stop()
+        session.finish()
+        let deadline = ContinuousClock.now + longestGoodbye
+        while session.isBusy, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        session.cancel()
+        await inserter.waitUntilDone()
+        await history.waitUntilDone()
+        await qwenCleo.server.stop()
     }
 
     func cancel() {
-        holdKey.reset()
-        limit?.cancel()
         session.cancel(offeringUndo: true)
-    }
-
-    private func applySoon(_ action: HoldKey.Action?) {
-        guard let action else { return }
-        DispatchQueue.main.async { [weak self] in self?.apply(action) }
     }
 
     private func apply(_ action: HoldKey.Action?) {
         switch action {
         case .begin:
-            guard canListen else {
+            guard canListen, !isQuitting else {
                 holdKey.reset()
-                windows.show(self, .home)
+                if !isQuitting { windows.show(self, .home) }
                 return
             }
             guard session.begin() else {
                 holdKey.reset()
+                ignorePress()
                 return
             }
             level = 0
             startedAt = .now
+            checkKeyboard()
             limit?.cancel()
-            limit = Task { [weak self] in
-                try? await Task.sleep(for: Self.longestDictation)
-                guard !Task.isCancelled, let self else { return }
-                apply(holdKey.handle(.limitReached, at: 0))
+            limit = Task { [weak self, longestDictation] in
+                try? await Task.sleep(for: longestDictation)
+                guard !Task.isCancelled else { return }
+                self?.session.finish()
             }
         case .lock: session.lock()
-        case .finish:
-            limit?.cancel()
-            session.finish()
-        case .cancel:
-            limit?.cancel()
-            session.cancel()
+        case .finish: session.finish()
+        case .cancel: session.cancel()
         case nil: break
         }
     }

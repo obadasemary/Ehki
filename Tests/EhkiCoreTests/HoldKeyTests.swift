@@ -37,10 +37,6 @@ struct HoldKeyTests {
             == [.begin, .cancel, .begin, .lock, nil, .cancel])
     }
 
-    @Test func theLimitKeepsWhatWasSaid() {
-        #expect(run([(.down, 0), (.limitReached, 300), (.up, 301)]) == [.begin, .finish, nil])
-    }
-
     @Test func startingFromTheMenuStopsWithTheKey() {
         var key = HoldKey()
         key.startHandsFree()

@@ -8,26 +8,39 @@ final class WordStore {
     private let file: URL
     private(set) var saveFailed = false
     private(set) var wasDamaged = false
+    private var needsCopy = false
 
     var words: [Word] { didSet { save() } }
 
     init(file: URL) {
         self.file = file
-        guard let data = try? Data(contentsOf: file) else {
+        do {
+            words = try Word.decode(Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
             words = []
-            return
-        }
-        if let saved = try? Word.decode(data) {
-            words = saved
-        } else {
+        } catch {
             words = []
             wasDamaged = true
-            try? FileManager.default.copyItem(at: file, to: file.appendingPathExtension("damaged"))
+            needsCopy = true
+            try? keepCopy()
         }
+    }
+
+    private func keepCopy() throws {
+        let files = FileManager.default
+        var copy = file.appendingPathExtension("damaged")
+        var number = 1
+        while files.fileExists(atPath: copy.path), !files.contentsEqual(atPath: file.path, andPath: copy.path) {
+            number += 1
+            copy = file.appendingPathExtension("damaged-\(number)")
+        }
+        if !files.fileExists(atPath: copy.path) { try files.copyItem(at: file, to: copy) }
+        needsCopy = false
     }
 
     private func save() {
         do {
+            if needsCopy { try keepCopy() }
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Word.encode(words).write(to: file, options: .atomic)
             saveFailed = false

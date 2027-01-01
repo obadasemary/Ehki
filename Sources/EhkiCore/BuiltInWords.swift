@@ -19,7 +19,7 @@ public enum BuiltInWords {
         entry("log", "لوج"),
         entry("logs", "لوجز", "لوجات"),
         entry("link", "لينك"),
-        entry("links", "لينكات", "لينكس"),
+        entry("links", "لينكات"),
         entry("file", "فايل"),
         entry("files", "فايلات", "فايلز"),
         entry("code", "كود"),
@@ -28,13 +28,14 @@ public enum BuiltInWords {
         entry("feature", "فيتشر", "فيتشير"),
         entry("features", "فيتشرز", "فيتشرات"),
         entry("network", "نتورك", "نيتورك"),
-        entry("service", "سيرفس", "سيرفيس"),
+        entry("service", "سيرفس"),
         entry("server", "سيرفر"),
         entry("API", "اي بي اي", "إيه بي آي", "ايه بي اي"),
         entry("database", "داتابيز", "داتا بيز", "داتابيس"),
         entry("backend", "باك اند", "باكند"),
         entry("frontend", "فرونت اند", "فرونتند"),
         entry("screen", "سكرين"),
+        entry("screenshot", "سكرين شوت", "سكرينشوت"),
         entry("meeting", "ميتنج", "ميتينج", "ميتينغ", "ميتنغ"),
         entry("الـ team", "التيم"),
         entry("للـ team", "للتيم"),
@@ -58,7 +59,7 @@ public enum BuiltInWords {
         entry("Bitrise", "بيت رايز", "بيت رايس", "بيترايز", "بيترايس"),
         entry("LaunchDarkly", "لونش داركلي", "لانش داركلي"),
         entry("ChatGPT", "شات جي بي تي"),
-        entry("Claude", "كلود"),
+        entry("Claude"),
     ]
 
     public static let work: [Word] = [
@@ -66,7 +67,7 @@ public enum BuiltInWords {
         entry("meetings", "ميتنجات", "ميتينجات", "ميتنجز"),
         entry("deadline", "ديدلاين", "ديد لاين"),
         entry("feedback", "فيدباك", "فيد باك"),
-        entry("follow up", "فولو اب", "فلو اب", "فولواب"),
+        entry("follow up", "فولو اب", "فولواب"),
         entry("الـ team", "التيم"),
         entry("للـ team", "للتيم"),
         entry("email", "ايميل", "إيميل"),
@@ -80,7 +81,6 @@ public enum BuiltInWords {
         entry("client", "كلاينت"),
         entry("clients", "كلاينتس"),
         entry("schedule", "سكيدجول", "اسكدجول"),
-        entry("update", "ابديت"),
         entry("updates", "ابديتات", "ابديتس"),
         entry("interview", "انترفيو", "إنترفيو"),
         entry("marketing", "ماركتنج", "ماركيتنج"),
@@ -98,7 +98,6 @@ public enum BuiltInWords {
         entry("layout", "لاي اوت", "لايوت"),
         entry("font", "فونت"),
         entry("fonts", "فونتات", "فونتس"),
-        entry("icon", "ايكون", "آيكون"),
         entry("icons", "ايكونز", "ايكونات"),
         entry("dark mode", "دارك مود"),
         entry("light mode", "لايت مود"),
@@ -111,6 +110,12 @@ public enum BuiltInWords {
         entry("border", "بوردر"),
         entry("Figma", "فيجما", "فيغما"),
     ]
+
+    static let otherWords = [
+        "بلوج", "بلوجز", "بلوجات", "فلوج", "فلوجز", "فلوجات", "ولوج", "ولوجات", "بلينك", "فلينك", "بريفيو", "فلايت مود",
+    ]
+
+    static let letterNames = ["بي", "سي", "جي", "تي", "يو", "كيو", "اي", "ايه", "ار", "اس", "اف", "اكس", "اتش"]
 
     private static func entry(_ written: String, _ heard: String...) -> Word {
         Word(written: written, heard: heard)

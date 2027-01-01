@@ -2,6 +2,7 @@ import EhkiCore
 import EhkiLibrary
 import Foundation
 import Observation
+import Security
 
 @MainActor
 @Observable
@@ -12,6 +13,30 @@ final class History {
         case madeByNewerVersion
         case cannotSave
         case cannotRead
+    }
+
+    private struct Change {
+        enum Kind {
+            case add(Dictation)
+            case update(Dictation)
+            case delete(Dictation.ID)
+            case deleteAll
+            case limit(HistoryLimit)
+        }
+
+        let id = UUID()
+        let kind: Kind
+
+        var dictation: Dictation.ID? {
+            switch kind {
+            case let .add(dictation), let .update(dictation): dictation.id
+            case let .delete(id): id
+            case .deleteAll, .limit: nil
+            }
+        }
+
+        var isAdd: Bool { if case .add = kind { true } else { false } }
+        var isLimit: Bool { if case .limit = kind { true } else { false } }
     }
 
     static let pageSize = 50
@@ -31,7 +56,8 @@ final class History {
     private let setAside: @Sendable () throws -> Void
     private let now: () -> Date
     private var library: (any DictationLibrary)?
-    private var unsaved: [Dictation] = []
+    private var unsaved: [Change] = []
+    private var opensByItself = true
     private var line: Task<Void, Never>?
 
     init(
@@ -46,51 +72,48 @@ final class History {
         self.now = now
     }
 
-    var unsavedCount: Int { unsaved.count }
+    var unsavedCount: Int { unsaved.count(where: \.isAdd) }
+    var hasUnsavedChanges: Bool { unsaved.contains { !$0.isAdd && !$0.isLimit } }
 
     func start() {
         inLine { await $0.reopen() }
     }
 
-    func startOver() {
+    func tryAgain() {
         inLine { history in
-            let setAside = history.setAside
-            do {
-                try await Task.detached { try setAside() }.value
-                await history.reopen()
-            } catch {
-                history.problem = .cannotOpen
-            }
-        }
-    }
-
-    func add(_ dictation: Dictation) {
-        guard limit != .off else { return }
-        unsaved.append(dictation)
-        inLine { history in
-            await history.saveUnsaved()
+            guard history.library != nil else { return await history.reopen() }
+            await history.save()
             await history.load()
         }
     }
 
+    func startOver() {
+        inLine { await $0.setAsideAndReopen() }
+    }
+
+    func add(_ dictation: Dictation) {
+        guard limit != .off else { return }
+        change(.add(dictation))
+    }
+
     func update(_ dictation: Dictation) {
-        change { try await $0.update(dictation) }
+        change(.update(dictation))
     }
 
     func delete(_ dictation: Dictation) {
-        unsaved.removeAll { $0.id == dictation.id }
-        change { try await $0.delete([dictation.id]) }
+        unsaved.removeAll { $0.dictation == dictation.id }
+        change(.delete(dictation.id))
     }
 
     func deleteAll() {
-        unsaved = []
-        change { try await $0.deleteAll() }
+        unsaved.removeAll { !$0.isLimit }
+        change(.deleteAll)
     }
 
     func apply(_ limit: HistoryLimit) {
         self.limit = limit
-        if limit == .off { unsaved = [] }
-        change { try await $0.apply(limit) }
+        unsaved.removeAll { $0.isLimit || (limit == .off && $0.isAdd) }
+        change(.limit(limit))
     }
 
     func find(_ search: String) {
@@ -105,7 +128,7 @@ final class History {
             do {
                 let more = try await library.dictations(matching: search, before: last.date, limit: Self.pageSize)
                 guard search == history.search else { return }
-                history.found += more
+                history.found += history.withFixes(more)
                 history.hasMore = more.count >= Self.pageSize
             } catch {
                 history.problem = .cannotRead
@@ -133,16 +156,26 @@ final class History {
         }
     }
 
-    private func change(_ work: @escaping @Sendable (any DictationLibrary) async throws -> Void) {
+    private func change(_ kind: Change.Kind) {
+        unsaved.append(Change(kind: kind))
         inLine { history in
-            guard let library = history.library else { return }
-            do {
-                try await work(library)
-            } catch LibraryError.notFound {
-            } catch {
-                history.problem = .cannotSave
+            if history.library == nil {
+                if case .deleteAll = kind, history.problem == .lostKey { return await history.setAsideAndReopen() }
+                guard history.opensByItself else { return }
+                return await history.reopen()
             }
+            await history.save()
             await history.load()
+        }
+    }
+
+    private func setAsideAndReopen() async {
+        let setAside = setAside
+        do {
+            try await Task.detached { try setAside() }.value
+            await reopen()
+        } catch {
+            problem = .cannotOpen
         }
     }
 
@@ -153,9 +186,10 @@ final class History {
             try await library.apply(limit)
             self.library = library
             problem = nil
-            unreadable = try await (library as? EncryptedLibrary)?.unreadableCount() ?? 0
+            unsaved.removeAll(where: \.isLimit)
         } catch {
             library = nil
+            opensByItself = Self.canOpenWithoutAsking(after: error)
             problem = switch error as? LibraryError {
             case .keyMissing, .wrongKey: .lostKey
             case .madeByNewerVersion: .madeByNewerVersion
@@ -164,22 +198,47 @@ final class History {
             hasLoaded = true
             return
         }
-        await saveUnsaved()
+        await save()
         await load()
     }
 
-    private func saveUnsaved() async {
+    private static func canOpenWithoutAsking(after error: any Error) -> Bool {
+        switch error as? LibraryError {
+        case let .keychain(status): [errSecInteractionNotAllowed, errSecNotAvailable].contains(status)
+        case nil: true
+        default: false
+        }
+    }
+
+    private func save() async {
         guard let library else { return }
-        while let next = unsaved.first {
+        var failed = Set<Dictation.ID>()
+        for change in unsaved where unsaved.contains(where: { $0.id == change.id }) {
+            if let dictation = change.dictation, failed.contains(dictation) { continue }
             do {
-                try await library.add(next)
-                unsaved.removeAll { $0.id == next.id }
-                if problem == .cannotSave { problem = nil }
+                switch change.kind {
+                case let .add(dictation): try await library.add(dictation)
+                case let .update(dictation): try await library.update(dictation)
+                case let .delete(id): try await library.delete([id])
+                case .deleteAll: try await library.deleteAll()
+                case let .limit(limit): try await library.apply(limit)
+                }
+                unsaved.removeAll { $0.id == change.id }
+            } catch LibraryError.notFound {
+                unsaved.removeAll { $0.id == change.id }
             } catch {
                 problem = .cannotSave
-                return
+                if case .deleteAll = change.kind { return }
+                if let dictation = change.dictation { failed.insert(dictation) }
             }
         }
+        if problem == .cannotSave, unsaved.isEmpty { problem = nil }
+    }
+
+    private func withFixes(_ dictations: [Dictation]) -> [Dictation] {
+        var fixes: [Dictation.ID: Dictation] = [:]
+        for case let .update(dictation) in unsaved.map(\.kind) { fixes[dictation.id] = dictation }
+        return dictations.map { fixes[$0.id] ?? $0 }
     }
 
     private func load() async {
@@ -188,16 +247,17 @@ final class History {
         let week = Calendar.current.dateInterval(of: .weekOfYear, for: now())?.start ?? start
         let search = search
         do {
-            let recent = try await library.dictations(matching: "", before: nil, limit: Self.pageSize)
+            let recent = withFixes(try await library.dictations(matching: "", before: nil, limit: Self.pageSize))
             let count = try await library.wordCount(since: week)
             let wanted = max(Self.pageSize, found.count)
             let matches = search.isEmpty && wanted <= recent.count
-                ? recent : try await library.dictations(matching: search, before: nil, limit: wanted)
+                ? recent : withFixes(try await library.dictations(matching: search, before: nil, limit: wanted))
+            unreadable = try await (library as? EncryptedLibrary)?.unreadableCount() ?? 0
             latest = recent.first
             today = recent.filter { $0.date >= start }
             wordsThisWeek = count
             hasLoaded = true
-            if problem == .cannotRead { problem = nil }
+            if problem == .cannotRead { problem = unsaved.isEmpty ? nil : .cannotSave }
             guard search == self.search else { return }
             found = matches
             hasMore = matches.count >= wanted

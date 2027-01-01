@@ -2,19 +2,27 @@ import Foundation
 
 public enum InsertionAppKind: Equatable, Sendable {
     case browserBased
-    case pasteOnly
+    case browser
+    case terminal
     case unrecognised
 
-    private static let pasteOnlyIDs: Set<String> = [
+    private static let browserIDs: Set<String> = [
         "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser", "company.thebrowser.dia",
         "com.microsoft.edgemac", "com.brave.Browser", "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "app.zen-browser.zen",
-        "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable", "net.kovidgoyal.kitty",
-        "org.alacritty", "com.github.wez.wezterm",
+    ]
+
+    private static let terminalIDs: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable", "dev.warp.Warp-Preview", "net.kovidgoyal.kitty",
+        "org.alacritty", "com.github.wez.wezterm", "co.zeit.hyper", "org.tabby", "com.raphaelamorim.rio",
     ]
 
     public init(bundleID: String?, frameworks list: (String) -> [String]) {
-        if let bundleID, Self.pasteOnlyIDs.contains(bundleID) {
-            self = .pasteOnly
+        if let bundleID, Self.browserIDs.contains(bundleID) {
+            self = .browser
+            return
+        }
+        if let bundleID, Self.terminalIDs.contains(bundleID) {
+            self = .terminal
             return
         }
         let names = list("")

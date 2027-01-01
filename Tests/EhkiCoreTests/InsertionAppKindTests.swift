@@ -47,8 +47,13 @@ struct InsertionAppKindTests {
         #expect(kind(nil, []) == .unrecognised)
     }
 
-    @Test(arguments: ["com.apple.Safari", "com.apple.Terminal", "com.mitchellh.ghostty"])
-    func browsersAndTerminalsAreKnownByID(bundleID: String) {
-        #expect(kind(bundleID, []) == .pasteOnly)
+    @Test(arguments: ["com.apple.Safari", "com.google.Chrome"])
+    func browsersAreKnownByID(bundleID: String) {
+        #expect(kind(bundleID, []) == .browser)
+    }
+
+    @Test(arguments: ["com.apple.Terminal", "com.mitchellh.ghostty", "com.googlecode.iterm2", "co.zeit.hyper"])
+    func terminalsAreKnownByID(bundleID: String) {
+        #expect(kind(bundleID, []) == .terminal)
     }
 }

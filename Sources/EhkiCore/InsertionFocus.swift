@@ -26,4 +26,8 @@ public enum InsertionFocus {
         if let elementOwner, elementOwner.isStandaloneApp { return elementOwner.pid }
         return focused ?? frontmost
     }
+
+    public static func isKnown(focused: Int32?, elementOwner: InsertionProcess?) -> Bool {
+        focused != nil || elementOwner?.isStandaloneApp == true
+    }
 }

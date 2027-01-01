@@ -48,6 +48,12 @@ enum HoldKeyChoice: String, CaseIterable {
     }
 }
 
+enum InterfaceLanguage: String, CaseIterable {
+    case system
+    case arabic = "ar"
+    case english = "en"
+}
+
 @MainActor
 @Observable
 final class AppSettings {
@@ -59,6 +65,17 @@ final class AppSettings {
     var microphone: String? { didSet { defaults.set(microphone, forKey: "microphone") } }
     private(set) var packs: Set<WordPack.ID>
     var historyLimit: HistoryLimit { didSet { defaults.set(historyLimit.rawValue, forKey: "historyLimit") } }
+    var keepsQwenCleoLoaded: Bool { didSet { defaults.set(keepsQwenCleoLoaded, forKey: "keepsQwenCleoLoaded") } }
+    var interfaceLanguage: InterfaceLanguage {
+        didSet {
+            defaults.set(interfaceLanguage.rawValue, forKey: "interfaceLanguage")
+            if interfaceLanguage == .system {
+                defaults.removeObject(forKey: "AppleLanguages")
+            } else {
+                defaults.set([interfaceLanguage.rawValue], forKey: "AppleLanguages")
+            }
+        }
+    }
     var finishedSetup: Bool { didSet { defaults.set(finishedSetup, forKey: "finishedSetup") } }
 
     init(defaults: UserDefaults = .standard) {
@@ -71,6 +88,8 @@ final class AppSettings {
         let usedBuiltInWords = defaults.object(forKey: "usesBuiltInWords") as? Bool ?? true
         packs = Set(WordPack.all.filter { switches[$0.id.rawValue] ?? ($0.startsOn && usedBuiltInWords) }.map(\.id))
         historyLimit = defaults.string(forKey: "historyLimit").flatMap(HistoryLimit.init) ?? .forever
+        keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
+        interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }
 

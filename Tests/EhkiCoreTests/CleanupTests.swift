@@ -44,6 +44,21 @@ struct CleanupTests {
         #expect(cleanup.clean(text) == text)
     }
 
+    @Test(arguments: [
+        "add it to the .gitignore file", "حط الملف في .env وشغله", ".NET حلوة", ".gitignore is missing", "it costs .5 dollars",
+    ])
+    func namesThatStartWithADotStay(text: String) {
+        #expect(cleanup.clean(text) == text)
+    }
+
+    @Test(arguments: [
+        ("تمام . ماشي", "تمام. ماشي"), ("خلاص .", "خلاص."), ("wait ...hello", "wait...hello"), ("...hello", "hello"), (". تمام", "تمام"),
+        ("تمام .بكرة", "تمام.بكرة"), ("Um, .NET is fine", ".NET is fine"),
+    ])
+    func strayDotsAreTidied(heard: String, written: String) {
+        #expect(cleanup.clean(heard) == written)
+    }
+
     @Test func fillersAndStuttersGo() {
         #expect(cleanup.clean("اممم، أنا أنا رايح في في السوق") == "أنا رايح في السوق")
         #expect(cleanup.clean("Um, the the meeting is, uh, late") == "the meeting is, late")

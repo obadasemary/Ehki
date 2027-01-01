@@ -24,20 +24,22 @@ public struct WordList: Sendable {
 
     public init(own: [Word], builtIn: [Word] = []) {
         var seen = Set<String>()
-        var pairs: [(heard: String, written: String)] = []
-        for word in own + builtIn {
+        var pairs: [(heard: String, written: String, isBuiltIn: Bool)] = []
+        for (word, isBuiltIn) in own.map({ ($0, false) }) + builtIn.map({ ($0, true) }) {
             let written = word.written.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !written.isEmpty else { continue }
             for heard in word.heard {
                 let heard = heard.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !heard.isEmpty, seen.insert(Self.key(heard)).inserted else { continue }
-                pairs.append((heard, written))
+                pairs.append((heard, written, isBuiltIn))
             }
         }
         pairs.sort { $0.heard.count > $1.heard.count }
         heardRules = pairs.compactMap { pair in
-            Self.rule(
-                #"(?<![\p{L}\p{M}\p{N}_])"# + Self.prefixes + Self.loosened(pair.heard) + Self.end,
+            let isSpelledOut = pair.isBuiltIn && Self.isSpelledOut(pair.heard)
+            return Self.rule(
+                Self.start + (pair.isBuiltIn ? Self.notAnotherWord : "") + (isSpelledOut ? Self.notAfterALetter : "") + Self.prefixes
+                    + Self.loosened(pair.heard) + Self.end + (isSpelledOut ? Self.notBeforeALetter : ""),
                 written: pair.written
             )
         }
@@ -74,7 +76,18 @@ public struct WordList: Sendable {
     }
 
     private static let prefixes = "((?:و|ف)?(?:بال|لل|كال|ال|ب|ل)?)"
+    private static let start = #"(?<![\p{L}\p{M}\p{N}_])"#
     private static let end = #"(?![\p{L}\p{M}\p{N}_])"#
+    private static let notAnotherWord = "(?!(?:و|ف)?(?:" + BuiltInWords.otherWords.map(loosened).joined(separator: "|") + ")" + end + ")"
+    private static let nextLetters = "(?:" + ["بي", "سي", "جي", "تي", "يو", "كيو", "اي", "اس", "اف", "اكس", "اتش"].map(loosened).joined(separator: "|") + ")"
+    private static let lettersBefore = "(?:" + ["سي", "جي", "تي", "يو", "كيو", "اس", "اف", "اكس", "اتش"].joined(separator: "|") + ")"
+    private static let notAfterALetter = "(?<!" + start + "(?:ال|بال|لل)?" + lettersBefore + #"\s)"#
+    private static let notBeforeALetter = #"(?!\s"# + nextLetters + end + ")"
+
+    private static func isSpelledOut(_ heard: String) -> Bool {
+        let names = Set(BuiltInWords.letterNames.map(key))
+        return heard.split(separator: " ").count > 1 && heard.split(separator: " ").allSatisfy { names.contains(key(String($0))) }
+    }
 
     private static func rule(_ pattern: String, written: String) -> Rule? {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }

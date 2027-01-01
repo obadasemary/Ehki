@@ -17,6 +17,11 @@ final class MicrophoneRecorder: NSObject, Recording, AVCaptureAudioDataOutputSam
     private var session: AVCaptureSession?
     private var samples: [Float] = []
     private var firstBuffer: CheckedContinuation<Void, Error>?
+    private var observers: [any NSObjectProtocol] = []
+    private var lastSound = DispatchTime.now()
+    private var isInterrupted = false
+    private var waiting: AsyncStream<Void>.Continuation?
+    private static let longestSilence = 3.0
 
     init(keepsSound: Bool = true, device: @escaping @Sendable () async -> String?, level: @escaping @Sendable (Float) -> Void) {
         self.keepsSound = keepsSound
@@ -38,13 +43,15 @@ final class MicrophoneRecorder: NSObject, Recording, AVCaptureAudioDataOutputSam
                     buffers.sync {
                         samples = []
                         firstBuffer = continuation
+                        isInterrupted = false
+                        lastSound = .now()
                     }
                     self.session = session
+                    watch(session)
                     session.startRunning()
                     control.asyncAfter(deadline: .now() + 3) { [self] in
                         guard self.session === session, let waiting = buffers.sync(execute: { firstBuffer }) else { return }
-                        session.stopRunning()
-                        self.session = nil
+                        release()
                         buffers.sync { firstBuffer = nil }
                         waiting.resume(throwing: MicrophoneError.silent)
                     }
@@ -60,13 +67,61 @@ final class MicrophoneRecorder: NSObject, Recording, AVCaptureAudioDataOutputSam
         try? await Task.sleep(for: .milliseconds(150))
         return await withCheckedContinuation { continuation in
             control.async { [self] in
-                session?.stopRunning()
-                session = nil
+                release()
                 buffers.async { [self] in
                     continuation.resume(returning: samples)
                     samples = []
                 }
             }
+        }
+    }
+
+    func untilInterrupted() async {
+        let (interruptions, interruption) = AsyncStream.makeStream(of: Void.self)
+        buffers.async { [self] in
+            if isInterrupted { interruption.yield() } else { waiting = interruption }
+        }
+        for await _ in interruptions { return }
+    }
+
+    private func release() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        session?.stopRunning()
+        session = nil
+    }
+
+    private func watch(_ session: AVCaptureSession) {
+        let device = (session.inputs.first as? AVCaptureDeviceInput)?.device
+        let signals: [(Notification.Name, Any?)] = [
+            (AVCaptureSession.runtimeErrorNotification, session), (AVCaptureSession.wasInterruptedNotification, session),
+            (AVCaptureDevice.wasDisconnectedNotification, device),
+        ]
+        observers = signals.map { name, object in
+            NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] _ in
+                self?.interrupt(name.rawValue)
+            }
+        }
+        checkSound(of: session)
+    }
+
+    private func checkSound(of session: AVCaptureSession) {
+        control.asyncAfter(deadline: .now() + 1) { [weak self, weak session] in
+            guard let self, let session, self.session === session else { return }
+            if buffers.sync(execute: { self.lastSound + Self.longestSilence < .now() }) {
+                interrupt("no sound")
+            } else {
+                checkSound(of: session)
+            }
+        }
+    }
+
+    private func interrupt(_ reason: String) {
+        log.notice("interrupted: \(reason, privacy: .public)")
+        buffers.async { [self] in
+            isInterrupted = true
+            waiting?.yield()
+            waiting = nil
         }
     }
 
@@ -99,6 +154,7 @@ final class MicrophoneRecorder: NSObject, Recording, AVCaptureAudioDataOutputSam
         var piece = [Float](repeating: 0, count: count)
         guard CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: count * MemoryLayout<Float>.size, destination: &piece) == noErr
         else { return }
+        lastSound = .now()
         if keepsSound { samples += piece }
         firstBuffer?.resume()
         firstBuffer = nil

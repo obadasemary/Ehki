@@ -6,7 +6,6 @@ public struct HoldKey: Sendable {
         case up
         case otherKey
         case escape
-        case limitReached
     }
 
     public enum Action: Equatable, Sendable {
@@ -66,9 +65,6 @@ public struct HoldKey: Sendable {
         case (.holding, .otherKey), (.holding, .escape), (.handsFree, .escape):
             reset()
             return .cancel
-        case (.holding, .limitReached), (.handsFree, .limitReached):
-            reset()
-            return .finish
         default:
             return nil
         }

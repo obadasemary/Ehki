@@ -16,6 +16,16 @@ private actor FakeRecorder: Recording {
         stops += 1
         return [0.1, 0.2]
     }
+    private var interruption: AsyncStream<Void>.Continuation?
+    private(set) var waiting = 0
+    func untilInterrupted() async {
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+        interruption = continuation
+        waiting += 1
+        for await _ in stream { break }
+        waiting -= 1
+    }
+    func interrupt() { interruption?.yield() }
 }
 
 private actor FakeEngine: SpeechEngine {
@@ -43,10 +53,23 @@ private final class FakeInserter: Inserting {
     var texts: [String] = []
     var targets = 0
     var result = InsertionResult.inserted
-    func rememberTarget() { targets += 1 }
-    func insert(_ text: String) -> InsertionResult {
+    var privacy: [Bool] = []
+    var looks = 0
+    var delay = Duration.zero
+    private(set) var lastPlace = TypingPlace()
+    func rememberTarget() {
+        targets += 1
+        look()
+    }
+    func insert(_ text: String) async -> InsertionResult {
         texts.append(text)
+        if delay > .zero { await Task { [delay] in try? await Task.sleep(for: delay) }.value }
+        look()
         return result
+    }
+    private func look() {
+        lastPlace = TypingPlace(appName: "app \(looks)", isPrivate: looks < privacy.count && privacy[looks])
+        looks += 1
     }
 }
 
@@ -58,12 +81,13 @@ struct DictationSessionTests {
     private func session(
         _ listener: Listener,
         tiny: FakeEngine,
-        qwen: FakeEngine = FakeEngine("qwen"),
+        qwen: any SpeechEngine = FakeEngine("qwen"),
         recorder: FakeRecorder? = nil,
+        patience: Duration = .milliseconds(80),
         keepsLastFor: Duration = .seconds(60)
     ) -> DictationSession {
         DictationSession(
-            recorder: recorder ?? self.recorder, tinyASR: tiny, qwenCleo: qwen, inserter: inserter, patience: .milliseconds(80),
+            recorder: recorder ?? self.recorder, tinyASR: tiny, qwenCleo: qwen, inserter: inserter, patience: patience,
             keepsLastFor: keepsLastFor
         ) {
             DictationOptions(listener: listener, language: .automatic, cleanup: Cleanup(words: WordList(own: [])))
@@ -301,16 +325,8 @@ struct DictationSessionTests {
 
     @Test(arguments: [[true, false, false], [false, true, false], [false, false, true]], [0, 1, 2])
     func aPasswordFieldIsNeverHandedOver(isPrivate: [Bool], path: Int) async {
-        var answers = isPrivate + Array(repeating: false, count: 10)
-        let session = DictationSession(
-            recorder: recorder, tinyASR: FakeEngine("secret"), qwenCleo: FakeEngine(""), inserter: inserter,
-            place: {
-                let answer = answers.removeFirst()
-                return TypingPlace(isPrivate: Task { answer })
-            }
-        ) {
-            DictationOptions(listener: .tinyASR, language: .automatic, cleanup: Cleanup(words: WordList(own: [])))
-        }
+        inserter.privacy = isPrivate
+        let session = session(.tinyASR, tiny: FakeEngine("secret"))
         var written: [WrittenDictation] = []
         session.onWrite = { written.append($0) }
         session.begin()
@@ -326,8 +342,8 @@ struct DictationSessionTests {
         }
         await session.waitUntilDone()
         #expect(inserter.texts == ["secret"])
-        let asked = isPrivate.count + 10 - answers.count
-        #expect(written.isEmpty == isPrivate.prefix(asked).contains(true))
+        #expect(inserter.looks == (path == 2 ? 3 : 2))
+        #expect(written.isEmpty == isPrivate.prefix(inserter.looks).contains(true))
     }
 
     @Test func aMicrophoneThatNeverStartedHasNothingToUndo() async {
@@ -337,6 +353,182 @@ struct DictationSessionTests {
         session.undo()
         await session.waitUntilDone()
         #expect(session.phase == .finished(.noSpeech))
+    }
+
+    @Test func aRefusedDictationCanBeRetriedIntoTheRightField() async {
+        inserter.result = .refused
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"))
+        session.begin()
+        session.finish()
+        await session.waitUntilDone()
+        inserter.result = .inserted
+        session.retry()
+        await session.waitUntilDone()
+        #expect(inserter.texts == ["tiny", "tiny"])
+        #expect(session.phase == .finished(.written(.inserted, usedBackup: false)))
+        session.retry()
+        await session.waitUntilDone()
+        #expect(inserter.texts == ["tiny", "tiny"])
+    }
+
+    @Test(arguments: [InsertionResult.unconfirmed, .pasted, .inserted])
+    func whatMayHaveLandedIsNeverWrittenAgain(result: InsertionResult) async {
+        inserter.result = result
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"))
+        session.begin()
+        session.finish()
+        await session.waitUntilDone()
+        #expect(session.phase == .finished(.written(result, usedBackup: false)))
+        session.retry()
+        await session.waitUntilDone()
+        session.retry()
+        await session.waitUntilDone()
+        #expect(inserter.texts == ["tiny"])
+        #expect(session.phase == .finished(.written(.refused, usedBackup: false)))
+    }
+
+    @Test(arguments: [InsertionResult.refused, .inserted, .unconfirmed])
+    func oneRecordingIsHandedOverOnce(result: InsertionResult) async {
+        inserter.result = result
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"))
+        var written: [WrittenDictation] = []
+        session.onWrite = { written.append($0) }
+        session.begin()
+        session.finish()
+        await session.waitUntilDone()
+        session.retry()
+        await session.waitUntilDone()
+        #expect(written.map(\.text) == ["tiny"])
+        #expect(written.first?.appName == "app 0")
+    }
+
+    @Test(arguments: [false, true])
+    func aMicrophoneThatFailsToStartIsReportedAtOnce(handsFree: Bool) async {
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"), recorder: FakeRecorder(fails: true))
+        var phases: [DictationSession.Phase] = []
+        session.onPhase = { phases.append($0) }
+        session.begin()
+        if handsFree { session.lock() }
+        await until { session.phase == .finished(.microphoneFailed) }
+        #expect(phases == [.starting, .finished(.microphoneFailed)])
+        session.finish()
+        #expect(session.phase == .finished(.microphoneFailed))
+    }
+
+    @Test func aMicrophoneThatGoesAwayFinishesWithWhatWasSaid() async {
+        let session = session(.tinyASR, tiny: FakeEngine("so far"))
+        session.begin()
+        session.lock()
+        await until { await recorder.waiting == 1 }
+        await recorder.interrupt()
+        await until { !session.isBusy }
+        #expect(inserter.texts == ["so far"])
+        #expect(await recorder.stops == 1)
+    }
+
+    @Test func anInterruptionAfterTheEndChangesNothing() async {
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"))
+        session.begin()
+        await until { session.phase == .listening }
+        session.cancel()
+        await session.waitUntilDone()
+        session.begin()
+        await until { session.phase == .listening }
+        await until { await recorder.waiting == 1 }
+        session.cancel()
+    }
+
+    @Test(arguments: [false, true])
+    func escActsAtOnceWhenTheListenerDoesNotStop(offeringUndo: Bool) async {
+        let stuck = StuckEngine()
+        let session = session(.qwenCleo, tiny: FakeEngine("tiny"), qwen: stuck, patience: .seconds(60))
+        session.begin()
+        session.finish()
+        await until { await stuck.calls == 1 }
+        session.cancel(offeringUndo: offeringUndo)
+        #expect(session.phase == (offeringUndo ? .finished(.cancelled) : .idle))
+        #expect(session.begin())
+        await until { session.phase == .listening }
+        session.cancel()
+        await session.waitUntilDone()
+        #expect(inserter.texts.isEmpty)
+        await stuck.letGo()
+    }
+
+    @Test func aListenerThatIgnoresTheTimeLimitIsLeftBehind() async {
+        let stuck = StuckEngine()
+        let session = session(.qwenCleo, tiny: FakeEngine("tiny"), qwen: stuck)
+        session.begin()
+        session.finish()
+        await until { !session.isBusy }
+        #expect(inserter.texts == ["tiny"])
+        #expect(session.phase == .finished(.written(.inserted, usedBackup: true)))
+        await stuck.letGo()
+    }
+
+    @Test func escDuringTheInsertionDoesNotHideThatItWasWritten() async {
+        inserter.delay = .milliseconds(80)
+        let session = session(.tinyASR, tiny: FakeEngine("tiny"))
+        session.begin()
+        session.finish()
+        await until { inserter.texts == ["tiny"] }
+        session.cancel(offeringUndo: true)
+        #expect(session.phase == .working)
+        await session.waitUntilDone()
+        #expect(session.phase == .finished(.written(.inserted, usedBackup: false)))
+    }
+
+    @Test func itIsKnownWhenTheListenerIsStillLoading() async {
+        let stuck = StuckEngine()
+        let session = session(.qwenCleo, tiny: FakeEngine("tiny"), qwen: stuck)
+        #expect(!session.isListenerLoading)
+        session.begin()
+        #expect(session.isListenerLoading)
+        await until { await stuck.preparing }
+        await stuck.letGo()
+        await until { !session.isListenerLoading }
+        session.cancel()
+        let small = self.session(.tinyASR, tiny: FakeEngine("tiny"), qwen: stuck)
+        small.begin()
+        #expect(!small.isListenerLoading)
+        small.cancel()
+    }
+}
+
+@MainActor
+private func until(_ isTrue: () async -> Bool) async {
+    let deadline = ContinuousClock.now + .seconds(20)
+    while await !isTrue() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("took too long")
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+}
+
+private actor StuckEngine: SpeechEngine {
+    private(set) var calls = 0
+    private(set) var preparing = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var isFree = false
+    func prepare() async {
+        preparing = true
+        await wait()
+    }
+    func transcribe(_: [Float], language _: SpokenLanguage) async -> String {
+        calls += 1
+        await wait()
+        return "too late"
+    }
+    func letGo() {
+        isFree = true
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+    private func wait() async {
+        guard !isFree else { return }
+        await withCheckedContinuation { waiting.append($0) }
     }
 }
 

@@ -4,18 +4,32 @@ import Observation
 public protocol Recording: Sendable {
     func start() async throws
     func stop() async -> [Float]
+    func untilInterrupted() async
+}
+
+extension Recording {
+    public func untilInterrupted() async {
+        for await _ in AsyncStream(Void.self, { _ in }) {}
+    }
 }
 
 public enum InsertionResult: Equatable, Sendable {
     case inserted
     case pasted
     case refused
+    case unconfirmed
 }
 
 @MainActor
 public protocol Inserting: AnyObject {
+    var lastPlace: TypingPlace { get }
     func rememberTarget()
     func insert(_ text: String) async -> InsertionResult
+    func waitUntilDone() async
+}
+
+extension Inserting {
+    public func waitUntilDone() async {}
 }
 
 public struct DictationOptions: Sendable {
@@ -42,9 +56,9 @@ public struct WrittenDictation: Equatable, Sendable {
 public struct TypingPlace: Sendable {
     public let appName: String?
     public let appBundleID: String?
-    public let isPrivate: Task<Bool, Never>
+    public let isPrivate: Bool
 
-    public init(appName: String? = nil, appBundleID: String? = nil, isPrivate: Task<Bool, Never> = Task { false }) {
+    public init(appName: String? = nil, appBundleID: String? = nil, isPrivate: Bool = false) {
         self.appName = appName
         self.appBundleID = appBundleID
         self.isPrivate = isPrivate
@@ -70,35 +84,39 @@ public final class DictationSession {
         case cancelled
     }
 
-    private struct Recorded {
+    private struct Recorded: Sendable {
         let samples: [Float]
         let options: DictationOptions
         var places: [TypingPlace]
-        var wasWritten = false
+        var mayHaveLanded = false
+        var wasHandedOver = false
     }
 
-    public private(set) var phase = Phase.idle
+    public private(set) var phase = Phase.idle { didSet { onPhase?(phase) } }
     public private(set) var isHandsFree = false
     public private(set) var lastText: String?
     @ObservationIgnored public var onWrite: ((WrittenDictation) -> Void)?
+    @ObservationIgnored public var onPhase: ((Phase) -> Void)?
 
     private let recorder: any Recording
     private let tinyASR: any SpeechEngine
     private let qwenCleo: any SpeechEngine
     private let inserter: any Inserting
     private let options: () -> DictationOptions
-    private let place: () -> TypingPlace
     private let patience: Duration
     private let keepsLastFor: Duration
     private var current: DictationOptions?
     private var currentPlace = TypingPlace()
     private var startTask: Task<Bool, Never>?
+    private var recordingTask: Task<Recorded?, Never>?
     private var workTask: Task<Void, Never>?
+    private var watchTask: Task<Void, Never>?
     private var turn = 0
+    private var work = 0
+    private var isInserting = false
+    private var loads = 0
     private var recorded: Recorded?
     private var forgetting: Task<Void, Never>?
-    private var offersUndo = false
-    private var handOver: Task<Void, Never>?
 
     public init(
         recorder: any Recording,
@@ -107,7 +125,6 @@ public final class DictationSession {
         inserter: any Inserting,
         patience: Duration = .seconds(8),
         keepsLastFor: Duration = .seconds(300),
-        place: @escaping () -> TypingPlace = { TypingPlace() },
         options: @escaping () -> DictationOptions
     ) {
         self.recorder = recorder
@@ -117,15 +134,13 @@ public final class DictationSession {
         self.patience = patience
         self.keepsLastFor = keepsLastFor
         self.options = options
-        self.place = place
     }
 
-    public var isBusy: Bool {
-        switch phase {
-        case .starting, .listening, .working: true
-        case .idle, .finished: false
-        }
-    }
+    public var isBusy: Bool { isListening || phase == .working }
+
+    public var isListening: Bool { phase == .starting || phase == .listening }
+
+    public var isListenerLoading: Bool { loads > 0 }
 
     public var canRetry: Bool { recorded != nil && !isBusy }
 
@@ -134,72 +149,99 @@ public final class DictationSession {
         guard !isBusy else { return false }
         let options = options()
         current = options
-        offersUndo = false
         isHandsFree = handsFree
         phase = .starting
         inserter.rememberTarget()
-        currentPlace = place()
-        if options.listener == .qwenCleo {
-            Task { [qwenCleo] in try? await qwenCleo.prepare() }
-        }
+        currentPlace = inserter.lastPlace
+        prepare(options)
         turn += 1
-        let previous = workTask
+        let previous = recordingTask
         startTask = Task { [weak self, recorder, turn] in
-            await previous?.value
+            _ = await previous?.value
             do {
                 try await recorder.start()
-                if self?.turn == turn, self?.phase == .starting { self?.phase = .listening }
+                self?.didStart(turn)
                 return true
             } catch {
+                if let self, self.turn == turn, phase == .starting { end(.microphoneFailed) }
                 return false
             }
         }
         return true
     }
 
+    private func prepare(_ options: DictationOptions) {
+        guard options.listener == .qwenCleo else { return }
+        loads += 1
+        Task { [weak self, qwenCleo] in
+            try? await qwenCleo.prepare()
+            self?.loads -= 1
+        }
+    }
+
+    private func didStart(_ turn: Int) {
+        guard self.turn == turn, phase == .starting else { return }
+        phase = .listening
+        watchTask = Task { [weak self, recorder] in
+            await recorder.untilInterrupted()
+            guard !Task.isCancelled, let self, self.turn == turn else { return }
+            finish()
+        }
+    }
+
     public func lock() {
-        guard phase == .starting || phase == .listening else { return }
+        guard isListening else { return }
         isHandsFree = true
         forget()
     }
 
     public func finish() {
-        guard phase == .starting || phase == .listening, let options = current else { return }
-        let started = startTask
-        let place = currentPlace
+        guard isListening, let options = current else { return }
         forget()
-        phase = .working
-        workTask = Task { [weak self, recorder] in
-            guard await started?.value == true else {
-                if Task.isCancelled { self?.phase = .idle } else { self?.end(.microphoneFailed) }
+        let recording = stopRecording(options, keeps: true)
+        startWork { session, id in
+            guard let recorded = await recording.value else {
+                if session.work == id { session.end(.microphoneFailed) }
                 return
             }
-            let recording = Recorded(samples: await recorder.stop(), options: options, places: [place])
-            self?.keep(recording)
-            await self?.write(recording)
+            await session.write(recorded, id)
         }
     }
 
     public func cancel(offeringUndo: Bool = false) {
         switch phase {
         case .starting, .listening:
-            let started = startTask
-            let turn = turn
-            let options = current
-            let place = currentPlace
+            guard let options = current else { return }
             if offeringUndo { forget() }
-            phase = offeringUndo ? .finished(.cancelled) : .idle
-            workTask = Task { [weak self, recorder] in
-                guard await started?.value == true else { return }
-                let samples = await recorder.stop()
-                guard offeringUndo, let self, let options, self.turn == turn else { return }
-                keep(Recorded(samples: samples, options: options, places: [place]))
-            }
+            _ = stopRecording(options, keeps: offeringUndo)
         case .working:
-            offersUndo = offeringUndo
+            guard !isInserting else { return }
+            work += 1
             workTask?.cancel()
         case .idle, .finished:
-            break
+            return
+        }
+        phase = offeringUndo ? .finished(.cancelled) : .idle
+    }
+
+    private func stopRecording(_ options: DictationOptions, keeps: Bool) -> Task<Recorded?, Never> {
+        watchTask?.cancel()
+        let task = Task { [weak self, recorder, startTask, turn, currentPlace] () -> Recorded? in
+            guard await startTask?.value == true else { return nil }
+            let recording = Recorded(samples: await recorder.stop(), options: options, places: [currentPlace])
+            if keeps, let self, self.turn == turn { keep(recording) }
+            return recording
+        }
+        recordingTask = task
+        return task
+    }
+
+    private func startWork(_ body: @escaping @MainActor (DictationSession, Int) async -> Void) {
+        work += 1
+        phase = .working
+        workTask = Task { [weak self, work] in
+            guard let self else { return }
+            await body(self, work)
         }
     }
 
@@ -211,27 +253,27 @@ public final class DictationSession {
     public func retry() {
         guard canRetry else { return }
         inserter.rememberTarget()
-        rewrite(options: options(), place: place())
+        let options = options()
+        prepare(options)
+        rewrite(options: options, place: inserter.lastPlace)
     }
 
     private func rewrite(options: DictationOptions? = nil, place: TypingPlace? = nil) {
-        let previous = workTask
-        offersUndo = false
+        let recording = recordingTask
         isHandsFree = false
-        phase = .working
-        workTask = Task { [weak self] in
-            await previous?.value
-            guard let self else { return }
-            guard let recorded else {
-                end(.noSpeech)
+        startWork { session, id in
+            _ = await recording?.value
+            guard session.work == id else { return }
+            guard let recorded = session.recorded else {
+                session.end(.noSpeech)
                 return
             }
             let again = Recorded(
                 samples: recorded.samples, options: options ?? recorded.options, places: recorded.places + [place].compactMap(\.self),
-                wasWritten: recorded.wasWritten
+                mayHaveLanded: recorded.mayHaveLanded, wasHandedOver: recorded.wasHandedOver
             )
-            keep(again)
-            await write(again)
+            session.keep(again)
+            await session.write(again, id)
         }
     }
 
@@ -257,17 +299,15 @@ public final class DictationSession {
     }
 
     public func waitUntilDone() async {
+        _ = await recordingTask?.value
         await workTask?.value
-        await handOver?.value
     }
 
-    private func write(_ recording: Recorded) async {
+    private func write(_ recording: Recorded, _ id: Int) async {
+        guard work == id else { return }
         let options = recording.options
         let result = await transcribe(recording.samples, options: options)
-        guard !Task.isCancelled else {
-            if offersUndo { end(.cancelled) } else { phase = .idle }
-            return
-        }
+        guard work == id else { return }
         switch result {
         case let .heard(transcript, usedBackup):
             let text = options.cleanup.clean(transcript)
@@ -276,27 +316,27 @@ public final class DictationSession {
                 return
             }
             lastText = text
-            let insertion = recording.wasWritten ? .refused : await inserter.insert(text)
-            recorded?.wasWritten = true
+            var places = recording.places
+            var insertion = InsertionResult.refused
+            if !recording.mayHaveLanded {
+                isInserting = true
+                insertion = await inserter.insert(text)
+                isInserting = false
+                places.append(inserter.lastPlace)
+                recorded?.mayHaveLanded = insertion != .refused
+            }
+            recorded?.wasHandedOver = true
             end(.written(insertion, usedBackup: usedBackup))
-            handOver(text, heard: transcript, listener: usedBackup ? .tinyASR : options.listener, places: recording.places)
+            guard !recording.wasHandedOver, !places.contains(where: \.isPrivate) else { return }
+            let target = recording.places.last
+            onWrite?(WrittenDictation(
+                text: text, heard: transcript, listener: usedBackup ? .tinyASR : options.listener, date: .now, appName: target?.appName,
+                appBundleID: target?.appBundleID
+            ))
         case .silence:
             end(.noSpeech)
         case .failed:
             end(.listenerFailed)
-        }
-    }
-
-    private func handOver(_ text: String, heard: String, listener: Listener, places: [TypingPlace]) {
-        let written = WrittenDictation(
-            text: text, heard: heard, listener: listener, date: .now, appName: places.last?.appName, appBundleID: places.last?.appBundleID
-        )
-        let all = places + [place()]
-        let previous = handOver
-        handOver = Task { [weak self] in
-            await previous?.value
-            for place in all where await place.isPrivate.value { return }
-            self?.onWrite?(written)
         }
     }
 
@@ -322,16 +362,18 @@ public final class DictationSession {
     }
 
     private func withinTime(_ limit: Duration, _ work: @escaping @Sendable () async throws -> String) async -> String? {
-        await withTaskGroup(of: String?.self) { group in
-            group.addTask { try? await work() }
-            group.addTask {
-                try? await Task.sleep(for: limit)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        let (answers, answer) = AsyncStream.makeStream(of: String?.self)
+        let asking = Task { answer.yield(try? await work()) }
+        let waiting = Task {
+            try? await Task.sleep(for: limit)
+            answer.yield(nil)
         }
+        defer {
+            asking.cancel()
+            waiting.cancel()
+        }
+        for await first in answers { return first }
+        return nil
     }
 
     private func end(_ outcome: Outcome) {

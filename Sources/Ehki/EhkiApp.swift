@@ -54,8 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
         Task {
-            await model.history.waitUntilDone()
-            await model.qwenCleo.server.stop()
+            await model.finishBeforeQuitting()
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

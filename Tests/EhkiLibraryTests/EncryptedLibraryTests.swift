@@ -146,6 +146,37 @@ struct EncryptedLibraryTests {
         #expect(try await open().all().count == 1)
     }
 
+    @Test func deleteAllRemovesHistoryThatWasSetAside() async throws {
+        for text in ["first", "second"] {
+            try await open().add(item(text))
+            try EncryptedLibrary.setAside(folder.url)
+        }
+        let library = try open()
+        try await library.add(item("now"))
+        try await library.deleteAll()
+        #expect(folder.itemFiles().isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.parent.path) == ["Library"])
+    }
+
+    @Test func deleteAllLeavesSetAsideMeetingsAndOtherFilesAlone() async throws {
+        try await open().add(item("x"))
+        let meeting = folder.url.appending(path: "meetings/one/notes.ehki")
+        try FileManager.default.createDirectory(at: meeting.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("m".utf8).write(to: meeting)
+        let aside = try EncryptedLibrary.setAside(folder.url)
+        let others = ["Models/model.gguf", "words.json", "Library-set-aside-notes/dictations/mine.ehki", "Other-set-aside-\(UUID().uuidString)/dictations/a.ehki"]
+            .map { folder.parent.appending(path: $0) }
+        for other in others {
+            try FileManager.default.createDirectory(at: other.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("o".utf8).write(to: other)
+        }
+        try await open().deleteAll()
+        #expect(FileManager.default.fileExists(atPath: aside.appending(path: "meetings/one/notes.ehki").path))
+        #expect(FileManager.default.fileExists(atPath: aside.appending(path: "library.json").path))
+        #expect(!FileManager.default.fileExists(atPath: aside.appending(path: "dictations").path))
+        for other in others { #expect(FileManager.default.fileExists(atPath: other.path), "\(other.lastPathComponent)") }
+    }
+
     @Test func wordsAreCountedFromADate() async throws {
         let library = try open()
         try await library.add(item("قديم خالص", at: -10))

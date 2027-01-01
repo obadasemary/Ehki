@@ -16,6 +16,19 @@ struct LibraryFiles: Sendable {
     var dictations: URL { folder.appending(path: "dictations", directoryHint: .isDirectory) }
     private var header: URL { folder.appending(path: "library.json", directoryHint: .notDirectory) }
 
+    private var setAsidePrefix: String { folder.lastPathComponent + "-set-aside-" }
+
+    func newSetAsideFolder() -> URL {
+        folder.deletingLastPathComponent().appending(path: setAsidePrefix + UUID().uuidString, directoryHint: .isDirectory)
+    }
+
+    func setAsideFolders() throws -> [URL] {
+        try contents(of: folder.deletingLastPathComponent()).filter { other in
+            let name = other.lastPathComponent
+            return name.hasPrefix(setAsidePrefix) && UUID(uuidString: String(name.dropFirst(setAsidePrefix.count))) != nil
+        }
+    }
+
     func dictation(_ id: UUID) -> URL {
         dictations.appending(path: "\(id.uuidString).\(Self.itemExtension)", directoryHint: .notDirectory)
     }
