@@ -1,15 +1,17 @@
 import Foundation
 
 public struct HoldKey: Sendable {
-    public enum Style: String, CaseIterable, Sendable {
+    public enum Style: String, CaseIterable, Codable, Sendable {
         case hold
         case press
+        case doublePress
     }
 
     public enum Event: Equatable, Sendable {
         case down
         case up
         case otherKey
+        case click
         case escape
     }
 
@@ -25,7 +27,7 @@ public struct HoldKey: Sendable {
     private enum State: Equatable {
         case idle
         case holding(since: TimeInterval, secondTap: Bool)
-        case pressing(since: TimeInterval)
+        case pressing(since: TimeInterval, starts: Bool)
         case handsFree(since: TimeInterval?)
         case finishing
     }
@@ -53,23 +55,24 @@ public struct HoldKey: Sendable {
     public mutating func handle(_ event: Event, at time: TimeInterval) -> Action? {
         if event == .down, isExtraTap(at: time) { return nil }
         switch (state, event) {
-        case (.idle, .down) where style == .press:
-            state = .pressing(since: time)
+        case (.idle, .down) where style != .hold:
+            state = .pressing(since: time, starts: style == .press || isSecondTap(at: time))
+            lastTap = nil
             return nil
-        case let (.pressing(since), .up):
-            guard time - since <= Self.longestPress else {
+        case let (.pressing(since, starts), .up):
+            guard starts, time - since <= Self.longestPress else {
                 state = .idle
+                lastTap = time - since <= Self.longestPress ? time : nil
                 return nil
             }
             state = .handsFree(since: time)
             return .beginHandsFree
-        case (.pressing, .otherKey), (.pressing, .escape):
+        case (.pressing, .otherKey), (.pressing, .click), (.pressing, .escape):
             state = .idle
             return nil
         case (.idle, .down):
-            let secondTap = lastTap.map { time - $0 <= Self.doubleTapGap } ?? false
+            state = .holding(since: time, secondTap: isSecondTap(at: time))
             lastTap = nil
-            state = .holding(since: time, secondTap: secondTap)
             return .begin
         case let (.holding(since, secondTap), .up):
             if time - since >= Self.shortestHold {
@@ -101,6 +104,12 @@ public struct HoldKey: Sendable {
     public mutating func startHandsFree() {
         lastTap = nil
         state = .handsFree(since: nil)
+    }
+
+    public mutating func forgetTap() { lastTap = nil }
+
+    private func isSecondTap(at time: TimeInterval) -> Bool {
+        lastTap.map { time - $0 <= Self.doubleTapGap } ?? false
     }
 
     private func isExtraTap(at time: TimeInterval) -> Bool {

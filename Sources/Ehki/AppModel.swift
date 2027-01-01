@@ -42,6 +42,7 @@ final class AppModel {
     private let longestDictation: Duration
     private let longestGoodbye = Duration.seconds(20)
     private var holdKey = HoldKey()
+    private var lastKeys: SpeakingKeys?
     private(set) var keys: KeyMonitor!
     private var pill: PillController!
     private var limit: Task<Void, Never>?
@@ -57,7 +58,7 @@ final class AppModel {
     init(
         place: Place = Place(), inserter: (any Inserting)? = nil, tinyASR: (any SpeechEngine)? = nil, longestDictation: Duration = .seconds(300),
         keyboardIsLocked: @escaping () -> Bool = { IsSecureEventInputEnabled() },
-        isPressed: @escaping @Sendable (HoldKeyChoice) -> Bool = KeyMonitor.isReallyPressed
+        isPressed: @escaping @Sendable (SpeakingKeys) -> Bool = KeyMonitor.isReallyPressed
     ) {
         self.inserter = inserter ?? TextInserter()
         self.longestDictation = longestDictation
@@ -87,8 +88,7 @@ final class AppModel {
         }
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
-        holdKey.style = settings.keyStyle
-        keys = KeyMonitor(choices: settings.holdKeys, isPressed: isPressed) { [weak self] key, time in
+        keys = KeyMonitor(choices: settings.speakingKeys, isPressed: isPressed) { [weak self] key, time in
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
         pill = PillController(model: self)
@@ -155,9 +155,10 @@ final class AppModel {
     }
 
     func currentCleanup() -> Cleanup {
-        if let cleanup, cleanup.words == words.words, cleanup.packs == settings.packs { return cleanup.rules }
-        let rules = Cleanup(words: WordList(own: words.words, builtIn: WordPack.words(in: settings.packs)))
-        cleanup = (words.words, settings.packs, rules)
+        let packs = settings.writesEnglish ? settings.packs : []
+        if let cleanup, cleanup.words == words.words, cleanup.packs == packs { return cleanup.rules }
+        let rules = Cleanup(words: WordList(own: words.words, builtIn: WordPack.words(in: packs)))
+        cleanup = (words.words, packs, rules)
         return rules
     }
 
@@ -170,22 +171,25 @@ final class AppModel {
         settings.listener = listener
     }
 
-    func use(_ key: HoldKeyChoice, _ isUsed: Bool) {
-        var keys = settings.holdKeys
-        if isUsed { keys.insert(key) } else { keys.remove(key) }
-        if !keys.isEmpty { choose(keys) }
-    }
-
-    func choose(_ choices: Set<HoldKeyChoice>) {
-        settings.holdKeys = choices
+    func choose(_ choices: [SpeakingKeys]) {
+        guard !choices.isEmpty else { return }
+        settings.speakingKeys = choices
         keys.choose(choices)
         startOver()
     }
 
-    func choose(_ style: HoldKey.Style) {
-        settings.keyStyle = style
-        startOver()
-        holdKey.style = style
+    func add(_ choice: SpeakingKeys) -> SpeakingKeys.Problem? {
+        if let problem = choice.problem(among: settings.speakingKeys) { return problem }
+        choose(settings.speakingKeys + [choice])
+        return nil
+    }
+
+    func remove(_ choice: SpeakingKeys) {
+        choose(settings.speakingKeys.filter { $0.id != choice.id })
+    }
+
+    func use(_ choice: SpeakingKeys, _ style: HoldKey.Style) {
+        choose(settings.speakingKeys.map { $0.id == choice.id ? SpeakingKeys($0.modifiers, key: $0.key, style: style) : $0 })
     }
 
     private func startOver() {
@@ -196,11 +200,17 @@ final class AppModel {
     }
 
     var howToSpeak: String {
-        let keys = HoldKeyChoice.title(of: settings.holdKeys)
-        return switch settings.keyStyle {
-        case .hold: String(localized: "Hold \(keys) anywhere, speak, then release. Or press it twice to speak without holding, and once to stop.")
-        case .press: String(localized: "Press \(keys) anywhere, speak, then press it again.")
-        }
+        HoldKey.Style.allCases.compactMap { style in
+            let chosen = settings.speakingKeys.filter { $0.style == style }
+            guard !chosen.isEmpty else { return nil }
+            let keys = SpeakingKeys.title(of: chosen)
+            return switch style {
+            case .hold:
+                String(localized: "Hold \(keys) anywhere, speak, then release. Or press it twice to speak without holding, and once to stop.")
+            case .press: String(localized: "Press \(keys) anywhere, speak, then press it again.")
+            case .doublePress: String(localized: "Press \(keys) twice anywhere, speak, then press it once.")
+            }
+        }.joined(separator: "\n")
     }
 
     func toggleFromMenu() {
@@ -299,13 +309,18 @@ final class AppModel {
 
     func receive(_ key: KeyMonitor.Key, at time: TimeInterval) {
         switch key {
-        case .holdDown:
+        case let .holdDown(keys):
+            if keys.id != lastKeys?.id { holdKey.forgetTap() }
+            lastKeys = keys
+            holdKey.style = keys.style
             apply(holdKey.handle(.down, at: time))
         case .holdUp:
             endIgnoredPress()
             apply(holdKey.handle(.up, at: time))
         case .other:
             apply(holdKey.handle(.otherKey, at: time))
+        case .click:
+            apply(holdKey.handle(.click, at: time))
         case .escape:
             if session.isBusy { cancel() }
         }
@@ -375,7 +390,7 @@ final class AppModel {
         if action != nil { stopHinting() }
         switch action {
         case .begin:
-            guard keys.held?.isUsedInShortcuts == true else { return begin() }
+            guard lastKeys?.waitsForMore(among: settings.speakingKeys) == true else { return begin() }
             pendingBegin = Task { [weak self] in
                 try? await Task.sleep(for: Self.shortcutPause)
                 guard !Task.isCancelled else { return }

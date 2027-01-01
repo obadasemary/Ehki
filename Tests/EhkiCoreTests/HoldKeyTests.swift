@@ -57,7 +57,7 @@ struct HoldKeyTests {
         #expect(events.map { key.handle($0.0, at: $0.1) } == [nil, .beginHandsFree, nil, .finish, nil, nil])
     }
 
-    @Test(arguments: [HoldKey.Event.otherKey, .escape])
+    @Test(arguments: [HoldKey.Event.otherKey, .click, .escape])
     func aShortcutIsNotAPress(event: HoldKey.Event) {
         var key = HoldKey(style: .press)
         let events: [(HoldKey.Event, Double)] = [(.down, 0), (event, 0.1), (.up, 0.2), (.down, 1), (.up, 3)]

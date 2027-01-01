@@ -25,7 +25,9 @@ struct HomePage: View {
     private var facts: some View {
         let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         return layout {
-            fact("Hold and speak") { KeyPicker(model: model) }
+            fact("Keys for speaking") {
+                Button { model.windows.show(model, .settings) } label: { Text(verbatim: SpeakingKeys.title(of: model.settings.speakingKeys)) }
+            }
             divider
             fact("Microphone") {
                 MicrophonePicker(model: model, showsName: true)

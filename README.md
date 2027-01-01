@@ -8,6 +8,7 @@ Early version. Apple silicon, macOS 15 or later.
 
 - Hold **Option**, speak, release.
 - Double-tap it to keep listening without holding; press once to stop.
+- In Settings, choose any key or several together, and whether to hold them, press once or press twice.
 - **Esc** cancels.
 
 Two models can listen. Switch between them from the menu bar at any time:

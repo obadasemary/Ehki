@@ -72,15 +72,28 @@ final class StoredChoicesTests {
         UserDefaults.standard.persistentDomain(forName: name)?["AppleLanguages"] as? [String]
     }
 
-    @Test(arguments: [(nil, [HoldKeyChoice.rightOption, .leftOption]), ("rightOption", [.rightOption, .leftOption]), ("function", [.function])])
-    func theOldKeyChoiceIsCarriedOver(old: String?, keys: [HoldKeyChoice]) {
+    @Test(arguments: [(nil, [ModifierKey.rightOption, .leftOption]), ("rightOption", [.rightOption, .leftOption]), ("function", [.function])])
+    func theOldKeyChoiceIsCarriedOver(old: String?, keys: [ModifierKey]) {
         let suite = "ehki.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(old, forKey: "holdKey")
-        #expect(AppSettings(defaults: defaults).holdKeys == Set(keys))
-        AppSettings(defaults: defaults).holdKeys = [.rightControl]
-        #expect(AppSettings(defaults: defaults).holdKeys == [.rightControl])
+        #expect(AppSettings(defaults: defaults).speakingKeys == keys.map { SpeakingKeys([$0]) })
+        AppSettings(defaults: defaults).speakingKeys = [SpeakingKeys([.rightControl], style: .press)]
+        #expect(AppSettings(defaults: defaults).speakingKeys == [SpeakingKeys([.rightControl], style: .press)])
+    }
+
+    @Test func recordingKeepsEverythingPressedTogether() {
+        var chord = KeyRecording()
+        #expect(chord.change([.leftControl]) == nil)
+        #expect(chord.change([.leftControl, .leftOption]) == nil)
+        #expect(chord.change([.leftOption]) == nil)
+        #expect(chord.change([]) == SpeakingKeys([.leftControl, .leftOption], style: .press))
+        var space = KeyRecording()
+        #expect(space.change([.leftOption]) == nil)
+        space.press(49)
+        #expect(space.change([]) == nil)
+        #expect(space.release(49) == SpeakingKeys([.leftOption], key: 49, style: .press))
     }
 
     @Test func theInterfaceLanguageIsHandedToMacOS() {

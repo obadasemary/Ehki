@@ -71,19 +71,19 @@ private struct DictationSettings: View {
     var body: some View {
         @Bindable var settings = model.settings
         Rows {
-            Setting(title: "Keys for speaking", detail: "Choose one or more. Any of them works.") { KeyPicker(model: model) }
-            Setting(
-                title: "How to start",
-                detail: model.settings.keyStyle == .hold
-                    ? "Double-tap to keep listening without holding, then press once to stop. Esc cancels."
-                    : "Press once to start, and once to stop. Esc cancels."
-            ) { KeyStylePicker(model: model) }
+            KeysSetting(model: model)
             Setting(title: "Language you speak") {
                 Picker("Language you speak", selection: $settings.language) {
                     Text("Detect each time").tag(SpokenLanguage.automatic)
                     Text("Arabic, with English words").tag(SpokenLanguage.arabic)
                     Text("English").tag(SpokenLanguage.english)
                 }
+            }
+            Setting(
+                title: "Write English words in English letters",
+                detail: "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used."
+            ) {
+                Toggle("Write English words in English letters", isOn: $settings.writesEnglish).toggleStyle(.switch).tint(Palette.on)
             }
             Setting(title: "Microphone") { MicrophonePicker(model: model) }
             Setting(title: "Ehki’s language", detail: "Changes the next time you open Ehki.") {

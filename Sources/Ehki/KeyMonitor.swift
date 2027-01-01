@@ -2,18 +2,23 @@ import AppKit
 import os
 
 final class KeyMonitor: @unchecked Sendable {
-    enum Key: Sendable {
-        case holdDown
+    enum Key: Equatable, Sendable {
+        case holdDown(SpeakingKeys)
         case holdUp
         case escape
         case other
+        case click
     }
 
     static let ownEvent: Int64 = 0x45686B69
 
     private struct State {
-        var choices: Set<HoldKeyChoice>
-        var held: HoldKeyChoice?
+        var choices: [SpeakingKeys]
+        var held: SpeakingKeys?
+        var pressed: Set<ModifierKey> = []
+        var taken: Int64?
+        var isTyping = false
+        var isPaused = false
         var isDown: Bool { held != nil }
         var takesEscape = false
         var tap: CFMachPort?
@@ -21,11 +26,11 @@ final class KeyMonitor: @unchecked Sendable {
     }
 
     private let state: OSAllocatedUnfairLock<State>
-    private let isPressed: @Sendable (HoldKeyChoice) -> Bool
+    private let isPressed: @Sendable (SpeakingKeys) -> Bool
     private let send: @Sendable (Key, TimeInterval) -> Void
 
     init(
-        choices: Set<HoldKeyChoice>, isPressed: @escaping @Sendable (HoldKeyChoice) -> Bool = KeyMonitor.isReallyPressed,
+        choices: [SpeakingKeys], isPressed: @escaping @Sendable (SpeakingKeys) -> Bool = KeyMonitor.isReallyPressed,
         send: @escaping @Sendable (Key, TimeInterval) -> Void
     ) {
         state = OSAllocatedUnfairLock(uncheckedState: State(choices: choices))
@@ -40,12 +45,23 @@ final class KeyMonitor: @unchecked Sendable {
         set { state.withLock { $0.takesEscape = newValue } }
     }
 
-    var held: HoldKeyChoice? { state.withLock { $0.held } }
+    var held: SpeakingKeys? { state.withLock { $0.held } }
 
-    func choose(_ choices: Set<HoldKeyChoice>) {
+    func choose(_ choices: [SpeakingKeys]) {
         state.withLock {
             $0.choices = choices
             $0.held = nil
+        }
+    }
+
+    var isPaused: Bool {
+        get { state.withLock { $0.isPaused } }
+        set {
+            state.withLock {
+                $0.isPaused = newValue
+                $0.pressed = []
+            }
+            if newValue { release() }
         }
     }
 
@@ -65,18 +81,25 @@ final class KeyMonitor: @unchecked Sendable {
 
     private func release() {
         let wasDown = state.withLock { state in
-            defer { state.held = nil }
+            defer {
+                state.held = nil
+                state.pressed = []
+            }
             return state.isDown
         }
         if wasDown { tell(.holdUp) }
     }
 
     private func addTap() -> Bool {
-        let mask = 1 << CGEventType.flagsChanged.rawValue | 1 << CGEventType.keyDown.rawValue
+        let types: [CGEventType] = [.flagsChanged, .keyDown, .keyUp, .leftMouseDown, .rightMouseDown]
+        let mask = types.reduce(0) { $0 | 1 << $1.rawValue }
         let callback: CGEventTapCallBack = { _, type, event, context in
             guard let context, event.getIntegerValueField(.eventSourceUserData) != KeyMonitor.ownEvent else { return Unmanaged.passUnretained(event) }
             let monitor = Unmanaged<KeyMonitor>.fromOpaque(context).takeUnretainedValue()
-            let swallow = monitor.receive(type, code: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags)
+            let swallow = monitor.receive(
+                type, code: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags,
+                isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+            )
             return swallow ? nil : Unmanaged.passUnretained(event)
         }
         guard let tap = CGEvent.tapCreate(
@@ -104,50 +127,75 @@ final class KeyMonitor: @unchecked Sendable {
         thread?.stop()
     }
 
-    func receive(_ type: CGEventType, code: Int64, flags: CGEventFlags) -> Bool {
-        switch type {
-        case .tapDisabledByTimeout, .tapDisabledByUserInput:
+    func receive(_ type: CGEventType, code: Int64, flags: CGEventFlags, isRepeat: Bool = false) -> Bool {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap = state.withLockUnchecked({ $0.tap }) { CGEvent.tapEnable(tap: tap, enable: true) }
             checkHeldKey()
             return false
-        case .keyDown:
-            let (isDown, takesEscape) = state.withLock { ($0.isDown, $0.takesEscape) }
-            if code == 53 {
-                guard isDown || takesEscape else { return false }
-                tell(.escape)
-                return true
-            }
-            if isDown { tell(.other) }
-            return false
-        case .flagsChanged:
-            if let key = state.withLock({ Self.change(&$0, code: code, flags: flags) }) { tell(key) }
-            return false
-        default:
-            return false
         }
+        let (keys, isTaken) = state.withLock { state -> ([Key], Bool) in
+            guard !state.isPaused else { return ([], false) }
+            return switch type {
+            case .keyDown: Self.press(&state, code: code, flags: flags, isRepeat: isRepeat)
+            case .keyUp: Self.release(&state, code: code)
+            case .flagsChanged: (Self.change(&state, flags: flags), false)
+            case .leftMouseDown, .rightMouseDown: (state.isDown ? [.click] : [], false)
+            default: ([], false)
+            }
+        }
+        keys.forEach(tell)
+        return isTaken
     }
 
-    private static func change(_ state: inout State, code: Int64, flags: CGEventFlags) -> Key? {
-        if let held = state.held {
-            guard code == held.keyCode else { return .other }
-            guard flags.rawValue & held.flag == 0 else { return nil }
-            state.held = nil
-            return .holdUp
+    private static func press(_ state: inout State, code: Int64, flags: CGEventFlags, isRepeat: Bool) -> ([Key], Bool) {
+        if code == state.taken { return ([], true) }
+        if code == 53 { return state.isDown || state.takesEscape ? ([.escape], true) : ([], false) }
+        state.pressed = state.pressed.filter { flags.contains($0.family.flag) }
+        if !isRepeat, let choice = state.choices.first(where: { $0.matches(state.pressed, key: code) }) {
+            let wasDown = state.isDown
+            state.held = choice
+            state.taken = code
+            return ((wasDown ? [.other] : []) + [.holdDown(choice)], true)
         }
-        guard let choice = state.choices.first(where: { $0.keyCode == code }), flags.rawValue & choice.flag != 0 else { return nil }
-        let others: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand, .maskSecondaryFn]
-        guard flags.intersection(others.subtracting(choice.family)).isEmpty else { return nil }
+        state.isTyping = !state.pressed.isEmpty
+        return (state.isDown ? [.other] : [], false)
+    }
+
+    private static func release(_ state: inout State, code: Int64) -> ([Key], Bool) {
+        guard code == state.taken else { return ([], false) }
+        state.taken = nil
+        guard state.held?.key == code else { return ([], true) }
+        state.held = nil
+        return ([.holdUp], true)
+    }
+
+    private static func change(_ state: inout State, flags: CGEventFlags) -> [Key] {
+        let pressed = ModifierKey.pressed(in: flags.rawValue)
+        let hasNew = !pressed.isSubset(of: state.pressed)
+        state.pressed = pressed
+        if pressed.isEmpty { state.isTyping = false }
+        if let held = state.held, !held.isCovered(by: pressed) {
+            state.held = nil
+            return [.holdUp]
+        }
+        guard hasNew else { return [] }
+        let wasDown = state.isDown
+        guard !state.isTyping, let choice = state.choices.first(where: { $0.matches(pressed) }) else { return wasDown ? [.other] : [] }
         state.held = choice
-        return .holdDown
+        return (wasDown ? [.other] : []) + [.holdDown(choice)]
     }
 
     private func tell(_ key: Key) {
         send(key, ProcessInfo.processInfo.systemUptime)
     }
 
-    static func isReallyPressed(_ choice: HoldKeyChoice) -> Bool {
-        CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(choice.keyCode))
-            || !CGEventSource.flagsState(.combinedSessionState).intersection(choice.family).isEmpty
+    static func isReallyPressed(_ keys: SpeakingKeys) -> Bool {
+        let flags = CGEventSource.flagsState(.combinedSessionState)
+        return keys.modifiers.allSatisfy { isDown($0.keyCode) || flags.contains($0.family.flag) } && (keys.key.map(isDown) ?? true)
+    }
+
+    private static func isDown(_ code: Int64) -> Bool {
+        CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(code))
     }
 }
 
