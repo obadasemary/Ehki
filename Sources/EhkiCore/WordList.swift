@@ -21,6 +21,7 @@ public struct WordList: Sendable {
 
     private let heardRules: [Rule]
     private let caseRules: [Rule]
+    private let ownPhrases: [Rule]
 
     public init(own: [Word], builtIn: [Word] = []) {
         var seen = Set<String>()
@@ -43,12 +44,21 @@ public struct WordList: Sendable {
                 written: pair.written
             )
         }
+        ownPhrases = own.flatMap { [$0.written] + $0.heard }.compactMap { phrase in
+            let phrase = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !phrase.isEmpty else { return nil }
+            return Self.rule(Self.start + Self.prefixes + Self.loosened(phrase) + Self.end, written: phrase)
+        }
         var written = Set<String>()
         caseRules = (own + builtIn).compactMap { word in
             let text = word.written.trimmingCharacters(in: .whitespacesAndNewlines)
             guard written.insert(text.lowercased()).inserted, text.contains(where: \.isUppercase) else { return nil }
             return Self.rule(#"(?<![A-Za-z0-9_]|[A-Za-z0-9_][./])()"# + NSRegularExpression.escapedPattern(for: text) + #"(?![A-Za-z0-9_]|[./][A-Za-z0-9_])"#, written: text)
         }
+    }
+
+    func places(in text: String) -> [Range<String.Index>] {
+        ownPhrases.flatMap { $0.pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) }.compactMap { Range($0.range, in: text) }
     }
 
     public func apply(to text: String) -> String {

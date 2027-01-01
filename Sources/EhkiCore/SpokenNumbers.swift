@@ -1,7 +1,7 @@
 import Foundation
 
 enum SpokenNumbers {
-    private struct Token {
+    struct Token {
         let range: Range<String.Index>
         let word: String
     }
@@ -16,7 +16,7 @@ enum SpokenNumbers {
         let tokens = tokens(of: text)
         guard tokens.contains(where: { joiners.contains($0.word) }) else { return text }
         var result = ""
-        var written = text.startIndex
+        var copied = text.startIndex
         var index = 0
         var last = 0
         while index < tokens.count {
@@ -24,14 +24,17 @@ enum SpokenNumbers {
                 index += 1
                 continue
             }
-            result += text[written..<tokens[index].range.lowerBound]
-            result += found.prefix.isEmpty ? "" : found.prefix == "و" ? "و " : found.prefix + "ـ "
-            result += found.digits
+            result += text[copied..<tokens[index].range.lowerBound]
+            result += written(found.prefix) + found.digits
             index = found.next
             last = index
-            written = tokens[index - 1].range.upperBound
+            copied = tokens[index - 1].range.upperBound
         }
-        return result + text[written...]
+        return result + text[copied...]
+    }
+
+    static func written(_ prefix: String) -> String {
+        prefix.isEmpty ? "" : prefix == "و" ? "و " : prefix + "ـ "
     }
 
     private static func sequence(at index: Int, after last: Int, in tokens: [Token], of text: String) -> Number? {
@@ -63,7 +66,7 @@ enum SpokenNumbers {
     }
 
     private static func prefixedNumber(at index: Int, in tokens: [Token], of text: String) -> Number? {
-        for prefix in ["وال", "بال", "لل", "ال", "و", "ب", "ل"] where tokens[index].word.hasPrefix(prefix) {
+        for prefix in prefixes where tokens[index].word.hasPrefix(prefix) {
             var bare = tokens
             bare[index] = Token(range: tokens[index].range, word: String(tokens[index].word.dropFirst(prefix.count)))
             if var number = number(at: index, in: bare, of: text) {
@@ -116,12 +119,12 @@ enum SpokenNumbers {
         return ["اتنا", "اتني", "احد", "احدي"].contains(word) ? nil : (value, index + 1)
     }
 
-    private static func touch(_ index: Int, _ tokens: [Token], _ text: String, hyphen: Bool = false) -> Bool {
+    static func touch(_ index: Int, _ tokens: [Token], _ text: String, hyphen: Bool = false) -> Bool {
         let gap = text[tokens[index].range.upperBound..<tokens[index + 1].range.lowerBound]
         return !gap.isEmpty && (gap.allSatisfy { $0 == " " || $0 == "\t" || $0 == "\u{00A0}" } || hyphen && gap == "-")
     }
 
-    private static func tokens(of text: String) -> [Token] {
+    static func tokens(of text: String) -> [Token] {
         pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
             Range(match.range, in: text).map { Token(range: $0, word: plain(text[$0])) }
         }
@@ -147,40 +150,42 @@ enum SpokenNumbers {
         "أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي", "ئ": "ي", "ث": "ت", "ط": "ت",
     ]
 
-    private static let joiners: Set<String> = ["نقته", "دوت", "بوينت", "point", "dot"]
+    static let prefixes = ["وال", "بال", "لل", "ال", "و", "ب", "ل"]
+
+    static let joiners: Set<String> = ["نقته", "دوت", "بوينت", "point", "dot"]
 
     private static let scales: Set<String> = ["الف", "الفين", "الاف", "مليون", "مليار", "hundred", "thousand", "million", "billion"]
 
-    private static let units: [String: Int] = [
+    static let units: [String: Int] = [
         "صفر": 0, "زيرو": 0, "واحد": 1, "احد": 1, "احدي": 1,
         "اتنين": 2, "اتنان": 2, "اتنا": 2, "اتني": 2, "تلاته": 3, "تلات": 3, "تلت": 3,
         "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6, "سبعه": 7, "سبع": 7,
         "تمانيه": 8, "تماني": 8, "تمنيه": 8, "تمان": 8, "تمن": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10,
     ]
 
-    private static let teens: [String: Int] = [
+    static let teens: [String: Int] = [
         "حداشر": 11, "احداشر": 11, "اتناشر": 12, "تلتاشر": 13, "تلاتاشر": 13, "تلتتاشر": 13, "اربعتاشر": 14, "خمستاشر": 15,
         "ستاشر": 16, "ستتاشر": 16, "سبعتاشر": 17, "تمنتاشر": 18, "تمانتاشر": 18, "تسعتاشر": 19,
         "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
         "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
     ]
 
-    private static let tens: [String: Int] = [
+    static let tens: [String: Int] = [
         "عشرين": 20, "عشرون": 20, "تلاتين": 30, "تلاتون": 30, "اربعين": 40, "اربعون": 40, "خمسين": 50, "خمسون": 50,
         "ستين": 60, "ستون": 60, "سبعين": 70, "سبعون": 70, "تمانين": 80, "تمانون": 80, "تسعين": 90, "تسعون": 90,
     ]
 
-    private static let hundreds: [String: Int] = [
-        "ميه": 100, "مايه": 100, "ميتين": 200, "مايتين": 200, "مايتان": 200, "تلتميه": 300, "تلاتميه": 300, "تلاتمايه": 300,
+    static let hundreds: [String: Int] = [
+        "ميه": 100, "مايه": 100, "ميتين": 200, "ميتان": 200, "ميتي": 200, "ماتين": 200, "مايتي": 200, "مايتين": 200, "مايتان": 200, "تلتميه": 300, "تلاتميه": 300, "تلاتمايه": 300,
         "ربعميه": 400, "اربعميه": 400, "اربعمايه": 400, "خمسميه": 500, "خمسمايه": 500, "ستميه": 600, "ستمايه": 600,
         "سبعميه": 700, "سبعمايه": 700, "تمنميه": 800, "تمانميه": 800, "تمانمايه": 800, "تسعميه": 900, "تسعمايه": 900,
     ]
 
-    private static let englishUnits: [String: Int] = [
+    static let englishUnits: [String: Int] = [
         "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
     ]
 
-    private static let englishTens: [String: Int] = [
+    static let englishTens: [String: Int] = [
         "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
     ]
 }

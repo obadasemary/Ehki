@@ -41,11 +41,11 @@ struct SpokenNumbersTests {
     }
 
     @Test(arguments: [
-        "واحد صاحبي قالي نقطة مهمة", "عندي خمسة نقطة ومن أول السطر", "نقطة واحد", "تلاتة وعشرين يوم", "خسرنا تلاتة نقطة واحدة",
-        "تلاتة. نقطة اتنين", "ألف شكر", "ألف وخمسة نقطة تلاتة", "18 نقطة تلاتة واحد قالي", "خمسة تمنتاشر نقطة تلاتة",
+        "واحد صاحبي قالي نقطة مهمة", "عندي خمسة نقطة ومن أول السطر", "نقطة واحد", "خسرنا تلاتة نقطة واحدة",
+        "تلاتة. نقطة اتنين", "ألف شكر", "18 نقطة تلاتة واحد قالي", "خمسة تمنتاشر نقطة تلاتة",
         "at one point two people left", "I made one point one more time", "I have one point one of them liked",
         "update to two point three two days ago", "three point one four", "one ninety two dot five", "v18 dot 3 dot 1",
-        "one hundred and five point two", "good point one of them", "open file one dot swift", "the 18.3.1 build",
+        "good point one of them", "open file one dot swift", "the 18.3.1 build",
     ])
     func ordinarySpeechStays(text: String) {
         #expect(cleanup.clean(text) == text)

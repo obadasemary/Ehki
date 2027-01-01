@@ -12,11 +12,22 @@ public struct Cleanup: Sendable {
         for (pattern, template) in Self.before {
             text = text.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
         }
-        text = words.apply(to: SpokenNumbers.joined(in: text))
+        text = words.apply(to: withAmounts(SpokenNumbers.joined(in: text)))
         for (pattern, template) in Self.after {
             text = text.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
         }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func withAmounts(_ text: String) -> String {
+        let changes = SpokenAmounts.changes(in: text)
+        guard !changes.isEmpty else { return text }
+        let kept = words.places(in: text)
+        var result = text
+        for change in changes.reversed() where !kept.contains(where: { $0.overlaps(change.range) }) {
+            result.replaceSubrange(change.range, with: change.text)
+        }
+        return result
     }
 
     private static let start = #"(?<![\p{L}\p{M}\p{N}_])"#
