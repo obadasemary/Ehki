@@ -12,7 +12,7 @@ public struct Cleanup: Sendable {
         for (pattern, template) in Self.before {
             text = text.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
         }
-        text = words.apply(to: text)
+        text = words.apply(to: SpokenNumbers.joined(in: text))
         for (pattern, template) in Self.after {
             text = text.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
         }
