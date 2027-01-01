@@ -21,6 +21,9 @@ struct BuiltInWordsTests {
         ("في بي ار جديد", "في PR جديد"), ("البي ار دي", "الـ PR دي"), ("محتاج ريفيو", "محتاج review"), ("الريفيو خلص", "الـ review خلص"),
         ("اعمل ريبيز للبرانش على main", "اعمل rebase للـ branch على main"), ("صلحت الباج", "صلحت الـ bug"),
         ("السكرين دي", "الـ screen دي"), ("ابعت سكرين شوت", "ابعت screenshot"),
+        ("زي باراجراف مثلا أو بيت رايز أو وات ايفر", "زي paragraph مثلا أو Bitrise أو whatever"),
+        ("دوس على زرار أوبشن", "دوس على زرار option"), ("مش لاقي الابليكيشن", "مش لاقي الـ application"),
+        ("اكتب في تي ثري كود أو في كلود كود أو كودكس", "اكتب في T3 Code أو في Claude Code أو Codex"), ("ظاهر في الهستوري", "ظاهر في الـ history"),
         ("غير اليو اي", "غير الـ UI"), ("سألت claude عن api", "سألت Claude عن API"),
     ])
     func whatIsClearlyEnglishIsStillWritten(heard: String, written: String) {

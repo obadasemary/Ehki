@@ -60,6 +60,21 @@ public enum BuiltInWords {
         entry("LaunchDarkly", "لونش داركلي", "لانش داركلي"),
         entry("ChatGPT", "شات جي بي تي"),
         entry("Claude"),
+        entry("Claude Code", "كلود كود"),
+        entry("Codex", "كودكس", "كوديكس"),
+        entry("T3 Code", "تي ثري كود", "تي سري كود"),
+        entry("paragraph", "باراجراف", "براجراف", "باراغراف"),
+        entry("paragraphs", "باراجرافات", "براجرافات", "باراجرافس"),
+        entry("option", "اوبشن"),
+        entry("options", "اوبشنز", "اوبشنات"),
+        entry("shortcut", "شورت كت", "شورتكت"),
+        entry("application", "ابليكيشن", "ابلكيشن"),
+        entry("applications", "ابليكيشنز", "ابليكيشنات"),
+        entry("interface", "انترفيس"),
+        entry("session", "سيشن"),
+        entry("sessions", "سيشنز", "سيشنات"),
+        entry("history", "هيستوري", "هستوري"),
+        entry("whatever", "وات ايفر", "واتايفر"),
     ]
 
     public static let work: [Word] = [
