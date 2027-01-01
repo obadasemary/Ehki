@@ -106,6 +106,23 @@ final class StoredChoicesTests {
         #expect(space.release(49) == SpeakingKeys([.leftOption], key: 49, style: .press))
     }
 
+    @Test func aLanguageThatWasRemovedFallsBackToTheMac() {
+        defaults.set("hi", forKey: "interfaceLanguage")
+        defaults.set(["hi"], forKey: "AppleLanguages")
+        InterfaceLanguage.forgetRemoved(in: defaults)
+        #expect(chosenLanguages == nil)
+        #expect(UserDefaults.standard.persistentDomain(forName: name)?["interfaceLanguage"] == nil)
+        #expect(AppSettings(defaults: defaults).interfaceLanguage == .system)
+    }
+
+    @Test(arguments: [nil, "hi", "de"])
+    func aLanguageChosenInSystemSettingsIsKept(saved: String?) {
+        defaults.set(saved, forKey: "interfaceLanguage")
+        defaults.set(["fr-FR", "en"], forKey: "AppleLanguages")
+        InterfaceLanguage.forgetRemoved(in: defaults)
+        #expect(chosenLanguages == ["fr-FR", "en"])
+    }
+
     @Test func theInterfaceLanguageIsHandedToMacOS() {
         let settings = AppSettings(defaults: defaults)
         #expect(settings.interfaceLanguage == .system)

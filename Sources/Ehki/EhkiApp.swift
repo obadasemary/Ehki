@@ -6,6 +6,7 @@ struct EhkiApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     init() {
+        InterfaceLanguage.forgetRemoved(in: .standard)
         guard AppLanguage.isArabic else { return }
         let defaults = UserDefaults.standard
         let rightToLeft: [String: Any] = ["AppleTextDirection": true, "NSForceRightToLeftWritingDirection": true]

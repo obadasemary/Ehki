@@ -70,7 +70,7 @@
 "Finish" = "完成";
 "Retry" = "重试";
 "Cancelled" = "已取消";
-"Undo" = "还原";
+"Undo" = "撤销";
 "Test" = "测试";
 "Stop" = "停止";
 "Today" = "今天";
@@ -79,7 +79,7 @@
 "History is off" = "历史记录已关闭";
 "What you say is written and not kept. You can turn history on in Settings." = "你说的话会写出来，但不会保留。可在“设置”中打开历史记录。";
 "Nothing yet today" = "今天还没有内容";
-"Hold %@ anywhere, speak, then release. Or press it twice to speak without holding, and once to stop." = "在任意位置按住 %@ 说话，然后松开。或按两次即可不按住说话，再按一次停止。";
+"Hold %@ anywhere, speak, then release. Or press it twice to speak without holding, and once to stop." = "在任意位置按住 %@ 说话，然后松开。或按两次，无需按住即可说话，再按一次停止。";
 "Ehki cannot hear you. Allow the microphone." = "Ehki 听不到你。请允许使用麦克风。";
 "Ehki cannot notice the key or write for you. Allow Accessibility." = "Ehki 无法识别按键，也无法为你写入。请允许“辅助功能”。";
 "The microphone you chose is not connected, so the system one is used." = "你选择的麦克风未连接，因此使用系统麦克风。";
@@ -133,7 +133,7 @@
 "Developer" = "开发";
 "Work and meetings" = "工作与会议";
 "Design" = "设计";
-"Type how it gets written wrong, then press Return." = "输入写错的形式，然后按回车键。";
+"Type how it gets written wrong, then press Return." = "输入写错的形式，然后按 Return 键。";
 "Save" = "保存";
 "Dictation" = "听写";
 "Listeners" = "聆听模型";
@@ -148,7 +148,7 @@
 "Anything older is deleted now, and cannot be brought back." = "更早的内容会立即删除，且无法恢复。";
 "Nothing new is saved. What was saved before stays until you delete it." = "不再保存新内容。之前保存的内容会保留，直到你删除。";
 "Sound" = "声音";
-"The last dictation stays in memory until the next one, or 5 minutes, for Undo and Retry. It is never saved to a file." = "上一次听写会留在内存中，直到下一次听写或 5 分钟后，用于还原和重试。绝不会保存为文件。";
+"The last dictation stays in memory until the next one, or 5 minutes, for Undo and Retry. It is never saved to a file." = "上一次听写会留在内存中，直到下一次听写或 5 分钟后，用于撤销和重试。绝不会保存为文件。";
 "Delete all history…" = "删除全部历史记录…";
 "Delete all history?" = "要删除全部历史记录吗？";
 "Delete all history" = "删除全部历史记录";
@@ -160,7 +160,7 @@
 "Every saved dictation is deleted from this Mac, and so is any older history that was moved aside. Your words stay. It cannot be undone." = "这台 Mac 上保存的所有听写都会删除，包括之前移开的旧历史记录。你的词语会保留。此操作无法撤销。";
 "A change to history is not saved yet, and is lost if you quit Ehki." = "历史记录有一项更改尚未保存，退出 Ehki 会丢失。";
 "Keep QwenCleo ready" = "让 QwenCleo 保持就绪";
-"It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "停顿后响应更快，但会一直占用约 3 GB 内存。关闭后，15 分钟未使用即从内存中移除。";
+"It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "闲置一段时间后也能更快响应，但会一直占用约 3 GB 内存。关闭后，15 分钟未使用即从内存中移除。";
 "Ehki’s language" = "Ehki 的语言";
 "Changes the next time you open Ehki." = "下次打开 Ehki 时更改。";
 "Same as the Mac" = "与 Mac 相同";
@@ -198,7 +198,7 @@
 "2.35 GB" = "2.35 GB";
 "This frees 2.35 GB. Using it again means downloading it again." = "这会释放 2.35 GB。再次使用时需要重新下载。";
 "Keep Cohere 2B ready" = "让 Cohere 2B 保持就绪";
-"It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "停顿后响应更快，但会一直占用约 2.6 GB 内存。关闭后，15 分钟未使用即从内存中移除。";
+"It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use." = "闲置一段时间后也能更快响应，但会一直占用约 2.6 GB 内存。关闭后，15 分钟未使用即从内存中移除。";
 "Check for updates…" = "检查更新…";
 "Check for updates automatically" = "自动检查更新";
 "Once a day, from GitHub. Nothing is installed without your yes." = "每天一次，来自 GitHub。未经你同意不会安装任何内容。";

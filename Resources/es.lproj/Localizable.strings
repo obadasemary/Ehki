@@ -1,6 +1,6 @@
-"Right Option ⌥" = "Option derecha ⌥";
-"Right Command ⌘" = "Command derecha ⌘";
-"Right Control ⌃" = "Control derecha ⌃";
+"Right Option ⌥" = "Option derecha ⌥";
+"Right Command ⌘" = "Command derecha ⌘";
+"Right Control ⌃" = "Control derecha ⌃";
 "Fn 🌐" = "Fn 🌐";
 "Not enough free space. %@ needs about %@ GB." = "No hay espacio suficiente. %@ necesita unos %@ GB.";
 "The downloaded file was damaged and was removed. Try again." = "El archivo descargado estaba dañado y se eliminó. Inténtalo de nuevo.";
@@ -133,7 +133,7 @@
 "Developer" = "Programación";
 "Work and meetings" = "Trabajo y reuniones";
 "Design" = "Diseño";
-"Type how it gets written wrong, then press Return." = "Escribe cómo sale mal y pulsa Intro.";
+"Type how it gets written wrong, then press Return." = "Escribe cómo sale mal y pulsa Retorno.";
 "Save" = "Guardar";
 "Dictation" = "Dictado";
 "Listeners" = "Quién escucha";
@@ -168,7 +168,7 @@
 "Not listening. Still writing the last one…" = "Sin escuchar. Aún escribe lo anterior…";
 "Not listening" = "Sin escuchar";
 "%@ is still loading…" = "%@ aún se está cargando…";
-"Left Option ⌥" = "Option izquierda ⌥";
+"Left Option ⌥" = "Option izquierda ⌥";
 "Keys for speaking" = "Teclas para hablar";
 "How to start" = "Cómo empezar";
 "Hold while speaking" = "Mantener mientras hablas";
@@ -176,7 +176,7 @@
 "Try it: click below first." = "Pruébalo: primero haz clic abajo.";
 "Keep holding while you speak, or press twice" = "Mantén pulsada mientras hablas, o pulsa dos veces";
 "Not written. Your text is ready" = "No se escribió. Tu texto está listo";
-"Click where you want to write" = "Haz clic donde quieras escribir";
+"Click where you want to write" = "Haz clic donde escribir";
 "Press %@ twice anywhere, speak, then press it once." = "Pulsa %@ dos veces en cualquier lugar, habla y púlsala una vez.";
 "One key, or several together. Choose how each one starts. Esc cancels." = "Una tecla, o varias juntas. Elige cómo empieza cada una. Esc cancela.";
 "Press the keys together, then release" = "Pulsa las teclas juntas y suelta";
@@ -186,10 +186,10 @@
 "Press once" = "Pulsar una vez";
 "Press twice" = "Pulsar dos veces";
 "Remove these keys" = "Quitar estas teclas";
-"Left Control ⌃" = "Control izquierda ⌃";
-"Left Shift ⇧" = "Mayúsculas izquierda ⇧";
-"Right Shift ⇧" = "Mayúsculas derecha ⇧";
-"Left Command ⌘" = "Command izquierda ⌘";
+"Left Control ⌃" = "Control izquierda ⌃";
+"Left Shift ⇧" = "Mayúsculas izquierda ⇧";
+"Right Shift ⇧" = "Mayúsculas derecha ⇧";
+"Left Command ⌘" = "Command izquierda ⌘";
 "Write English words in English letters" = "Escribir las palabras inglesas en letras inglesas";
 "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used." = "Para las palabras de las listas de Ehki. Desactívalo para dejarlas como se oyeron. Tus propias palabras se usan siempre.";
 "Cohere 2B: English words in English letters, with punctuation" = "Cohere 2B: palabras inglesas en letras inglesas, con puntuación";

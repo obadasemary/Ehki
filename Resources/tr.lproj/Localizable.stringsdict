@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld dictations could not be read.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld dikte okunamadı.</string>
+			<key>other</key>
+			<string>%lld dikte okunamadı.</string>
+		</dict>
+	</dict>
+	<key>%lld words added or changed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sözcük eklendi veya değiştirildi</string>
+			<key>other</key>
+			<string>%lld sözcük eklendi veya değiştirildi</string>
+		</dict>
+	</dict>
+	<key>%lld words this week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Bu hafta %lld sözcük</string>
+			<key>other</key>
+			<string>Bu hafta %lld sözcük</string>
+		</dict>
+	</dict>
+	<key>%lld dictations are not saved yet, and are lost if you quit Ehki.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld dikte henüz kaydedilmedi ve Ehki’den çıkarsanız kaybolur.</string>
+			<key>other</key>
+			<string>%lld dikte henüz kaydedilmedi ve Ehki’den çıkarsanız kaybolur.</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

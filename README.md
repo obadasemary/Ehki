@@ -10,7 +10,7 @@
 - **Arabic stays Arabic, English stays English**, in the same sentence.
 - **Your keys.** One key or several together; hold, press once or press twice.
 - **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
-- **In your language.** Arabic, English, Spanish, French, Hindi and Chinese menus. It listens to Arabic and English.
+- **In your language.** Menus in English, Arabic, French, German, Japanese, Portuguese, Simplified Chinese, Spanish and Turkish. It listens to Arabic and English.
 - **Private.** No account, no analytics, no server.
 
 > Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
