@@ -22,5 +22,5 @@ download. Sign with team KM569NM77P only. Interface in English and Arabic.
 **Review focus:** the app in front changes while working; password fields; silence; a very long dictation; Ehki crashing while the
 QwenCleo helper runs.
 
-**State, 2027-01-01:** built, signed and installed at `~/Applications/Ehki.app`. Not yet tried with a real microphone, the key, or text
+**State, 2027-01-01:** built, signed and installed at `/Applications/Ehki.app`. Not yet tried with a real microphone, the key, or text
 insertion, because those need Obada to grant the two permissions. Later work follows the Ehki build plan (`2027-01-01-ehki-build.md`).

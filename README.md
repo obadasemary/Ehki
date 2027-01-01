@@ -1,47 +1,72 @@
-# Ehki
+# Ehki (احكي)
 
-Hold a key, speak Egyptian Arabic or English, release, and the text lands where your cursor is. Everything runs on your Mac.
+**Speak Egyptian Arabic mixed with English, and the text lands where your cursor is.** A free dictation app for the Mac. Your voice never leaves it.
 
-Early version. Apple silicon, macOS 15 or later.
+[بالعربي](README.ar.md) · [How it works](docs/how-it-works.md) · [Fix a problem](docs/troubleshooting.md) · [Contribute](CONTRIBUTING.md)
+
+![Ehki's Home page](docs/images/home-en.png)
+
+- **Works where you type.** Tried in Slack, Claude, Codex, T3 Code, Chrome, Safari and Messages.
+- **Arabic stays Arabic, English stays English**, in the same sentence.
+- **Your keys.** One key or several together; hold, press once or press twice.
+- **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
+- **Private.** No account, no analytics, no server.
+
+> Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
+
+## Install
+
+You need Xcode 26 and [Rust](https://rustup.rs).
+
+```
+git clone https://github.com/obadasemary/Ehki.git
+cd Ehki
+make engines    # once: builds TinyASR, downloads llama.cpp and transcribe.cpp, checks them
+make install    # builds Ehki and puts it in /Applications
+```
+
+Open Ehki and allow two things: **Microphone**, to hear you, and **Accessibility**, to notice your key and write for you.
+
+Without a Developer ID certificate, macOS asks for both again after every build. If you have one, use `EHKI_TEAM=<your team ID> make install`.
 
 ## Use it
 
-- Hold **Option**, speak, release.
-- Double-tap it to keep listening without holding; press once to stop.
-- In Settings, choose any key or several together, and whether to hold them, press once or press twice.
-- **Esc** cancels.
+| To | Do this |
+| --- | --- |
+| Dictate | Hold **Option**, speak, release |
+| Dictate without holding | Press **Option** twice, speak, press it once to stop |
+| Cancel | **Esc** |
+| Change the keys | Settings, then **Add keys…** |
+| Fix a word | Home or History, then **Fix a word** |
 
-Three models can listen. Switch between them from the menu bar at any time:
+One dictation can be up to 5 minutes.
+
+## Choose who listens
+
+Three models can turn your voice into text. All of them run on your Mac, and you can switch at any time.
 
 | | TinyASR | QwenCleo | Cohere 2B |
 | --- | --- | --- | --- |
+| Best for | Speed, mostly Arabic | English terms inside Arabic | **Arabic and English mixed** |
 | Download | None, built in | 2.5 GB | 2.35 GB |
 | Punctuation | Yes | No | Yes |
-| English words inside Arabic | Through the word list (ميرج becomes merge) | By itself | By itself |
+| English inside Arabic | Known words only, from the word list | By itself | By itself |
 | Memory while working | Small | About 3 GB | About 2.6 GB |
 
-Add names and terms of your own on the Words page.
+On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyASR 37%. [All the measurements](docs/research/2027-01-01-listener-check.md), including what failed.
+
+**Known limits:** very short answers, such as a single "no", are often missed when the language is detected each time. A long English sentence followed by Arabic can lose one of the two.
 
 ## Privacy
 
-Dictation audio is never saved to a file or sent. The last dictation stays in memory until the next one, or 5 minutes, for Undo and Retry.
-History keeps only text, encrypted on your Mac, and you can turn it off. The network is used only to download QwenCleo or Cohere 2B, when you ask for it.
+- The sound of a dictation is never saved to a file or sent. The last one stays in memory until the next, or 5 minutes, for Undo and Retry.
+- History keeps only text, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
+- The network is used only to download QwenCleo or Cohere 2B, when you ask for it.
 
-## Build it
+## What is next
 
-You need Xcode 26 and Rust.
-
-```
-make engines   # builds TinyASR, downloads llama.cpp and transcribe.cpp, checks all three
-make app       # build/Ehki.app
-make test
-```
-
-`EHKI_TEAM=<your team ID> make app` signs with your own Developer ID certificate. Without one, macOS asks for the permissions again after
-every build.
+Meetings, then translation to English with your own AI account. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
 
 ## Built on
 
-[TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0), [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF)
-(Apache-2.0), [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf) (Apache-2.0),
-[llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (MIT), [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+[TinyASR](https://github.com/dkaraush/tinyasr), [QwenCleo-ASR](https://huggingface.co/bluewake-labs/QwenCleo-ASR-GGUF), [Cohere Transcribe 2](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf), [llama.cpp](https://github.com/ggml-org/llama.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [Silero VAD](https://github.com/snakers4/silero-vad). Their licences are in [THIRD-PARTY.md](THIRD-PARTY.md).

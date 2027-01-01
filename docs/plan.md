@@ -5,7 +5,7 @@ they differ, the design wins.
 
 ## Where it started
 
-Session "Ehki: dictation app plan and ChatGPT sign-in" (T3 thread e5ad85a3-39ff-470a-9ee8-196baea4a663) tried LocalScribe from
+An earlier session tried LocalScribe from
 https://x.com/codezilla_/status/2138246914860609861. Obada likes the idea but not the app, which feels messy, and wants an optional
 GPT translation that uses the person's own ChatGPT subscription, so Arabic prompts reach AI tools in English.
 

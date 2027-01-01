@@ -1,6 +1,6 @@
 # 20 recordings for choosing the engines
 
-Record in Voice Memos or QuickTime, one file per line, named 01 to 20, into `~/Developer/Kalam/recordings/`. Speak the way you
+Record in Voice Memos or QuickTime, one file per line, named 01 to 20, into `recordings/`. Speak the way you
 normally do: change the wording, hesitate, say "يعني". If you change a line, write what you really said next to its number.
 The folder stays on this Mac and out of git.
 
