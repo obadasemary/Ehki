@@ -62,6 +62,19 @@ final class ClaudeCodeTests {
         #expect(files.isEmpty)
     }
 
+    @Test func theAnswerIsFoundWhenClaudeCodeIsSetToShowEveryStep() async throws {
+        @Sendable func steps(_ text: String, isError: Bool) throws -> ProgramAnswer {
+            try ProgramAnswer(output: JSONSerialization.data(withJSONObject: [
+                ["type": "system", "subtype": "init"], ["type": "assistant", "message": ["content": []]],
+                ["type": "result", "is_error": isError, "result": text],
+            ]))
+        }
+        #expect(try await claude(FakePrograms { _ in try steps("Good morning", isError: false) }).translate("صباح الخير", with: model) == "Good morning")
+        await #expect(throws: TranslationProblem.overLimit) {
+            try await claude(FakePrograms { _ in try steps("You've hit your session limit", isError: true) }).translate("نص", with: model)
+        }
+    }
+
     @Test func itRunsWithNoToolsNoProjectAndNoSavedChat() async throws {
         let runner = FakePrograms { _ in said("Text") }
         _ = try await claude(runner).translate("نص", with: model)
@@ -134,9 +147,9 @@ final class AntigravityTests {
 
     private func agy(_ runner: FakePrograms) -> Antigravity { Antigravity(runner: runner, folder: folder) }
 
-    private static func events(_ text: String, tools: [String] = [], step: String = "agent_response", status: String = "SUCCESS") -> ProgramAnswer {
+    private static func events(_ text: String, agent: String = "ehki-translator", step: String = "agent_response", status: String = "SUCCESS") -> ProgramAnswer {
         lines([
-            ["event": "init", "conversation_id": conversation, "init": ["tools": tools]],
+            ["event": "init", "conversation_id": conversation, "init": ["agent": agent, "tools": ["read_file", "run_command"]]],
             ["event": "step_update", "step_update": ["conversation_id": conversation, "step_type": step, "state": "DONE"]],
             ["event": "result", "result": ["conversation_id": conversation, "status": status, status == "SUCCESS" ? "response" : "error": text]],
         ])
@@ -186,10 +199,10 @@ final class AntigravityTests {
         #expect(try await waitForCleaning(runner) == [["conversations", "clean", Self.conversation, "--yes"]])
     }
 
-    @Test func anAnswerThatCouldUseToolsIsNotWritten() async {
+    @Test func anAnswerFromAnotherAgentOrWithAToolIsNotWritten() async {
         let result: [String: Any] = ["event": "result", "result": ["status": "SUCCESS", "response": "Text"]]
         let unknown = [lines([result]), lines([["event": "init", "init": ["cwd": "/"]], result])]
-        for answer in unknown + [Self.events("Text", tools: ["run_command"]), Self.events("Text", step: "tool")] {
+        for answer in unknown + [Self.events("Text", agent: "default"), Self.events("Text", step: "tool")] {
             await #expect(throws: TranslationProblem.failed) { try await agy(FakePrograms { _ in answer }).translate("نص", with: model) }
         }
     }

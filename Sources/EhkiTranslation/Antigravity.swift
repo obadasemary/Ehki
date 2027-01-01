@@ -190,7 +190,7 @@ public actor Antigravity: ProgramTranslationService {
 
 private final class AntigravityAnswer: Sendable {
     private struct Event: Decodable {
-        struct Start: Decodable { let tools: [String]? }
+        struct Start: Decodable { let agent: String? }
 
         struct Step: Decodable {
             let conversation_id: String?
@@ -228,7 +228,7 @@ private final class AntigravityAnswer: Sendable {
     private struct State {
         var line = Data()
         var conversation: String?
-        var hadNoTools = false
+        var wasOurAgent = false
         var usedTool = false
         var result: Event.Result?
     }
@@ -254,7 +254,7 @@ private final class AntigravityAnswer: Sendable {
         let (result, isPlain) = state.withLock { state in
             Self.read(state.line, into: &state)
             state.line.removeAll()
-            return (state.result, state.hadNoTools && !state.usedTool)
+            return (state.result, state.wasOurAgent && !state.usedTool)
         }
         guard let result else { throw ProgramText.problem(answer) }
         guard result.status == "SUCCESS", answer.status == 0, let english = result.response else { throw ProgramText.problem(result.error ?? "") }
@@ -265,7 +265,7 @@ private final class AntigravityAnswer: Sendable {
     private static func read(_ line: Data, into state: inout State) {
         guard let event = try? JSONDecoder().decode(Event.self, from: line) else { return }
         if let conversation = event.conversation { state.conversation = conversation }
-        if let start = event.start { state.hadNoTools = start.tools?.isEmpty == true }
+        if let start = event.start { state.wasOurAgent = start.agent == Antigravity.agent }
         if event.step?.step_type?.lowercased() == "tool" { state.usedTool = true }
         if let result = event.result { state.result = result }
     }

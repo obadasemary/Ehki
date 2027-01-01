@@ -5,6 +5,25 @@ public struct ClaudeCode: ProgramTranslationService {
     private struct Answer: Decodable {
         let is_error: Bool
         let result: String?
+
+        init?(_ output: Data) {
+            let reader = JSONDecoder()
+            guard let answer = (try? reader.decode(Self.self, from: output))
+                ?? (try? reader.decode([Event].self, from: output))?.lazy.compactMap(\.answer).last
+            else { return nil }
+            self = answer
+        }
+    }
+
+    private struct Event: Decodable {
+        private enum CodingKeys: CodingKey { case type }
+
+        let answer: Answer?
+
+        init(from decoder: any Decoder) throws {
+            let type = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .type)
+            answer = type == "result" ? try Answer(from: decoder) : nil
+        }
     }
 
     private struct ModelsAnswer: Decodable {
@@ -92,7 +111,7 @@ public struct ClaudeCode: ProgramTranslationService {
             "--output-format", "json",
         ] + (model.effort.map { ["--effort", $0.rawValue] } ?? [])
         let answer = try await run(program, arguments, input: ProgramText.question(text), limit: .seconds(120))
-        guard let said = try? JSONDecoder().decode(Answer.self, from: answer.output) else { throw ProgramText.problem(answer) }
+        guard let said = Answer(answer.output) else { throw ProgramText.problem(answer) }
         guard answer.status == 0, !said.is_error, let english = said.result else { throw ProgramText.problem(said.result ?? "") }
         return ProgramText.answer(english)
     }

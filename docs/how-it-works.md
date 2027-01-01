@@ -40,7 +40,7 @@ Several can be connected at once. Each has its own model, thinking level and swi
 
 Ehki says this in short before it connects any of the four. It never shows a Claude or Google sign-in of its own, and never reads the sign-in of `claude` or `agy`.
 
-**When it runs a program**, Ehki gives it no tools and a working folder with nothing of yours in it. The dictation goes in through standard input, never as an argument other programs could see. Esc or the time limit ends the program. Claude Code is asked not to save the chat; its debug logs, if you turned them on, may still keep the text. `agy` always saves chats, so Ehki deletes its own after each translation, when it opens, and when you disconnect. A copy can stay if that fails.
+**When it runs a program**, Ehki gives it no tools for your files, commands or the web, and a working folder with nothing of yours in it. If `agy` reports using any tool, Ehki throws the answer away. The dictation goes in through standard input, never as an argument other programs could see. Esc or the time limit ends the program. Claude Code is asked not to save the chat; its debug logs, if you turned them on, may still keep the text. `agy` always saves chats, so Ehki deletes its own after each translation, when it opens, and when you disconnect. A copy can stay if that fails.
 
 ## Translating on this Mac
 
