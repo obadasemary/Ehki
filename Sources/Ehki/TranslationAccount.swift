@@ -1,0 +1,195 @@
+import AppKit
+import EhkiCore
+import EhkiTranslation
+import Observation
+
+@MainActor
+@Observable
+final class TranslationAccount: Identifiable {
+    enum State: Equatable {
+        case disconnected
+        case connecting
+        case connected(String)
+        case disconnecting
+    }
+
+    enum Trouble: Equatable {
+        case signIn(SignInProblem)
+        case modelsFailed
+        case notConfirmed
+        case keychain
+    }
+
+    nonisolated let id: TranslatorID
+    let way: TranslationWay
+    private(set) var state = State.disconnected
+    private(set) var models: [TranslationModel] = []
+    private(set) var trouble: Trouble?
+    private(set) var hasConnectedBefore: Bool
+    var isWelcoming = false
+
+    private(set) var isSwitchedOn: Bool { didSet { defaults.set(!isSwitchedOn, forKey: key("isOff")) } }
+    var model: TranslationModel? { didSet { defaults.set(try? JSONEncoder().encode(model), forKey: key("translationModel")) } }
+    private var wantedEffort: TranslationEffort? { didSet { defaults.set(wantedEffort?.rawValue, forKey: key("translationEffort")) } }
+
+    private let defaults: UserDefaults
+    private let open: @Sendable (URL) async -> Void
+    private var connecting: Task<Void, Never>?
+    @ObservationIgnored var onChange: (TranslationAccount) -> Void = { _ in }
+
+    init(_ id: TranslatorID, way: TranslationWay, defaults: UserDefaults, open: @escaping @Sendable (URL) async -> Void) {
+        self.id = id
+        self.way = way
+        self.defaults = defaults
+        self.open = open
+        func key(_ name: String) -> String { Self.key(name, for: id) }
+        isSwitchedOn = !defaults.bool(forKey: key("isOff"))
+        model = defaults.data(forKey: key("translationModel")).flatMap { try? JSONDecoder().decode(TranslationModel.self, from: $0) }
+        wantedEffort = defaults.string(forKey: key("translationEffort")).flatMap(TranslationEffort.init)
+        hasConnectedBefore = defaults.bool(forKey: key("hasConnected"))
+    }
+
+    private static func key(_ name: String, for id: TranslatorID) -> String {
+        guard id == .chatGPT else { return "\(id.rawValue).\(name)" }
+        return switch name {
+        case "hasConnected": "hasConnectedChatGPT"
+        case "isOff": "chatGPTIsOff"
+        default: name
+        }
+    }
+
+    private func key(_ name: String) -> String { Self.key(name, for: id) }
+
+    var service: any TranslationService { way.service }
+
+    var effort: TranslationEffort? {
+        get { model?.thinking(wantedEffort).effort }
+        set { wantedEffort = newValue }
+    }
+
+    var isConnected: Bool { if case .connected = state { true } else { false } }
+    var isReady: Bool { isConnected && isSwitchedOn }
+    var mayTranslate: Bool { isSwitchedOn && (isConnected || hasConnectedBefore) }
+
+    func start() async {
+        guard hasConnectedBefore, state == .disconnected else { return }
+        do {
+            if let name = try await service.account() { state = .connected(name) }
+        } catch {
+            trouble = .keychain
+        }
+    }
+
+    func connect(asAnother: Bool = false) {
+        switch way {
+        case let .browser(service):
+            let page = CallbackPage(
+                title: String(localized: "Back to Ehki"), detail: String(localized: "You can close this page. Ehki shows if it is connected."),
+                isRightToLeft: AppLanguage.isArabic
+            )
+            connect { [open] in try await service.connect(asAnother: asAnother, page: page, open: open) }
+        case let .program(service): connect { try await service.connect() }
+        case .key: break
+        }
+    }
+
+    func connect(key: String) {
+        guard case let .key(service) = way else { return }
+        connect { try await service.connect(key: key) }
+    }
+
+    private func connect(_ work: @escaping @Sendable () async throws -> String) {
+        guard connecting == nil, !isConnected, state != .disconnecting else { return }
+        trouble = nil
+        state = .connecting
+        connecting = Task {
+            do {
+                state = .connected(try await work())
+                isSwitchedOn = true
+                if !hasConnectedBefore {
+                    hasConnectedBefore = true
+                    isWelcoming = id == .chatGPT
+                    defaults.set(true, forKey: key("hasConnected"))
+                }
+                onChange(self)
+                if isBrowserAccount { NSApp?.activate() }
+                await loadModels()
+            } catch {
+                state = .disconnected
+                if let problem = error as? SignInProblem { trouble = .signIn(problem) }
+            }
+            connecting = nil
+        }
+    }
+
+    func cancelConnecting() {
+        connecting?.cancel()
+    }
+
+    var isBrowserAccount: Bool { if case .browser = way { true } else { false } }
+    var canBeRemoved: Bool { isConnected || (state == .disconnected && hasConnectedBefore && !isBrowserAccount) }
+
+    func disconnect() {
+        guard canBeRemoved else { return }
+        let before = state
+        state = .disconnecting
+        trouble = nil
+        onChange(self)
+        Task {
+            do {
+                let isConfirmed = try await service.disconnect()
+                state = .disconnected
+                models = []
+                if !isBrowserAccount {
+                    hasConnectedBefore = false
+                    defaults.set(false, forKey: key("hasConnected"))
+                }
+                if !isConfirmed { trouble = .notConfirmed }
+            } catch {
+                state = before
+                trouble = .keychain
+            }
+        }
+    }
+
+    func switchOn(_ isOn: Bool) {
+        isSwitchedOn = isOn
+        onChange(self)
+    }
+
+    func loadModels() async {
+        guard isConnected else { return }
+        do {
+            _ = try await chooseFromAccount()
+            if trouble == .modelsFailed { trouble = nil }
+        } catch TranslationProblem.signedOut {
+            if isConnected { state = .disconnected }
+        } catch is CancellationError {
+        } catch {
+            if models.isEmpty { trouble = .modelsFailed }
+        }
+    }
+
+    private func chooseFromAccount() async throws -> TranslationModel {
+        let found = try await service.models()
+        guard let first = found.first else { throw TranslationProblem.failed }
+        models = found
+        let chosen = found.first { $0.id == model?.id } ?? first
+        if model != chosen { model = chosen }
+        return chosen
+    }
+
+    func waitUntilDone() async {
+        await connecting?.value
+    }
+
+    func translate(_ text: String) async throws -> String {
+        do {
+            let chosen = if let model { model } else { try await chooseFromAccount() }
+            return try await service.translate(text, with: chosen.thinking(wantedEffort))
+        } catch TranslationProblem.signedOut {
+            if isConnected { state = .disconnected }
+            throw TranslationProblem.signedOut
+        }
+    }
+}

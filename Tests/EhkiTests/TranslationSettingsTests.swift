@@ -4,6 +4,10 @@ import EhkiTranslation
 import Foundation
 import Testing
 
+extension Translation {
+    fileprivate var chatGPT: TranslationAccount { account(.chatGPT)! }
+}
+
 @MainActor
 final class TranslationSettingsTests {
     private let suite = "ehki.tests.\(UUID().uuidString)"
@@ -17,13 +21,13 @@ final class TranslationSettingsTests {
     }
 
     private func translation(_ service: DemoTranslation) -> Translation {
-        Translation(service: service, defaults: defaults) { _ in }
+        Translation(ways: [.chatGPT: .browser(service)], defaults: defaults) { _ in }
     }
 
     private func connected(_ service: DemoTranslation) async -> Translation {
         let translation = translation(service)
-        translation.connect()
-        await translation.waitUntilDone()
+        translation.chatGPT.connect()
+        await translation.chatGPT.waitUntilDone()
         return translation
     }
 
@@ -38,42 +42,42 @@ final class TranslationSettingsTests {
 
     @Test func connectingDoesNotTurnItOn() async {
         let translation = await connected(DemoTranslation())
-        #expect(translation.state == .connected("someone@example.com"))
-        #expect(translation.isWelcoming)
+        #expect(translation.chatGPT.state == .connected("someone@example.com"))
+        #expect(translation.chatGPT.isWelcoming)
         #expect(!translation.isOn)
         #expect(translation.translator == nil)
-        #expect(translation.models.count == 2)
-        #expect(translation.model?.id == "first")
+        #expect(translation.chatGPT.models.count == 2)
+        #expect(translation.chatGPT.model?.id == "first")
     }
 
     @Test func theChosenModelIsUsedAndRemembered() async throws {
         let service = DemoTranslation()
         let translation = await connected(service)
         translation.isOn = true
-        translation.model = translation.models[1]
+        translation.chatGPT.model = translation.chatGPT.models[1]
         _ = try await translation.translator?.translate("نص")
         #expect(await service.usedModels == ["second"])
         let later = self.translation(service)
         await later.start()
-        #expect(later.writesEnglish && later.isConnected)
-        #expect(later.model?.id == "second")
-        #expect(!later.isWelcoming)
+        #expect(later.writesEnglish && later.chatGPT.isConnected)
+        #expect(later.chatGPT.model?.id == "second")
+        #expect(!later.chatGPT.isWelcoming)
     }
 
     @Test func theLowestThinkingIsUsedUntilThePersonChooses() async {
         let service = DemoTranslation()
         let translation = await connected(service)
-        #expect(translation.effort == .low)
-        translation.effort = .high
+        #expect(translation.chatGPT.effort == .low)
+        translation.chatGPT.effort = .high
         let later = self.translation(service)
-        #expect(later.effort == .high)
-        later.model = TranslationModel(id: "other", name: "Other", efforts: [.minimal, .low])
-        #expect(later.effort == .minimal)
+        #expect(later.chatGPT.effort == .high)
+        later.chatGPT.model = TranslationModel(id: "other", name: "Other", efforts: [.minimal, .low])
+        #expect(later.chatGPT.effort == .minimal)
     }
 
     @Test func aModelSavedByAnOlderEhkiStillOpens() throws {
         defaults.set(Data(#"{"id":"first","name":"GPT Example","effort":"low"}"#.utf8), forKey: "translationModel")
-        let model = try #require(translation(DemoTranslation()).model)
+        let model = try #require(translation(DemoTranslation()).chatGPT.model)
         #expect(model.id == "first" && model.effort == .low && model.efforts.isEmpty)
     }
 
@@ -81,11 +85,11 @@ final class TranslationSettingsTests {
     func disconnectingTurnsItOff(isConfirmed: Bool) async {
         let translation = await connected(DemoTranslation(isConfirmed: isConfirmed))
         translation.isOn = true
-        translation.disconnect()
-        while translation.state == .disconnecting { await Task.yield() }
-        #expect(translation.state == .disconnected)
+        translation.chatGPT.disconnect()
+        while translation.chatGPT.state == .disconnecting { await Task.yield() }
+        #expect(translation.chatGPT.state == .disconnected)
         #expect(!translation.isOn && translation.translator == nil)
-        #expect(translation.trouble == (isConfirmed ? nil : .notConfirmed))
+        #expect(translation.chatGPT.trouble == (isConfirmed ? nil : .notConfirmed))
     }
 
     @Test func anEndedSignInIsShown() async {
@@ -93,17 +97,17 @@ final class TranslationSettingsTests {
         defaults.set(true, forKey: "translatesToEnglish")
         let translation = translation(DemoTranslation(name: "someone@example.com", problem: TranslationProblem.signedOut))
         await translation.start()
-        #expect(translation.isConnected)
+        #expect(translation.chatGPT.isConnected)
         await #expect(throws: TranslationProblem.signedOut) { try await translation.translator?.translate("نص") }
-        #expect(translation.state == .disconnected)
+        #expect(translation.chatGPT.state == .disconnected)
         #expect(translation.translator != nil)
     }
 
     @Test func aFailedSignInIsExplained() async {
         let translation = await connected(DemoTranslation(problem: SignInProblem.declined))
-        #expect(translation.state == .disconnected)
-        #expect(translation.trouble == .signIn(.declined))
-        #expect(!translation.hasConnectedBefore)
+        #expect(translation.chatGPT.state == .disconnected)
+        #expect(translation.chatGPT.trouble == .signIn(.declined))
+        #expect(!translation.chatGPT.hasConnectedBefore)
     }
 
     @Test func nothingAboutTheAccountIsInTheSettingsFile() async {

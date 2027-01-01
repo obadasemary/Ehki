@@ -131,7 +131,7 @@ struct PillView: View {
                 } else {
                     ProgressView().controlSize(.small)
                     if model.session.isTranslating {
-                        Text("ChatGPT is translating…")
+                        Text("\(model.translation.namedInPill) is translating…")
                     } else {
                         Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
                     }

@@ -72,7 +72,7 @@ final class AppModel {
         settings = AppSettings(defaults: place.defaults)
         history = History(limit: settings.historyLimit, open: place.openLibrary, setAside: place.setLibraryAside)
         microphoneCheck = MicrophoneCheck(makeRecorder: place.makeMeter)
-        translation = Translation(service: place.translator, defaults: place.defaults, open: place.openPage)
+        translation = Translation(ways: place.translators, defaults: place.defaults, open: place.openPage)
         words = WordStore(file: support.appending(path: "words.json"))
         store = ModelStore(folder: support.appending(path: "Models"))
         self.tinyASR = tinyASR ?? TinyASREngine(models: Bundle.main.resourceURL!.appending(path: "TinyASR"))

@@ -273,7 +273,19 @@ await click(isArabic ? 577 : 426, 141)
         }
     }
 
-    private static func translating(_ isOn: Bool = true, problem: (any Error)? = nil) async -> AppModel {
+    private static func ways(problem: (any Error)? = nil) -> [TranslatorID: TranslationWay] {
+        let claude = DemoTranslation(answers: "~/.local/bin/claude", modelName: "Claude Example", problem: problem)
+        let antigravity = DemoTranslation(answers: "~/.local/bin/agy", modelName: "Gemini Example", problem: problem)
+        return [
+            .chatGPT: .browser(DemoTranslation(problem: problem)), .claudeCode: .program(claude),
+            .claudeKey: .key(DemoTranslation(answers: "…wxyz", modelName: "Claude Example", problem: problem)), .antigravity: .program(antigravity),
+            .geminiKey: .key(DemoTranslation(answers: "…abcd", modelName: "Gemini Example", problem: problem)),
+        ]
+    }
+
+    private static func translating(
+        _ isOn: Bool = true, problem: (any Error)? = nil, connected: [TranslatorID] = [.chatGPT]
+    ) async -> AppModel {
         let heard = samples()
         var items = heard
         items[0] = Dictation(
@@ -281,14 +293,26 @@ await click(isArabic ? 577 : 426, 141)
             appBundleID: nil, listener: .cohere
         )
         var place = place { [items] in MemoryLibrary(items) }
-        place.translationService = DemoTranslation(problem: problem)
+        place.translationWays = ways(problem: problem)
         let model = AppModel(place: place)
         model.settings.finishedSetup = true
-        model.translation.connect()
-        await model.translation.waitUntilDone()
-        model.translation.isWelcoming = false
+        for id in connected {
+            guard let account = model.translation.account(id) else { continue }
+            if case .key = account.way { account.connect(key: "example") } else { account.connect() }
+            await account.waitUntilDone()
+            account.isWelcoming = false
+        }
         if problem == nil { model.translation.isOn = isOn }
         return model
+    }
+
+    private static func translate(_ model: AppModel, asking: TranslatorID? = nil) -> some View {
+        PageFrame(model: model) {
+            PageView(title: "Settings") {
+                SectionTitle("Translate")
+                TranslationSettings(model: model, asking: asking)
+            }
+        }
     }
 
     private static func shootTranslation(_ suffix: String, into folder: URL) async {
@@ -296,11 +320,23 @@ await click(isArabic ? 577 : 426, 141)
             let size = width > 500 ? suffix : "\(suffix)-narrow"
             for (name, problem) in [("connected", nil), ("declined", SignInProblem.declined)] {
                 let model = await translating(problem: problem)
-                let view = PageFrame(model: model) { PageView(title: "Settings") { SectionTitle("Translate"); TranslationSettings(model: model); About() } }
                 model.navigation.go(to: .settings)
-                await save(view, width: width, height: 560, to: folder.appending(path: "translate-\(name)-\(size).png"))
+                await save(translate(model), width: width, height: 860, to: folder.appending(path: "translate-\(name)-\(size).png"))
             }
             await save(await translating(), width: width, height: 620, to: folder.appending(path: "home-english-\(size).png"))
+            let several = await translating(connected: [.chatGPT, .claudeCode, .geminiKey])
+            several.translation.choose(.claudeCode)
+            several.translation.account(.geminiKey)?.switchOn(false)
+            several.navigation.go(to: .settings)
+            await save(translate(several), width: width, height: 1180, to: folder.appending(path: "translate-several-\(size).png"))
+            for id in [TranslatorID.claudeCode, .claudeKey, .antigravity, .geminiKey] {
+                let asking = await translating(connected: [])
+                asking.navigation.go(to: .settings)
+                await save(translate(asking, asking: id), width: width, height: 860, to: folder.appending(path: "translate-ask-\(id)-\(size).png"))
+            }
+            let missing = await translating(problem: SignInProblem.notInstalled, connected: [.claudeCode])
+            missing.navigation.go(to: .settings)
+            await save(translate(missing), width: width, height: 860, to: folder.appending(path: "translate-missing-\(size).png"))
         }
         let fixing = await translating()
         fixing.start()

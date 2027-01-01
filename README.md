@@ -11,7 +11,7 @@
 - **Your keys.** One key or several together; hold, press once or press twice.
 - **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
 - **In your language.** Menus in English, Arabic, French, German, Japanese, Portuguese, Simplified Chinese, Spanish and Turkish. It listens to Arabic and English.
-- **English when you want it.** Speak Arabic and get English, with your own ChatGPT Plus or Pro plan. Off until you turn it on.
+- **English when you want it.** Speak Arabic and get English, with your own ChatGPT Plus or Pro plan, or with Claude or Gemini. Off until you turn it on.
 - **Private.** No Ehki account, no analytics, no server of ours.
 
 > Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
@@ -40,7 +40,7 @@ Without a Developer ID certificate, macOS asks for both again after every build.
 | Cancel | **Esc** |
 | Change the keys | Settings, then **Add keys…** |
 | Keep Ehki out of the Dock | Settings, then **Hide from the Dock** |
-| Write in English | Settings, **Continue with ChatGPT**, then **Write in English**. Switch back any time from the menu or Home |
+| Write in English | Settings, **Continue with ChatGPT** (or **Connect…** on another translator), then **Write in English**. Switch back any time from the menu or Home |
 | Fix a word | Home or History, then **Fix a word** |
 
 One dictation can be up to 5 minutes.
@@ -72,9 +72,11 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 
 ## Write in English
 
-Listening still happens on your Mac; only the text goes out. If ChatGPT is slow, offline or over its limit, what you said is written as you said it, and the pill tells you why. History keeps both what was heard and what was written.
+You can also connect Claude Code, Antigravity, or your own Claude or Gemini API key. Ehki first shows what each company's rules say, because they are less clear than OpenAI's. You can connect several and choose one; text goes only to that one. [How each works](docs/how-it-works.md#the-other-translators).
 
-This uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits. You choose the model and how long it thinks. The lowest level is the default, because it is the fastest and uses the least.
+Listening still happens on your Mac; only the text goes out. If the translator is slow, offline or over its limit, what you said is written as you said it, and the pill tells you why. History keeps both what was heard and what was written.
+
+ChatGPT uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits. You choose the model and how long it thinks. The lowest level is the default, because it is the fastest and uses the least.
 
 ## What is next
 

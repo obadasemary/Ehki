@@ -11,8 +11,33 @@ public enum TranslationProblem: String, Error, CaseIterable, Sendable {
 }
 
 public protocol Translating: Sendable {
+    var extraTime: Duration { get }
     func prepare() async
     func translate(_ text: String) async throws -> String
+}
+
+extension Translating {
+    public var extraTime: Duration { .zero }
+}
+
+public enum TranslatorID: String, CaseIterable, Identifiable, Sendable {
+    case chatGPT
+    case claudeCode
+    case claudeKey
+    case antigravity
+    case geminiKey
+
+    public var id: Self { self }
+
+    public var name: String {
+        switch self {
+        case .chatGPT: "ChatGPT"
+        case .claudeCode: "Claude Code"
+        case .claudeKey: "Claude API"
+        case .antigravity: "Antigravity"
+        case .geminiKey: "Gemini API"
+        }
+    }
 }
 
 public enum TranslationEffort: String, Codable, CaseIterable, Sendable {
@@ -53,12 +78,42 @@ public struct TranslationModel: Codable, Hashable, Identifiable, Sendable {
 }
 
 public protocol TranslationService: Sendable {
+    var extraTime: Duration { get }
     func account() async throws -> String?
-    func connect(asAnother: Bool, page: CallbackPage, open: @escaping @Sendable (URL) async -> Void) async throws -> String
     func disconnect() async throws -> Bool
     func prepare() async
     func models() async throws -> [TranslationModel]
     func translate(_ text: String, with model: TranslationModel) async throws -> String
+}
+
+extension TranslationService {
+    public var extraTime: Duration { .zero }
+}
+
+public protocol BrowserTranslationService: TranslationService {
+    func connect(asAnother: Bool, page: CallbackPage, open: @escaping @Sendable (URL) async -> Void) async throws -> String
+}
+
+public protocol KeyTranslationService: TranslationService {
+    func connect(key: String) async throws -> String
+}
+
+public protocol ProgramTranslationService: TranslationService {
+    func connect() async throws -> String
+}
+
+public enum TranslationWay: Sendable {
+    case browser(any BrowserTranslationService)
+    case key(any KeyTranslationService)
+    case program(any ProgramTranslationService)
+
+    public var service: any TranslationService {
+        switch self {
+        case let .browser(service): service
+        case let .key(service): service
+        case let .program(service): service
+        }
+    }
 }
 
 public struct CallbackPage: Sendable {

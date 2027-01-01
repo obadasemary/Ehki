@@ -8,7 +8,7 @@ your key → microphone → listener → cleanup → (English, if you turned it 
 2. **Microphone.** Sound is kept in memory only. Recording stops by itself after 5 minutes and keeps what was said.
 3. **Listener.** TinyASR always hears first. It decides whether anyone spoke, and its text is the backup if QwenCleo or Cohere 2B fails.
 4. **Cleanup.** Fixed rules, no AI: remove fillers such as "اممم", remove a small word repeated by accident, fix spaces, and apply the word list. ميرج becomes merge, and للميرج becomes للـ merge. Numbers joined by نقطة, دوت, point or dot become digits: ثمانية عشر نقطة ثلاثة نقطة واحد is written 18.3.1. What you said is never rephrased here.
-5. **English, only if you turned it on.** Text with Arabic in it goes to ChatGPT with instructions to translate it and never to answer it. Ehki waits about 10 seconds, a little more for long text. Any problem means the text from step 4 is written, and the pill says why. Esc stops it.
+5. **English, only if you turned it on.** Text with Arabic in it goes to the one translator you chose, with instructions to translate it and never to answer it. Ehki waits about 10 seconds, a little more for long text, and 10 more for Claude Code and Antigravity, which have to start first. If it fails, the text is not sent to another translator. Any problem means the text from step 4 is written, and the pill says why. Esc stops it.
 6. **Writing.** Ehki writes straight into the field when the app allows it, and checks that it landed. In browsers, terminals and apps built on Electron it pastes, then puts your old clipboard back when it can.
 
 If the field changed while you spoke, nothing is written there. The text waits on the small pill with a **Copy** button. Ehki never presses Return for you.
@@ -19,7 +19,7 @@ TinyASR runs inside Ehki. QwenCleo and Cohere 2B run in helper processes, so a c
 
 ## Where things are kept
 
-Everything is in `~/Library/Application Support/Ehki/`: your words, the downloaded models, and your history. History is encrypted with a key in your Keychain. If you connect ChatGPT, its sign-in is one item in your Keychain and nowhere else. Downloaded models are checked against a fixed checksum before they are used.
+Everything is in `~/Library/Application Support/Ehki/`: your words, the downloaded models, and your history. History is encrypted with a key in your Keychain. If you connect ChatGPT, its sign-in is one item in your Keychain and nowhere else. An API key for Claude or Gemini is kept the same way. Downloaded models are checked against a fixed checksum before they are used.
 
 ## Connecting ChatGPT
 
@@ -27,7 +27,24 @@ Ehki opens OpenAI's page in your browser and listens for the answer on `127.0.0.
 
 **Disconnect** removes the tokens from the Keychain and asks OpenAI to end the session. The app ID and a random number for this Mac stay, so connecting again does not register Ehki twice.
 
-Another service can be added by writing one more `TranslationService`.
+## The other translators
+
+Several can be connected at once. Each has its own model, thinking level and switch, and one is chosen to translate. Nothing is sent to the others. Removing or switching off the chosen one turns **Write in English** off.
+
+| Translator | How it works | What the rules say (read 2027-01-02) |
+| --- | --- | --- |
+| Claude Code | Ehki runs the `claude` already on your Mac, signed in by you | Unclear. Apps may not offer a Claude sign-in or [send requests through a plan](https://code.claude.com/docs/en/legal-and-compliance) for their users, but people may sign in to the unmodified Claude Code themselves |
+| Claude API | Your own API key | The [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) apply, and they are "not for consumer use" |
+| Antigravity | Ehki runs the `agy` already on your Mac, signed in by you | The [terms](https://antigravity.google/terms) allow running it unmodified from another app, but not as a "raw model proxy", and an [older answer from Google](https://discuss.ai.google.dev/t/can-a-third-party-desktop-app-run-the-official-antigravity-cli-with-the-user-s-own-google-ai-pro-ultra-subscription/190447) said no for personal plans |
+| Gemini API | Your own API key | The [terms](https://ai.google.dev/gemini-api/terms) say professional use, "not for consumer use", 18 or older, and paid keys only for apps offered in the EEA, Switzerland and the UK. Google may use text sent with a free key |
+
+Ehki says this in short before it connects any of the four. It never shows a Claude or Google sign-in of its own, and never reads the sign-in of `claude` or `agy`.
+
+**When it runs a program**, Ehki gives it no tools and a working folder with nothing of yours in it. The dictation goes in through standard input, never as an argument other programs could see. Esc or the time limit ends the program. Claude Code is asked not to save the chat; its debug logs, if you turned them on, may still keep the text. `agy` always saves chats, so Ehki deletes its own after each translation, when it opens, and when you disconnect. A copy can stay if that fails.
+
+Another one can be added with one more `TranslationService`.
+
+## Numbers
 
 The Numbers page is counted from that history each time, and no total is stored. [How each number is counted](numbers.md).
 
@@ -39,7 +56,7 @@ The Numbers page is counted from that history each time, and no total is stored.
 | `Sources/EhkiEngines` | The three listeners |
 | `Sources/EhkiListener` | The helper process for Cohere 2B |
 | `Sources/EhkiLibrary` | Encrypted history |
-| `Sources/EhkiTranslation` | ChatGPT: sign-in, Keychain, the translation request |
+| `Sources/EhkiTranslation` | The translators: ChatGPT sign-in, API keys in the Keychain, running `claude` and `agy` |
 | `Sources/Ehki` | The app: window, menu bar, pill, microphone, writing |
 | `tools/` | The checks behind the numbers in `docs/research` |
 

@@ -22,14 +22,27 @@ struct Place {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }
     var setLibraryAside: @Sendable () throws -> Void = { try EncryptedLibrary.setAside() }
-    var translationService: (any TranslationService)?
+    var translationWays: [TranslatorID: TranslationWay]?
     var openPage: @Sendable (URL) async -> Void = { url in await MainActor.run { _ = NSWorkspace.shared.open(url) } }
     var canListen = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var canType = { AXIsProcessTrusted() }
     var microphones = { MicrophoneRecorder.devices.map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
     var defaultMicrophone = { AVCaptureDevice.default(for: .audio).map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
-    var translator: any TranslationService {
-        translationService ?? (listensToKeys ? ChatGPT() : ChatGPT(addresses: .nowhere, secret: MemorySecret()))
+    var translators: [TranslatorID: TranslationWay] {
+        if let translationWays { return translationWays }
+        guard listensToKeys else {
+            return [
+                .chatGPT: .browser(ChatGPT(addresses: .nowhere, secret: MemorySecret())),
+                .claudeCode: .program(ClaudeCode(runner: NoPrograms())),
+                .claudeKey: .key(KeyAccount(.claude("https://nowhere.invalid"), secret: MemorySecret())),
+                .antigravity: .program(Antigravity(runner: NoPrograms())),
+                .geminiKey: .key(KeyAccount(.gemini("https://nowhere.invalid"), secret: MemorySecret())),
+            ]
+        }
+        return [
+            .chatGPT: .browser(ChatGPT()), .claudeCode: .program(ClaudeCode()), .claudeKey: .key(KeyAccount(.claude())),
+            .antigravity: .program(Antigravity()), .geminiKey: .key(KeyAccount(.gemini())),
+        ]
     }
     var makeRecorder: MakeRecorder = { MicrophoneRecorder(device: $0, level: $1) }
     var makeMeter: MakeRecorder = { MicrophoneRecorder(keepsSound: false, device: $0, level: $1) }

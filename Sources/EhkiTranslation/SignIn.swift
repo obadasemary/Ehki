@@ -8,6 +8,9 @@ public enum SignInProblem: Error, Equatable, Sendable {
     case offline
     case tookTooLong
     case keychain
+    case keyRefused
+    case notInstalled
+    case programSignedOut
     case failed
 }
 

@@ -18,12 +18,15 @@ private actor Translator: Translating {
     private(set) var texts: [String] = []
     private(set) var prepares = 0
     private(set) var wasCancelled = false
-    init(_ answer: String, delay: Duration = .zero) {
+    nonisolated let extraTime: Duration
+    init(_ answer: String, delay: Duration = .zero, extraTime: Duration = .zero) {
         self.answer = .success(answer)
+        self.extraTime = extraTime
         self.delay = delay
     }
     init(failing problem: any Error) {
         answer = .failure(problem)
+        extraTime = .zero
         delay = .zero
     }
     func prepare() { prepares += 1 }
@@ -133,6 +136,13 @@ final class TranslatedDictationTests {
         try await Task.sleep(for: .milliseconds(250))
         #expect(inserter.texts == [question])
         #expect(await translator.wasCancelled)
+    }
+
+    @Test func aTranslatorThatStartsSlowlyGetsItsExtraTime() async {
+        let session = session(Translator("In English", delay: .milliseconds(150), extraTime: .seconds(20)), limit: .milliseconds(30))
+        await dictate(session)
+        #expect(inserter.texts == ["In English"])
+        #expect(session.translationProblem == nil)
     }
 
     @Test func escStopsTheTranslationAndUndoBringsItBack() async {

@@ -43,9 +43,15 @@ struct TranslationRequest: Sendable {
     let text: String
     let model: TranslationModel
 
+    static func wrapped(_ text: String) -> String { opening + text + closing }
+
+    static func unwrapped(_ answer: String) -> String {
+        answer.replacingOccurrences(of: opening, with: "").replacingOccurrences(of: closing, with: "")
+    }
+
     func data() throws -> Data {
         try JSONEncoder().encode(Body(
-            model: model.id, instructions: Self.instructions, input: [.init(role: "user", content: Self.opening + text + Self.closing)],
+            model: model.id, instructions: Self.instructions, input: [.init(role: "user", content: Self.wrapped(text))],
             reasoning: model.effort.map { .init(effort: $0.rawValue) }, store: false, stream: true
         ))
     }
@@ -118,8 +124,7 @@ struct TranslationAnswer: Sendable {
     func result() throws -> String {
         switch end {
         case .completed where !wasRefused:
-            return (messages.isEmpty ? pieces : messages.joined())
-                .replacingOccurrences(of: TranslationRequest.opening, with: "").replacingOccurrences(of: TranslationRequest.closing, with: "")
+            return TranslationRequest.unwrapped(messages.isEmpty ? pieces : messages.joined())
         case let .failed(code): throw WebError(status: 200, code: code).problem
         default: throw TranslationProblem.failed
         }

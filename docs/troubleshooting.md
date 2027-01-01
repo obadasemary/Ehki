@@ -11,6 +11,7 @@
 | One word is always wrong | Press **Fix a word**, and leave **Remember it next time** on |
 | "Written as spoken: …" | The translation did not work, so your own words were written. The pill names the reason. Choose a smaller model in Settings → Translate if it is often too slow |
 | "Written as spoken: connect ChatGPT again" | The sign-in ended. Settings → Translate → **Continue with ChatGPT** |
+| Claude Code or Antigravity does not connect | Open `claude` or `agy` in Terminal and check that it is signed in, then press **Connect…** again |
 | ChatGPT does not connect | It needs a ChatGPT Plus or Pro plan, and you have to allow Ehki to use it on OpenAI's page |
 | The first dictation after a break is slow | The model is loading. Turn on **Keep Cohere 2B ready** or **Keep QwenCleo ready** |
 

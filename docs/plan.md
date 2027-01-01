@@ -86,6 +86,10 @@ send audio anywhere.
 | Claude | Apps may not offer Claude.ai login or route requests through a plan. A person may sign in to the unmodified Claude Code themselves; products that run it need the Commercial Terms. Unclear for a small open-source app that calls it | API key |
 | Gemini | A Google forum reply says an app wrapping `agy` with a personal plan is not allowed and can get the account suspended; own scripting is fine | Google AI Studio API key |
 
+Read again on 2027-01-02: Google's [Antigravity terms](https://antigravity.google/terms) now allow running the unmodified `agy` from another app, so the reply
+above is older than the terms. Both API keys are for business or professional use, "not for consumer use". All four ways are built, each behind a short warning.
+See [how it works](how-it-works.md#the-other-translators).
+
 - https://code.claude.com/docs/en/legal-and-compliance
 - https://discuss.ai.google.dev/t/can-a-third-party-desktop-app-run-the-official-antigravity-cli-with-the-user-s-own-google-ai-pro-ultra-subscription/190447
 

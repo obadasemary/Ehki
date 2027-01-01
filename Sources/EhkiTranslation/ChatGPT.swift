@@ -1,7 +1,7 @@
 import EhkiCore
 import Foundation
 
-public actor ChatGPT: TranslationService {
+public actor ChatGPT: BrowserTranslationService {
     private struct TokenReply: Decodable {
         let access_token: String
         let refresh_token: String?

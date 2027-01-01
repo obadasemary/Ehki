@@ -8,101 +8,234 @@ struct WritePicker: View {
     var body: some View {
         Picker("Write", selection: Binding(get: { model.translation.writesEnglish }, set: { model.write(inEnglish: $0) })) {
             Text("As spoken").tag(false)
-            Text(model.translation.isConnected ? "In English" : "In English: connect ChatGPT…").tag(true)
+            Text(model.translation.chosen.isReady ? "In English" : "In English: connect a translator…").tag(true)
         }
     }
 }
 
 struct TranslationSettings: View {
     let model: AppModel
+    var asking: TranslatorID?
     private var translation: Translation { model.translation }
 
     var body: some View {
         @Bindable var translation = model.translation
-        if let trouble = translation.trouble {
-            Notice(text: Text(trouble.text)) { if trouble == .notConfirmed { Button("Manage usage") { model.manageUsage() } } }
-        }
-        Rows {
-            account
-            if translation.isConnected {
-                Setting(title: "Write in English", detail: "Only dictations with Arabic in them are translated.") {
-                    Toggle("Write in English", isOn: $translation.isOn).toggleStyle(.switch).tint(Palette.on)
+        if !translation.ready.isEmpty {
+            Rows {
+                if translation.chosen.isReady {
+                    Setting(title: "Write in English", detail: "Only dictations with Arabic in them are translated.") {
+                        Toggle("Write in English", isOn: $translation.isOn).toggleStyle(.switch).tint(Palette.on)
+                    }
                 }
-                Setting(title: "Model", detail: "The ones your account offers.") { models }
-                if let model = translation.model, model.efforts.count > 1 {
-                    Setting(
-                        title: "Thinking",
-                        detail: "The lowest is the fastest and uses the least of your plan. A high one can take too long, and then your words are written as spoken."
-                    ) {
-                        Picker("Thinking", selection: $translation.effort) {
-                            ForEach(model.efforts, id: \.self) { effort in
-                                if effort == model.efforts.first {
-                                    (Text(effort.name) + Text(verbatim: " · ") + Text("fastest")).tag(Optional(effort))
-                                } else {
-                                    Text(effort.name).tag(Optional(effort))
-                                }
-                            }
+                if translation.choices.count > 1 {
+                    Setting(title: "Translate with", detail: "Text goes only to this one. If it fails, your words are written as spoken.") {
+                        Picker("Translate with", selection: Binding(get: { translation.chosenID }, set: { translation.choose($0) })) {
+                            ForEach(translation.choices) { Text(verbatim: $0.id.name).tag($0.id) }
                         }
                     }
                 }
             }
-            Text("When this is on, the text of a dictation goes to OpenAI through your ChatGPT account, and Ehki asks OpenAI not to store it. Your voice stays on this Mac, and text for a password field is not sent.")
-                .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
         }
-        .task(id: translation.isConnected) { await translation.loadModels() }
-        .alert("You’re using your ChatGPT plan", isPresented: $translation.isWelcoming) {
+        ForEach(translation.accounts) { account in
+            TranslationAccountCard(
+                model: model, account: account, canSwitch: translation.accounts.count(where: \.isConnected) > 1 || !account.isSwitchedOn,
+                isAsking: account.id == asking
+            )
+        }
+    }
+}
+
+private struct TranslationAccountCard: View {
+    let model: AppModel
+    let account: TranslationAccount
+    let canSwitch: Bool
+    @State var isAsking: Bool
+    @State private var key = ""
+
+    var body: some View {
+        @Bindable var account = account
+        if let trouble = account.trouble {
+            Notice(text: trouble.text(for: account.id)) {
+                if trouble == .notConfirmed, account.id == .chatGPT { Button("Manage usage") { model.manageUsage(account.id) } }
+            }
+        }
+        Rows {
+            header
+            if isAsking, account.state == .disconnected { question }
+            if account.isReady {
+                Setting(title: "Model", detail: account.id == .claudeCode ? "Some of them may need a bigger Claude plan." : "The ones your account offers.") {
+                    models
+                }
+                if let model = account.model, model.efforts.count > 1 {
+                    Setting(
+                        title: "Thinking",
+                        detail: "The lowest is the fastest and uses the least of your plan. A high one can take too long, and then your words are written as spoken."
+                    ) { thinking(model) }
+                }
+            }
+            if account.isConnected || account.id == .chatGPT { note(account.id.privacy) }
+        }
+        .task(id: account.isConnected) { await account.loadModels() }
+        .alert("You’re using your ChatGPT plan", isPresented: $account.isWelcoming) {
             Button("Got it") {}
-            Button("Manage usage") { model.manageUsage() }
+            Button("Manage usage") { model.manageUsage(account.id) }
         } message: {
             Text("Translations use your ChatGPT plan, and nothing is sent until you turn on Write in English. You can see and limit the usage in ChatGPT’s settings.")
         }
     }
 
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func row(_ detail: Text, @ViewBuilder buttons: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: account.id.name)
+                detail.font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            buttons()
+        }
+        .frame(minHeight: 24)
+    }
+
     @ViewBuilder
-    private var account: some View {
-        switch translation.state {
+    private var header: some View {
+        switch account.state {
         case .disconnected:
-            Setting(title: "ChatGPT", detail: "Uses your own ChatGPT Plus or Pro plan. You sign in on OpenAI’s page, in your browser.") {
+            row(Text(account.id.offer)) {
                 HStack(spacing: 8) {
-                    if translation.hasConnectedBefore {
-                        Button("Another account") { translation.connect(asAnother: true) }.buttonStyle(.ehkiSmall)
+                    if account.canBeRemoved { Button("Remove") { account.disconnect() }.buttonStyle(.ehkiDanger) }
+                    if account.isBrowserAccount {
+                        if account.hasConnectedBefore {
+                            Button("Another account") { account.connect(asAnother: true) }.buttonStyle(.ehkiSmall)
+                        }
+                        Button("Continue with ChatGPT") { account.connect() }.buttonStyle(.ehkiMain)
+                    } else if !isAsking {
+                        Button("Connect…") { isAsking = true }.buttonStyle(.ehkiSmall)
                     }
-                    Button("Continue with ChatGPT") { translation.connect() }.buttonStyle(.ehkiMain)
                 }
+                .fixedSize()
             }
         case .connecting:
-            Setting(title: "ChatGPT", detail: "Finish signing in, in your browser.") {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Button("Cancel") { translation.cancelConnecting() }.buttonStyle(.ehkiSmall)
-                }
+            row(Text(account.isBrowserAccount ? "Finish signing in, in your browser." : "Checking…")) {
+                ProgressView().controlSize(.small)
+                Button("Cancel") { account.cancelConnecting() }.buttonStyle(.ehkiSmall)
             }
         case let .connected(name):
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Using ChatGPT plan")
+                    if account.id == .chatGPT { Text("Using ChatGPT plan") } else { Text(verbatim: account.id.name) }
                     Text(verbatim: name).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Manage usage") { model.manageUsage() }.buttonStyle(.ehkiSmall)
-                Button("Disconnect") { translation.disconnect() }.buttonStyle(.ehkiDanger)
+                if account.id.usagePage != nil { Button("Manage usage") { model.manageUsage(account.id) }.buttonStyle(.ehkiSmall) }
+                Button("Disconnect") { account.disconnect() }.buttonStyle(.ehkiDanger)
+                if canSwitch {
+                    Toggle(isOn: Binding(get: { account.isSwitchedOn }, set: { account.switchOn($0) })) { Text("Use \(account.id.name)") }
+                        .toggleStyle(.switch).tint(Palette.on).labelsHidden()
+                }
             }
         case .disconnecting:
-            Setting(title: "ChatGPT") { ProgressView().controlSize(.small) }
+            row(Text(verbatim: "")) { ProgressView().controlSize(.small) }
+        }
+    }
+
+    private var question: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label { Text(account.id.warning).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle") }
+                .font(.system(size: 13)).foregroundStyle(Palette.warning)
+            if let page = account.id.keysPage {
+                SecureField("API key", text: $key).textFieldStyle(.roundedBorder).onSubmit(agree)
+                Link("Get a key", destination: page).font(.system(size: 12))
+            }
+            HStack(spacing: 8) {
+                Button("I understand, connect", action: agree).buttonStyle(.ehkiMain).disabled(account.id.keysPage != nil && key.isEmpty)
+                Button("Cancel") { stopAsking() }.buttonStyle(.ehkiSmall)
+            }
+        }
+    }
+
+    private func agree() {
+        if account.id.keysPage == nil {
+            account.connect()
+        } else {
+            guard !key.isEmpty else { return }
+            account.connect(key: key)
+        }
+        stopAsking()
+    }
+
+    private func stopAsking() {
+        key = ""
+        isAsking = false
+    }
+
+    private func thinking(_ model: TranslationModel) -> some View {
+        Picker("Thinking", selection: Bindable(account).effort) {
+            ForEach(model.efforts, id: \.self) { effort in
+                if effort == model.efforts.first {
+                    (Text(effort.name) + Text(verbatim: " · ") + Text("fastest")).tag(Optional(effort))
+                } else {
+                    Text(effort.name).tag(Optional(effort))
+                }
+            }
         }
     }
 
     @ViewBuilder
     private var models: some View {
-        if translation.models.isEmpty {
+        if account.models.isEmpty {
             HStack(spacing: 8) {
-                if let name = translation.model?.name { Text(verbatim: name).foregroundStyle(Palette.dim) }
-                Button("Load models") { Task { await translation.loadModels() } }.buttonStyle(.ehkiSmall)
+                if let name = account.model?.name { Text(verbatim: name).foregroundStyle(Palette.dim) }
+                Button("Load models") { Task { await account.loadModels() } }.buttonStyle(.ehkiSmall)
             }
         } else {
-            Picker("Model", selection: Bindable(translation).model) {
-                ForEach(translation.models) { Text(verbatim: $0.name).tag(Optional($0)) }
+            Picker("Model", selection: Bindable(account).model) {
+                ForEach(account.models) { Text(verbatim: $0.name).tag(Optional($0)) }
             }
+        }
+    }
+}
+
+private extension TranslatorID {
+    var offer: LocalizedStringKey {
+        switch self {
+        case .chatGPT: "Uses your own ChatGPT Plus or Pro plan. You sign in on OpenAI’s page, in your browser."
+        case .claudeCode: "Uses the Claude Code app already on this Mac, with your own Claude plan."
+        case .claudeKey: "Uses your own Anthropic API key. You pay Anthropic for what you use."
+        case .antigravity: "Uses the Antigravity command line app (agy) already on this Mac, with your own Google plan."
+        case .geminiKey: "Uses your own Gemini API key from Google AI Studio."
+        }
+    }
+
+    var warning: LocalizedStringKey {
+        switch self {
+        case .chatGPT: ""
+        case .claudeCode:
+            "Anthropic does not clearly say that an app like Ehki may use your Claude plan this way. It could stop working, or count as breaking their rules. Each translation uses your plan’s limits. Anthropic may learn from the text, unless you turn that off in Claude’s settings."
+        case .claudeKey:
+            "Anthropic’s terms say API keys are for business use, not personal use. Connect only if those terms fit you. Each translation is billed to your key."
+        case .antigravity:
+            "Google’s terms allow running agy from other apps, but Google has also said personal plans may not be used this way, and it can suspend your Antigravity access. Google may read the text and learn from it, unless you turn that off in Antigravity’s settings."
+        case .geminiKey:
+            "Google’s terms say this is for people 18 or older, for professional use and not personal use. With a free key, Google may read the text and learn from it. In Europe (EEA), Switzerland and the UK, use a paid key."
+        }
+    }
+
+    var privacy: LocalizedStringKey {
+        switch self {
+        case .chatGPT:
+            "When this is on, the text of a dictation goes to OpenAI through your ChatGPT account, and Ehki asks OpenAI not to store it. Your voice stays on this Mac, and text for a password field is not sent."
+        case .claudeCode:
+            "The text goes to Anthropic through Claude Code, and Ehki asks it not to save the chat on this Mac. If you turned on its debug logs, they may keep the text. Your voice is never sent."
+        case .claudeKey:
+            "The text goes to Anthropic with your key, which is kept in your Keychain. Anthropic may keep the text for about 30 days. Your voice is never sent."
+        case .antigravity:
+            "The text goes to Google through agy, which saves each chat on this Mac. Ehki deletes its own right after each translation, but a copy can stay if that fails. Your voice is never sent."
+        case .geminiKey:
+            "The text goes to Google with your key, which is kept in your Keychain, and Ehki asks Google not to store the chat. Your voice is never sent."
         }
     }
 }
@@ -121,19 +254,27 @@ private extension TranslationEffort {
     }
 }
 
-private extension Translation.Trouble {
-    var text: LocalizedStringKey {
+private extension TranslationAccount.Trouble {
+    func text(for id: TranslatorID) -> Text {
         switch self {
-        case .signIn(.declined): "ChatGPT was not connected, because it was not allowed in the browser."
-        case .signIn(.planNotShared): "Ehki was not allowed to use your ChatGPT plan. Connect again and allow it."
-        case .signIn(.differentAccount): "That is a different ChatGPT account. To use it, choose Another account."
-        case .signIn(.offline): "There is no internet connection. Try again when you are online."
-        case .signIn(.tookTooLong): "The sign-in took too long. Try again."
-        case .signIn(.failed): "The sign-in did not work. Try again."
-        case .signIn(.keychain), .keychain: "Ehki could not use the Keychain, where the sign-in is kept."
-        case .modelsFailed: "The list of models could not be loaded."
+        case .signIn(.declined): Text("ChatGPT was not connected, because it was not allowed in the browser.")
+        case .signIn(.planNotShared): Text("Ehki was not allowed to use your ChatGPT plan. Connect again and allow it.")
+        case .signIn(.differentAccount): Text("That is a different ChatGPT account. To use it, choose Another account.")
+        case .signIn(.offline): Text("There is no internet connection. Try again when you are online.")
+        case .signIn(.keyRefused): Text("\(id.name) did not accept this key. Check it and try again. A new key can take a minute to work.")
+        case .signIn(.notInstalled): Text("\(id.name) is not installed on this Mac. Install it, sign in there, then try again.")
+        case .signIn(.programSignedOut): Text("\(id.name) is not signed in. Open it in Terminal, sign in there, then try again.")
+        case .signIn(.tookTooLong) where id == .chatGPT: Text("The sign-in took too long. Try again.")
+        case .signIn(.failed) where id == .chatGPT: Text("The sign-in did not work. Try again.")
+        case .signIn(.keychain) where id == .chatGPT, .keychain where id == .chatGPT:
+            Text("Ehki could not use the Keychain, where the sign-in is kept.")
+        case .signIn(.keychain), .keychain: Text("Ehki could not use the Keychain, where the key is kept.")
+        case .signIn(.tookTooLong), .signIn(.failed): Text("\(id.name) could not be connected. Try again.")
+        case .modelsFailed: Text("The list of models could not be loaded.")
+        case .notConfirmed where id == .antigravity:
+            Text("Antigravity was disconnected, but Ehki could not check that its saved chats were deleted.")
         case .notConfirmed:
-            "The sign-in was removed from this Mac, but OpenAI did not confirm it. You can also disconnect Ehki in ChatGPT’s settings."
+            Text("The sign-in was removed from this Mac, but OpenAI did not confirm it. You can also disconnect Ehki in ChatGPT’s settings.")
         }
     }
 }
@@ -146,17 +287,21 @@ struct TranslationResult: View {
     var body: some View {
         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityHidden(true)
         if wasWritten { Text(reason).minimumScaleFactor(0.8) } else { Text("Not translated or written. Your text is ready") }
-        if problem == .overLimit, wasWritten { Button("Manage usage") { model.manageUsage() }.controlSize(.small) }
+        if problem == .overLimit, wasWritten, asked.usagePage != nil {
+            Button("Manage usage") { model.manageUsage(asked) }.controlSize(.small)
+        }
     }
+
+    private var asked: TranslatorID { model.translation.asked ?? model.translation.chosenID }
 
     private var reason: LocalizedStringKey {
         switch problem {
         case .offline: "Written as spoken: no internet"
-        case .signedOut: "Written as spoken: connect ChatGPT again"
-        case .overLimit: "Written as spoken: ChatGPT limit reached"
-        case .tooSlow: "Written as spoken: ChatGPT was too slow"
-        case .notAllowed: "Written as spoken: ChatGPT did not allow it"
-        case .failed: "Written as spoken: ChatGPT had a problem"
+        case .signedOut: "Written as spoken: connect \(asked.name) again"
+        case .overLimit: "Written as spoken: \(asked.name) limit reached"
+        case .tooSlow: "Written as spoken: \(asked.name) was too slow"
+        case .notAllowed: "Written as spoken: \(asked.name) did not allow it"
+        case .failed: "Written as spoken: \(asked.name) had a problem"
         case .passwordField: "Written as spoken: password field"
         }
     }

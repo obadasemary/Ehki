@@ -419,7 +419,7 @@ public final class DictationSession {
                 answer.yield(.failure(error as? TranslationProblem ?? .failed))
             }
         }
-        let waiting = Task { [limit = translationLimit(text)] in
+        let waiting = Task { [limit = translationLimit(text) + translator.extraTime] in
             try? await Task.sleep(for: limit)
             answer.yield(.failure(.tooSlow))
         }

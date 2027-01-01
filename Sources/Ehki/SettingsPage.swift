@@ -236,7 +236,7 @@ struct About: View {
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(Palette.dim)
                 }
-                Text("Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to ChatGPT.")
+                Text("Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)

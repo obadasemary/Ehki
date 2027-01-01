@@ -11,11 +11,11 @@ struct Web: Sendable {
     private static let longestError = 65_536
     private let session: URLSession
 
-    init(_ configuration: URLSessionConfiguration) {
+    init(_ configuration: URLSessionConfiguration, patience: TimeInterval = 20) {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
-        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForRequest = patience
         session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
@@ -60,7 +60,7 @@ struct Web: Sendable {
         return (status, answer)
     }
 
-    private func request(_ url: URL, token: String?) -> URLRequest {
+    func request(_ url: URL, token: String? = nil) -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Ehki", forHTTPHeaderField: "User-Agent")
@@ -68,7 +68,7 @@ struct Web: Sendable {
         return request
     }
 
-    private func send(_ request: URLRequest) async throws -> (Int, Data) {
+    func send(_ request: URLRequest) async throws -> (Int, Data) {
         let (data, response) = try await session.data(for: request)
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
