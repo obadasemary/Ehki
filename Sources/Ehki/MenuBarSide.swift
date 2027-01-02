@@ -10,8 +10,20 @@ final class MenuBarSide {
         return Locale.Language(identifier: first).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
     }
 
+    static var systemLanguages: [String] {
+        UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String] ?? []
+    }
+
     static var system: NSUserInterfaceLayoutDirection {
-        direction(systemLanguages: UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String] ?? [])
+        direction(systemLanguages: systemLanguages)
+    }
+
+    static func launchDefaults(systemLanguages: [String]) -> [String: Bool] {
+        [
+            "AppleTextDirection": true,
+            "NSForceRightToLeftWritingDirection": true,
+            "NSUseRTLForSystemUI": direction(systemLanguages: systemLanguages) == .rightToLeft,
+        ]
     }
 
     func keep(_ app: NSApplication) {

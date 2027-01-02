@@ -3,7 +3,7 @@ import AppKit
 import EhkiCore
 import SwiftUI
 
-final class LooksActive: NSWindow {
+final class LooksActive: EhkiWindow {
     override var isKeyWindow: Bool { true }
     override var isMainWindow: Bool { true }
     @objc(hasKeyAppearance) var looksKey: Bool { true }

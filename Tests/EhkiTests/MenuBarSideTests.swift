@@ -16,4 +16,14 @@ struct MenuBarSideTests {
         MenuBarSide.turn(menu)
         #expect(menu.userInterfaceLayoutDirection == MenuBarSide.system)
     }
+
+    @Test func anArabicEhkiTellsTheSystemWhichSideTheMacUses() {
+        let onEnglish = MenuBarSide.launchDefaults(systemLanguages: ["en-US", "ar-US"])
+        #expect(onEnglish == ["AppleTextDirection": true, "NSForceRightToLeftWritingDirection": true, "NSUseRTLForSystemUI": false])
+        #expect(MenuBarSide.launchDefaults(systemLanguages: ["ar-EG"])["NSUseRTLForSystemUI"] == true)
+    }
+
+    @Test func theWindowButtonsFollowEhki() {
+        #expect(EhkiWindow().windowTitlebarLayoutDirection == NSApplication.shared.userInterfaceLayoutDirection)
+    }
 }

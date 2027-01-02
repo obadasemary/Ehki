@@ -78,4 +78,5 @@ final class AccessibilityPanel: NSObject, NSWindowDelegate {
 private final class QuietPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+    override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection { NSApplication.shared.userInterfaceLayoutDirection }
 }

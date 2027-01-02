@@ -36,7 +36,7 @@ final class Windows: NSObject, NSWindowDelegate {
     }
 
     func make(_ model: AppModel) -> NSWindow {
-        let window = NSWindow(
+        let window = EhkiWindow(
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 680),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false
         )
@@ -61,4 +61,8 @@ final class Windows: NSObject, NSWindowDelegate {
         onClose?()
         NSApp.setActivationPolicy(.accessory)
     }
+}
+
+class EhkiWindow: NSWindow {
+    override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection { NSApplication.shared.userInterfaceLayoutDirection }
 }

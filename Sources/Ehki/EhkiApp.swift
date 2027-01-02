@@ -9,7 +9,7 @@ struct EhkiApp: App {
         InterfaceLanguage.forgetRemoved(in: .standard)
         guard AppLanguage.isArabic else { return }
         let defaults = UserDefaults.standard
-        let rightToLeft: [String: Any] = ["AppleTextDirection": true, "NSForceRightToLeftWritingDirection": true]
+        let rightToLeft = MenuBarSide.launchDefaults(systemLanguages: MenuBarSide.systemLanguages)
         let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         defaults.setVolatileDomain(arguments.merging(rightToLeft) { $1 }, forName: UserDefaults.argumentDomain)
     }
