@@ -64,7 +64,7 @@ Put it in one JSON file (`source/themes.json` has this shape) and read it into a
 
 In the iconset use the 32 drawing for `16@2x` and `32`, and the 64 drawing for `32@2x`. In the app draw the mark with `Canvas` from the formula in `source/mark.js`; the menu bar files use a mask, so draw those in code too. Never mirror the mark in left-to-right languages.
 
-**Dock icon: keep the default in every theme.** `NSApp.applicationIconImage` is safe but goes back when the app quits. Changing the icon file itself (`NSWorkspace.setIcon`) writes into the signed app and can break its signature and updates.
+**Dock icon: follows the theme** (changed in #39). While Ehki runs it sets `NSApp.applicationIconImage`; while it is closed, a small Dock tile plug-in shows the icon of the chosen theme. Nothing is ever written into the app: `NSWorkspace.setIcon` can break its signature and updates, so Finder keeps the Nabra icon.
 
 **Edge mark:** always the dark colours of the current theme, with a thin light border, so it shows over anything. Arabic colour on top.
 
@@ -85,7 +85,7 @@ Window and its three buttons, `Toggle(.switch)` with `accent` tint, `Picker` (me
 Everything follows the language direction by itself; only the mark does not flip. Home's four facts sit in a 2 × 2 grid so long German words fit.
 
 ## New texts to translate
-Ready (جاهز) · Look (الشكل) · Theme (الألوان) · Light or dark (فاتح ولا غامق) · Match the Mac (زي الماك) · Light (فاتح) · Dark (غامق) · The Dock icon stays the same. (أيقونة احكي في الـ Dock بتفضل زي ما هي.) · Nabra (نبرة) · Sand (رمل) · Hibiscus (كركديه) · Ink (حبر). "Solarized" stays as it is. All other texts in the pictures are the app's own.
+Ready (جاهز) · Look (الشكل) · Theme (الألوان) · Light or dark (فاتح ولا غامق) · Match the Mac (زي الماك) · Light (فاتح) · Dark (غامق) · The Dock icon follows the theme, not this choice. (أيقونة احكي في الـ Dock بتتغير مع الألوان، مش مع الاختيار ده.) · Nabra (نبرة) · Sand (رمل) · Hibiscus (كركديه) · Ink (حبر). "Solarized" stays as it is. All other texts in the pictures are the app's own.
 
 ## Not drawn
 "Which edge" and the "Keep … ready" switches keep their place and use the normal settings row.

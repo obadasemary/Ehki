@@ -24,6 +24,9 @@ while IFS= read -r -d '' file; do
   echo "  ok  $name"
 done < <(find "$APP" -type f -print0)
 
+tile="$(plutil -extract NSDockTilePlugIn raw "$APP/Contents/Info.plist")" || { tile=missing; fail Info.plist "names no Dock tile plug-in"; }
+[ -x "$APP/Contents/PlugIns/$tile/Contents/MacOS/${tile%.docktileplugin}" ] || fail "PlugIns/$tile" "the Dock tile plug-in is missing"
+
 [ "$count" -gt 0 ] || { echo "No programs found in $APP" >&2; exit 1; }
 codesign --verify --deep --strict "$APP" || bad=1
 [ "$bad" = 0 ] || { echo "$APP would not pass." >&2; exit 1; }

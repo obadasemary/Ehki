@@ -15,7 +15,7 @@ struct LookSettings: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Theme")
             }
-            Setting(title: "Light or dark", detail: "The Dock icon stays the same.") {
+            Setting(title: "Light or dark", detail: "The Dock icon follows the theme, not this choice.") {
                 Segments(title: "Light or dark", selection: $settings.lightOrDark, choices: [
                     (.system, Text("Match the Mac")), (.light, Text("Light")), (.dark, Text("Dark")),
                 ])

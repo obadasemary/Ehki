@@ -70,6 +70,7 @@ struct Place {
         window.makeKeyAndOrderFront(nil)
         if overOthers { window.orderFrontRegardless() }
     }
+    var showTheme: (ThemeName) -> Void = { ThemeIcon.show($0) }
     var hide: (NSWindow) -> Void = { $0.orderOut(nil) }
     var float: (NSPanel) -> Void = { $0.orderFrontRegardless() }
 }

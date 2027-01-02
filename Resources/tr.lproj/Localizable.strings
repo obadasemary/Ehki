@@ -392,7 +392,7 @@
 "Match the Mac" = "Mac ile aynı";
 "Light" = "Açık";
 "Dark" = "Koyu";
-"The Dock icon stays the same." = "Dock simgesi aynı kalır.";
+"The Dock icon follows the theme, not this choice." = "Dock simgesi bu seçime göre değil, temaya göre değişir.";
 "Nabra" = "Nabra";
 "Sand" = "Kum";
 "Hibiscus" = "Hibiskus";

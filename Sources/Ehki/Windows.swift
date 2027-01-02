@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class Windows: NSObject, NSWindowDelegate {
     private(set) var main: NSWindow?
+    var onShow: (() -> Void)?
     var onClose: (() -> Void)?
 
     func show(_ model: AppModel, _ page: Page? = nil, overOthers: Bool = false) {
@@ -13,6 +14,7 @@ final class Windows: NSObject, NSWindowDelegate {
         main = window
         model.history.refresh()
         model.place.present(window, Self.policy(hidesFromDock: model.settings.hidesFromDock, isOpen: true), overOthers)
+        onShow?()
     }
 
     func stepAside(_ model: AppModel) {
@@ -26,9 +28,10 @@ final class Windows: NSObject, NSWindowDelegate {
     func dockChanged(hides: Bool) {
         guard let main else { return }
         NSApp.setActivationPolicy(Self.policy(hidesFromDock: hides, isOpen: true))
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [onShow] in
             NSApp.activate()
             main.makeKeyAndOrderFront(nil)
+            onShow?()
         }
     }
 

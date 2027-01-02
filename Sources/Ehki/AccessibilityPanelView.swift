@@ -37,7 +37,7 @@ struct AccessibilityPanelView: View {
 
     private var example: some View {
         HStack(spacing: 10) {
-            AppIcon(size: 26)
+            AppIcon(size: 26, isBuiltIn: true)
             Text("Ehki").fontWeight(.medium)
             Spacer()
             Capsule().fill(firstRun.access.isWaiting ? Palette.dim.faded(0.45) : Palette.accent).frame(width: 34, height: 20)

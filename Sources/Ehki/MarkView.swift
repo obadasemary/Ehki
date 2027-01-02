@@ -57,18 +57,10 @@ struct MarkView: View {
 
 struct AppIcon: View {
     let size: Double
+    var isBuiltIn = false
+    @Environment(\.themeName) private var theme
 
     var body: some View {
-        Image(nsImage: picture).accessibilityHidden(true)
-    }
-
-    private var picture: NSImage {
-        let space = NSRect(x: 0, y: 0, width: size, height: size)
-        guard let icon = NSApp.applicationIconImage else { return NSImage() }
-        guard let sharp = icon.bestRepresentation(for: NSRect(x: 0, y: 0, width: 256, height: 256), context: nil, hints: nil) else { return icon }
-        return NSImage(size: space.size, flipped: false) { place in
-            NSGraphicsContext.current?.imageInterpolation = .high
-            return sharp.draw(in: place)
-        }
+        Image(nsImage: ThemeIcon.named(isBuiltIn ? .nabra : theme).picture(size)).accessibilityHidden(true)
     }
 }

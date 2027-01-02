@@ -392,7 +392,7 @@
 "Match the Mac" = "跟随 Mac";
 "Light" = "浅色";
 "Dark" = "深色";
-"The Dock icon stays the same." = "程序坞图标保持不变。";
+"The Dock icon follows the theme, not this choice." = "程序坞图标随主题变化，不受此选项影响。";
 "Nabra" = "Nabra";
 "Sand" = "沙";
 "Hibiscus" = "洛神花";

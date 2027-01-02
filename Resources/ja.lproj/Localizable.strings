@@ -392,7 +392,7 @@
 "Match the Mac" = "Macに合わせる";
 "Light" = "ライト";
 "Dark" = "ダーク";
-"The Dock icon stays the same." = "Dockのアイコンは変わりません。";
+"The Dock icon follows the theme, not this choice." = "Dockのアイコンはテーマに合わせて変わり、この設定では変わりません。";
 "Nabra" = "Nabra";
 "Sand" = "砂";
 "Hibiscus" = "ハイビスカス";

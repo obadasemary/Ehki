@@ -1,13 +1,7 @@
 import AppKit
 import SwiftUI
 
-enum ThemeName: String, CaseIterable {
-    case nabra
-    case sand
-    case solarized
-    case hibiscus
-    case ink
-
+extension ThemeName {
     var title: Text {
         switch self {
         case .nabra: Text("Nabra")
@@ -54,6 +48,7 @@ extension Color {
 
 extension EnvironmentValues {
     @Entry var theme = Theme.named(.nabra)
+    @Entry var themeName = ThemeName.nabra
 
     var themeColors: ThemeColors { theme.colors(colorScheme) }
 }
@@ -111,7 +106,8 @@ private struct Themed: ViewModifier {
     @State private var isVisible = true
 
     func body(content: Content) -> some View {
-        let shown = content.environment(\.theme, .named(settings.theme)).environment(\.isWindowVisible, isVisible)
+        let shown = content.environment(\.theme, .named(settings.theme)).environment(\.themeName, settings.theme)
+            .environment(\.isWindowVisible, isVisible)
         if isAlwaysDark {
             shown.environment(\.colorScheme, .dark).background(WindowReader(choice: .dark, isVisible: $isVisible))
         } else {

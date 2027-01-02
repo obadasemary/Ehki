@@ -102,6 +102,7 @@ final class AppModel {
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
         firstRun = FirstRun(model: self)
         meetings = Meetings(model: self)
+        windows.onShow = { [weak self] in self.map { $0.place.showTheme($0.settings.theme) } }
         windows.onClose = { [weak self] in self?.firstRun.windowClosed() }
         keys = KeyMonitor(choices: settings.speakingKeys, isPressed: isPressed) { [weak self] key, time in
             DispatchQueue.main.async { self?.receive(key, at: time) }
@@ -135,6 +136,7 @@ final class AppModel {
     }
 
     func start() {
+        followTheme()
         history.start()
         Task { await translation.start() }
         Task { await meetings.start() }
@@ -161,6 +163,15 @@ final class AppModel {
         checkPermissions()
         if place.showsEdgeMark { edgeMark.start() }
         if !settings.finishedSetup || !canListen || !canType { windows.show(self, .home) }
+    }
+
+    func followTheme() {
+        let theme = withObservationTracking {
+            settings.theme
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followTheme() }
+        }
+        place.showTheme(theme)
     }
 
     func startNewDay() {

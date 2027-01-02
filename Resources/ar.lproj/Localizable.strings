@@ -392,7 +392,7 @@
 "Match the Mac" = "زي الماك";
 "Light" = "فاتح";
 "Dark" = "غامق";
-"The Dock icon stays the same." = "أيقونة احكي في الـ Dock بتفضل زي ما هي.";
+"The Dock icon follows the theme, not this choice." = "أيقونة احكي في الـ Dock بتتغير مع الألوان، مش مع الاختيار ده.";
 "Nabra" = "نبرة";
 "Sand" = "رمل";
 "Hibiscus" = "كركديه";

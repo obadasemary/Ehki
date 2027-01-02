@@ -36,12 +36,20 @@ ditto --arch arm64 Vendor/transcribe/TranscribeCpp.xcframework/macos-arm64_x86_6
 rm -rf "$C/Frameworks/CTranscribe.framework/Headers" "$C/Frameworks/CTranscribe.framework/Modules" "$C"/Frameworks/CTranscribe.framework/Versions/A/{Headers,Modules}
 cp Vendor/transcribe/silero-vad-v6.2-F32.gguf "$C/Resources/"
 ./scripts/licenses.sh "$C/Resources/Licenses"
-if [ ! build/Ehki.icns -nt scripts/icon.swift ] || [ ! build/Ehki.icns -nt Sources/Ehki/MarkShape.swift ]; then
-    swiftc -parse-as-library -o build/icon scripts/icon.swift Sources/Ehki/MarkShape.swift
-    build/icon build/Ehki.iconset
+if [ ! -d build/themes ] || [ -n "$(find scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift -newer build/Ehki.icns 2>&1)" ]; then
+    swiftc -parse-as-library -o build/icon scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift
+    build/icon build
     iconutil -c icns -o build/Ehki.icns build/Ehki.iconset
 fi
 cp build/Ehki.icns "$C/Resources/"
+TILE="$C/PlugIns/EhkiDockTile.docktileplugin"
+mkdir -p "$TILE/Contents/MacOS" "$TILE/Contents/Resources"
+cp Resources/DockTile-Info.plist "$TILE/Contents/Info.plist"
+for key in CFBundleShortVersionString CFBundleVersion; do
+  plutil -replace "$key" -string "$(plutil -extract "$key" raw "$C/Info.plist")" "$TILE/Contents/Info.plist"
+done
+cp build/themes/*.png "$TILE/Contents/Resources/"
+clang -bundle -fobjc-arc -Os -Wall -Werror -target arm64-apple-macos15.0 -framework AppKit -o "$TILE/Contents/MacOS/EhkiDockTile" Sources/EhkiDockTile/DockTile.m
 
 sign() { codesign "${OPTIONS[@]}" --timestamp="${EHKI_TIMESTAMP:-none}" --sign "$ID" "$@"; }
 sign "$C"/Helpers/*.dylib
@@ -51,6 +59,7 @@ sign "$C/Helpers/EhkiListener"
 sign "$C/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
 sign "$C/Frameworks/Sparkle.framework/Versions/B/Updater.app"
 sign "$C/Frameworks/Sparkle.framework"
+sign "$TILE"
 sign --entitlements Resources/Ehki.entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Identifier"

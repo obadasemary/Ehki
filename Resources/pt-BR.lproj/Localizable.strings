@@ -392,7 +392,7 @@
 "Match the Mac" = "Igual ao Mac";
 "Light" = "Claro";
 "Dark" = "Escuro";
-"The Dock icon stays the same." = "O ícone do Dock continua o mesmo.";
+"The Dock icon follows the theme, not this choice." = "O ícone do Dock muda com o tema, não com esta opção.";
 "Nabra" = "Nabra";
 "Sand" = "Areia";
 "Hibiscus" = "Hibisco";

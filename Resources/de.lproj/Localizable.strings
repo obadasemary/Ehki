@@ -392,7 +392,7 @@
 "Match the Mac" = "Wie der Mac";
 "Light" = "Hell";
 "Dark" = "Dunkel";
-"The Dock icon stays the same." = "Das Symbol im Dock bleibt gleich.";
+"The Dock icon follows the theme, not this choice." = "Das Symbol im Dock richtet sich nach den Farben, nicht nach dieser Auswahl.";
 "Nabra" = "Nabra";
 "Sand" = "Sand";
 "Hibiscus" = "Hibiskus";
