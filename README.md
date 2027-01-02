@@ -4,7 +4,7 @@
 
 [بالعربي](README.ar.md) · [How it works](docs/how-it-works.md) · [Fix a problem](docs/troubleshooting.md) · [Contribute](CONTRIBUTING.md)
 
-![Ehki's Home page](docs/images/home-en.png)
+![A jellyfish made of threads hears a voice and writes its words at the cursor, in Arabic and English](docs/images/intro-en.gif)
 
 - **Works where you type.** Tried in Slack, Claude, Codex, T3 Code, Chrome, Safari and Messages.
 - **Arabic stays Arabic, English stays English**, in the same sentence.
@@ -12,9 +12,15 @@
 - **Learns your words.** Click a wrong word, fix it once, and it is written right next time.
 - **In your language.** Menus in English, Arabic, French, German, Japanese, Portuguese, Simplified Chinese, Spanish and Turkish. It listens to Arabic and English.
 - **English when you want it.** Speak Arabic and get English, with your own ChatGPT Plus or Pro plan, or with Claude or Gemini, or with a model that runs on your Mac. Off until you turn it on.
+- **Your look.** Five themes, each light and dark.
 - **Private.** No Ehki account, no analytics, no server of ours.
 
 > Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-en-dark.png">
+  <img src="docs/images/home-en.png" alt="Ehki's Home page, with today's dictations">
+</picture>
 
 ## Install
 
@@ -45,7 +51,9 @@ Without a Developer ID certificate, macOS asks for both again after every build.
 
 One dictation can be up to 5 minutes.
 
-![Settings](docs/images/settings-en.png)
+**Numbers** shows the time you saved, and the words you wrote each day and in each app. It is counted on your Mac and never sent.
+
+![The Numbers page, with sample numbers](docs/images/numbers-en.png)
 
 ## Choose who listens
 
@@ -58,6 +66,8 @@ Three models can turn your voice into text. All of them run on your Mac, and you
 | Punctuation | Yes | No | Yes |
 | English inside Arabic | Known words only, from the word list | By itself | By itself |
 | Memory while working | Small | About 3 GB | About 2.6 GB |
+
+![Listeners and translators in Settings](docs/images/settings-en.png)
 
 On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyASR 37%. In everyday speech, Cohere 2B wrote 84% of English words in English letters and QwenCleo 70%. In lines chosen for being hard, QwenCleo led, 77% to 66%. [All the measurements](docs/research/2027-01-01-listener-check.md), including what failed.
 
@@ -84,6 +94,8 @@ ChatGPT uses OpenAI's [ChatGPT plan usage for open-source apps](https://develope
 ## Meetings (a trial)
 
 Ehki can record a call on your Mac, you and the others as two tracks, and write the full transcript with Cohere 2B after it ends. It can then write a summary, decisions, tasks and open questions, with Gemma 4 on your Mac or an account you choose. Each point opens the line it came from.
+
+![The notes of a sample meeting](docs/images/meeting-en.png)
 
 It can miss short replies, can write a word nobody said, and is weakest when Arabic and English are mixed. Headphones work best: without them Ehki tries to take the others' voices out of your microphone after the call, which is [tested only on made calls](docs/research/2027-01-02-echo.md). Tell the others before you record. [How it works](docs/how-it-works.md#meetings).
 
