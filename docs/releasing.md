@@ -36,7 +36,7 @@ Add `TIMESTAMP=1` to also get Apple's date on each signature, as a real release 
    ```
 
    The build number is the number of commits, so it always grows.
-4. Open `build/release/Ehki-0.1.0.zip` on a Mac that never had Ehki. Move it to Applications, open it, and dictate once.
+4. Open `build/release/Ehki-0.1.0.zip` on a Mac that never had Ehki. Open it where it landed: it should move itself to Applications, then ask for the language and the look. Dictate once.
 
 ## Publish
 

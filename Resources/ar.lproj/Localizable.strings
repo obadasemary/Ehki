@@ -515,3 +515,5 @@
 "Topics" = "مواضيع";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. Does anyone mind?" = "هسجل الاجتماع على جهازي عشان برنامج يكتبلي ملخص. التسجيل مش هيخرج من الجهاز وهيتمسح بعد %@ أيام. حد عنده مانع؟";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. The text, not the sound, will be processed by %@. Does anyone mind?" = "هسجل الاجتماع على جهازي عشان برنامج يكتبلي ملخص. التسجيل مش هيخرج من الجهاز وهيتمسح بعد %@ أيام. النص بس، مش الصوت، هيعالجه %@. حد عنده مانع؟";
+"Choose your look" = "اختار الشكل اللي يعجبك";
+"You can change it later in Settings." = "تقدر تغيره بعدين من الإعدادات.";

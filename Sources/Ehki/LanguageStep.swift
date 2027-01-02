@@ -51,6 +51,29 @@ struct LanguageStep: View {
     }
 }
 
+struct ThemeStep: View {
+    let model: AppModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PageView(title: "Choose your look") {
+                LookSettings(settings: model.settings)
+                Text("You can change it later in Settings.").font(.system(size: 13)).foregroundStyle(Palette.dim)
+            }
+            .frame(maxWidth: 628, maxHeight: .infinity)
+            .padding(.top, 20)
+            Palette.line.frame(height: 1)
+            HStack {
+                Button("Back") { model.firstRun.chooseLanguageAgain() }.buttonStyle(.ehki)
+                Spacer()
+                Button("Continue") { model.firstRun.chooseLook() }.buttonStyle(.ehkiMain).keyboardShortcut(.defaultAction)
+            }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 13)
+        }
+    }
+}
+
 struct LanguageButton: View {
     let model: AppModel
 

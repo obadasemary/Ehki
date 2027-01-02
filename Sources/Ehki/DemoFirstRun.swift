@@ -47,7 +47,7 @@ extension Demo {
         return AppModel(place: place)
     }
 
-    private static func allow(listen: Bool, type: Bool, keys: Bool = true, canAsk: Bool = true, hasLanguage: Bool = true) -> (AppModel, FakePermissions) {
+    private static func allow(listen: Bool, type: Bool, keys: Bool = true, canAsk: Bool = true, hasLanguage: Bool = true, hasLook: Bool = true) -> (AppModel, FakePermissions) {
         let permissions = FakePermissions()
         permissions.canListen = listen
         permissions.canType = type
@@ -55,6 +55,7 @@ extension Demo {
         permissions.canAskForMicrophone = canAsk
         let model = firstRun(permissions, turnsOnAfter: .seconds(3600))
         if hasLanguage { model.settings.interfaceLanguage = InterfaceLanguage(rawValue: AppLanguage.code) ?? .english }
+        model.settings.choseLook = hasLook
         model.checkPermissions()
         return (model, permissions)
     }
@@ -108,6 +109,8 @@ extension Demo {
 
             await page("0-language", allow(listen: false, type: false, hasLanguage: false).0)
             await page("0-language-narrow", allow(listen: false, type: false, hasLanguage: false).0, width: 480)
+            await page("0-theme", allow(listen: false, type: false, hasLook: false).0)
+            await page("0-theme-narrow", allow(listen: false, type: false, hasLook: false).0, width: 480)
             await page("1-look", allow(listen: false, type: false).0)
             await page("1-look-narrow", allow(listen: false, type: false).0, width: 480)
             let replayed = allow(listen: true, type: true).0

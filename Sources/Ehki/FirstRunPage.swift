@@ -7,7 +7,13 @@ struct FirstRunPage: View {
     private var firstRun: FirstRun { model.firstRun }
 
     var body: some View {
-        if firstRun.isChoosingLanguage { LanguageStep(model: model) } else { steps }
+        if firstRun.isChoosingLanguage {
+            LanguageStep(model: model)
+        } else if firstRun.isChoosingLook {
+            ThemeStep(model: model)
+        } else {
+            steps
+        }
     }
 
     private var steps: some View {

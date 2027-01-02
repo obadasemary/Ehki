@@ -69,6 +69,7 @@ final class AppSettings {
     private(set) var choseLanguage: Bool
     var theme: ThemeName { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
     var lightOrDark: LightOrDark { didSet { defaults.set(lightOrDark.rawValue, forKey: "lightOrDark") } }
+    var choseLook: Bool { didSet { defaults.set(choseLook, forKey: "choseLook") } }
     var hidesFromDock: Bool { didSet { defaults.set(hidesFromDock, forKey: "hidesFromDock") } }
     var finishedSetup: Bool { didSet { defaults.set(finishedSetup, forKey: "finishedSetup") } }
 
@@ -92,6 +93,7 @@ final class AppSettings {
         choseLanguage = defaults.string(forKey: "interfaceLanguage") != nil
         theme = defaults.string(forKey: "theme").flatMap(ThemeName.init) ?? .nabra
         lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .system
+        choseLook = defaults.bool(forKey: "choseLook")
         hidesFromDock = defaults.bool(forKey: "hidesFromDock")
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }

@@ -515,3 +515,5 @@
 "Topics" = "Konular";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. Does anyone mind?" = "Bir uygulamanın notlarımı yazması için bu toplantıyı Mac’imde kaydetmek istiyorum. Kayıt Mac’imde kalır ve %@ gün sonra silinir. İtirazı olan var mı?";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. The text, not the sound, will be processed by %@. Does anyone mind?" = "Bir uygulamanın notlarımı yazması için bu toplantıyı Mac’imde kaydetmek istiyorum. Kayıt Mac’imde kalır ve %@ gün sonra silinir. Ses değil, metin %@ tarafından işlenecek. İtirazı olan var mı?";
+"Choose your look" = "Görünümünüzü seçin";
+"You can change it later in Settings." = "Daha sonra Ayarlar’dan değiştirebilirsiniz.";

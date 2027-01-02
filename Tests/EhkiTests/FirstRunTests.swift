@@ -112,6 +112,23 @@ final class FirstRunTests {
         #expect(!mac.calls.contains("reopen"))
     }
 
+    @Test func theLookComesAfterTheLanguageAndIsAskedOnce() {
+        let first = model(listen: false, type: false)
+        #expect(!first.firstRun.isChoosingLook)
+        first.firstRun.choose(.english, running: "en")
+        #expect(first.firstRun.isChoosingLook)
+        first.firstRun.chooseLanguageAgain()
+        #expect(first.firstRun.isChoosingLanguage && !first.firstRun.isChoosingLook)
+        first.firstRun.choose(.english, running: "en")
+        first.settings.theme = .sand
+        first.firstRun.chooseLook()
+        #expect(!first.firstRun.isChoosingLook && first.firstRun.step == .look)
+        let second = model(listen: false, type: false)
+        #expect(!second.firstRun.isChoosingLook)
+        #expect(second.settings.theme == .sand)
+        #expect(!model(listen: true, type: true, finished: true).firstRun.isChoosingLook)
+    }
+
     @Test func anotherLanguageReopensEhkiAndIsNotAskedAgain() {
         let first = model(listen: false, type: false)
         first.firstRun.choose(.arabic, running: "en")

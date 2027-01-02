@@ -515,3 +515,5 @@
 "Topics" = "Themen";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. Does anyone mind?" = "Ich möchte diese Besprechung auf meinem Mac aufnehmen, damit eine App meine Notizen schreibt. Die Aufnahme bleibt auf meinem Mac und wird nach %@ Tagen gelöscht. Hat jemand etwas dagegen?";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. The text, not the sound, will be processed by %@. Does anyone mind?" = "Ich möchte diese Besprechung auf meinem Mac aufnehmen, damit eine App meine Notizen schreibt. Die Aufnahme bleibt auf meinem Mac und wird nach %@ Tagen gelöscht. Der Text, nicht der Ton, wird von %@ verarbeitet. Hat jemand etwas dagegen?";
+"Choose your look" = "Wählen Sie Ihr Aussehen";
+"You can change it later in Settings." = "Sie können es später in den Einstellungen ändern.";

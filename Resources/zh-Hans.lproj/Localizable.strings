@@ -515,3 +515,5 @@
 "Topics" = "话题";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. Does anyone mind?" = "我想在自己的 Mac 上录下这次会议，让应用帮我写纪要。录音只留在我的 Mac 上，%@ 天后删除。大家介意吗？";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. The text, not the sound, will be processed by %@. Does anyone mind?" = "我想在自己的 Mac 上录下这次会议，让应用帮我写纪要。录音只留在我的 Mac 上，%@ 天后删除。文字（不是声音）将由 %@ 处理。大家介意吗？";
+"Choose your look" = "选择外观";
+"You can change it later in Settings." = "以后可以在设置中更改。";

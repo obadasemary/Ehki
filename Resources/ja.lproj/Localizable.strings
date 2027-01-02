@@ -515,3 +515,5 @@
 "Topics" = "話題";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. Does anyone mind?" = "アプリにメモを書いてもらうため、この会議を私のMacで録音したいと思います。録音は私のMacから出ず、%@日後に削除されます。よろしいでしょうか？";
 "I’d like to record this meeting on my Mac so an app can write my notes. The recording stays on my Mac and is deleted after %@ days. The text, not the sound, will be processed by %@. Does anyone mind?" = "アプリにメモを書いてもらうため、この会議を私のMacで録音したいと思います。録音は私のMacから出ず、%@日後に削除されます。音声ではなくテキストが%@で処理されます。よろしいでしょうか？";
+"Choose your look" = "外観を選択";
+"You can change it later in Settings." = "あとで設定から変更できます。";

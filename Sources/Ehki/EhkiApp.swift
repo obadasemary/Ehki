@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let isQuiet = Launch.isByLogin(NSAppleEventManager.shared().currentAppleEvent)
         Task {
             guard await Launch.takeOver(from: Launch.otherCopies()) else { return NSApp.terminate(nil) }
+            if await Moving().start() { return NSApp.terminate(nil) }
             model.start()
             if !isQuiet, model.windows.main == nil { model.windows.show(model) }
         }

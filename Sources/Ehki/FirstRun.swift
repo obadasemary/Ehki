@@ -23,8 +23,10 @@ final class FirstRun {
 
     var isShowing: Bool { !model.settings.finishedSetup || isReplaying || hasArrived }
     var isChoosingLanguage: Bool {
-        !model.settings.finishedSetup && !isReplaying && !hasArrived && (wantsLanguage || !model.settings.choseLanguage)
+        isFresh && (wantsLanguage || !model.settings.choseLanguage)
     }
+    var isChoosingLook: Bool { isFresh && !isChoosingLanguage && !model.settings.choseLook }
+    private var isFresh: Bool { !model.settings.finishedSetup && !isReplaying && !hasArrived }
     var step: FirstRunFlow.Step { isReplaying ? .look : flow.step }
     var canGoOn: Bool { flow.canGoOn(canListen: model.canListen, canType: model.canType) }
 
@@ -94,6 +96,8 @@ final class FirstRun {
         model.settings.interfaceLanguage = language
         if language.rawValue != running { model.place.reopen() }
     }
+
+    func chooseLook() { model.settings.choseLook = true }
 
     func chooseLanguageAgain() { wantsLanguage = true }
 
