@@ -123,14 +123,15 @@ final class ClaudeCodeTests {
         {"value":"default","displayName":"Default (recommended)"},
         {"value":"opus","displayName":"Opus 5.6","supportedEffortLevels":["low","high","max"]},
         {"value":"haiku","displayName":"Haiku 5.5","supportedEffortLevels":["low"]},
-        {"value":"claude-haiku-4-5","displayName":"Haiku 4.5"}]}}}
+        {"value":"claude-haiku-4-5","displayName":"Haiku 4.5"},
+        {"value":"saga","displayName":"Saga 9","supportedEffortLevels":["low","unheard"]}]}}}
         """.replacing("\n", with: "")
         let runner = FakePrograms { _ in ProgramAnswer(status: 0, output: Data(list.utf8)) }
         let models = try await claude(runner).models()
         #expect(runner.question?.call.environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == nil)
-        #expect(models.map(\.name) == ["Claude Haiku 5.5", "Claude Opus 5.6", "Claude Haiku 4.5"])
-        #expect(models.map(\.id) == ["haiku", "opus", "claude-haiku-4-5"])
-        #expect(models.map(\.efforts) == [[.low], [.low, .high, .max], []])
+        #expect(models.map(\.name) == ["Claude Haiku 5.5", "Claude Opus 5.6", "Claude Haiku 4.5", "Claude Saga 9"])
+        #expect(models.map(\.id) == ["haiku", "opus", "claude-haiku-4-5", "saga"])
+        #expect(models.map(\.efforts) == [[.low], [.low, .high, .max], [], [.low]])
     }
 
     @Test func anOlderClaudeCodeStillOffersTheLatestModels() async throws {
@@ -236,9 +237,12 @@ final class AntigravityTests {
         gemini-helium-low\tGemini Helium (Low)
         gemini-pro-orchestrator\tOrchestrator (Carbon)
         claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)
+        gemini-9-argon-high\tGemini Argon (High)
+        brand-new\tBrand New
         """)
-        #expect(models.map(\.id) == ["gemini-helium", "gemini-4-neon", "claude-opus-5-5"])
-        #expect(models.map(\.name) == ["Gemini Helium", "Gemini Neon", "Claude Opus 5.5"])
+        #expect(models.map(\.id) == ["gemini-helium", "gemini-4-neon", "claude-opus-5-5", "gemini-9-argon", "brand-new"])
+        #expect(models.map(\.name) == ["Gemini Helium", "Gemini Neon", "Claude Opus 5.5", "Gemini Argon", "Brand New"])
+        #expect(models.last?.efforts == [])
         #expect(models[0].efforts == [.low, .xhigh] && models[0].effort == .low)
     }
 

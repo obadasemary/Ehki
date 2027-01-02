@@ -164,6 +164,8 @@ enum Demo {
                     try? FileManager.default.createDirectory(at: URL(filePath: output), withIntermediateDirectories: true)
                     await shootGemma("\(AppLanguage.code)-\(name == .aqua ? "light" : "dark")", into: URL(filePath: output))
                 }
+            } else if ProcessInfo.processInfo.environment["EHKI_UPDATE_SHOTS"] != nil {
+                await shootUpdates(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_MEETINGS"] != nil {
                 await shootMeetings(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_ICLOUD"] != nil {
@@ -318,9 +320,10 @@ enum Demo {
         ]
     }
 
-    private static func translating(
+    static func translating(
         _ isOn: Bool = true, problem: (any Error)? = nil, connected: [TranslatorID] = [.chatGPT],
-        gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B"), memory: UInt64 = 48 << 30
+        gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B"), memory: UInt64 = 48 << 30,
+        updaters: [TranslatorID: any ProgramUpdating] = [:]
     ) async -> AppModel {
         let heard = samples()
         var items = heard
@@ -331,6 +334,7 @@ enum Demo {
         var place = place { [items] in MemoryLibrary(items) }
         place.translationWays = ways(problem: problem, gemma: gemma)
         place.memory = memory
+        place.toolUpdaters = updaters
         let model = AppModel(place: place)
         model.settings.finishedSetup = true
         for id in connected {
@@ -343,7 +347,7 @@ enum Demo {
         return model
     }
 
-    private static func translate(_ model: AppModel, asking: TranslatorID? = nil) -> some View {
+    static func translate(_ model: AppModel, asking: TranslatorID? = nil) -> some View {
         PageFrame(model: model) {
             PageView(title: "Settings") {
                 SectionTitle("Translate")
@@ -545,7 +549,7 @@ struct PageFrame<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        WindowFrame(navigation: model.navigation) { content }
+        WindowFrame(model: model) { content }
     }
 }
 #endif

@@ -42,6 +42,29 @@ Ehki says this in short before it connects any of the four. It never shows a Cla
 
 **When it runs a program**, Ehki gives it no tools for your files, commands or the web, and a working folder with nothing of yours in it. If `agy` reports using any tool, Ehki throws the answer away. The dictation goes in through standard input, never as an argument other programs could see. Esc or the time limit ends the program. Claude Code is asked not to save the chat; its debug logs, if you turned them on, may still keep the text. `agy` always saves chats, so Ehki deletes its own after each translation, when it opens, and when you disconnect. A copy can stay if that fails.
 
+## Updates of tools and models
+
+**Claude Code and Antigravity.** A connected one shows its version, read with `--version`. When that part of Settings is on screen, at most once a day, Ehki asks for the newest version at the place this copy came from, with a plain request that says only `Ehki`. **Update** runs the official updater of that place. Ehki never uses `sudo`, never updates by itself and never reads a sign-in or the tool's settings.
+
+| How it was installed | Where the newest version is read | What **Update** runs |
+| --- | --- | --- |
+| Claude Code's installer | `downloads.claude.ai` | `claude update` |
+| Antigravity's installer | Google's release list for `agy` | `agy update` |
+| Homebrew | `formulae.brew.sh` | `brew upgrade --cask …` |
+| npm, in a folder you can write to | `registry.npmjs.org` | `npm install -g …` |
+| It belongs to the Claude app | `downloads.claude.ai` | Nothing. **Open Claude** opens the app, which has its own updates |
+| Another way | As its installer | Nothing. Ehki says a newer one exists |
+
+The update counts only if `--version` is newer afterwards. If the updater says it is fine but nothing changed, as on Claude Code's slower `stable` channel, Ehki stops offering that version. An updater that runs for over an hour is stopped.
+
+**Lists of models** come from the tool or the account each time Settings opens, so a new model shows without a new Ehki. Two things are fixed in Ehki: the thinking levels of each Gemini API model, because Google's list does not give them, and the four Claude names used if Claude Code gives no list.
+
+**QwenCleo, Cohere 2B and Gemma 4** are pinned by checksum, so a newer file reaches people only through a new Ehki, after it was tested. Ehki writes the checksum of each downloaded file in `checked.json` next to it. If that is not the one this Ehki pins, **Update** appears. The old file keeps working while the new one downloads to a folder beside it, and the two folders are swapped only after every checksum is right. This needs free space for both.
+
+To ship a newer file, change its address, size and checksum in `ModelStore.swift` and keep its `name`, which is its name on disk. The first time, also pass the old files as `firstFiles`, so that copies from before `checked.json` are still recognised.
+
+The idea of asking each install's own source, and of checking the version again afterwards, comes from [T3 Code](https://github.com/pingdotgg/t3code). No code was copied.
+
 ## Translating on this Mac
 
 **Translate on this Mac** downloads Gemma 4 12B from Google's page on Hugging Face, only when you press **Download**. Ehki checks the free space first, and the file's checksum after. A paused download continues from where it was.

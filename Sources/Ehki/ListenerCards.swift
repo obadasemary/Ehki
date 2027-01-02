@@ -28,16 +28,22 @@ struct ListenerCards: View {
     ) -> some View {
         let isChosen = model.listener == listener
         let canChoose = model.isInstalled(listener)
-        return HStack(alignment: .top, spacing: 12) {
-            if canChoose {
-                Button { model.choose(listener) } label: { description(title, detail, size, isChosen: isChosen) }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isChosen ? .isSelected : [])
-            } else {
-                description(title, detail, size, isChosen: false).accessibilityElement(children: .combine)
+        return VStack(spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                if canChoose {
+                    Button { model.choose(listener) } label: { description(title, detail, size, isChosen: isChosen) }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isChosen ? .isSelected : [])
+                } else {
+                    description(title, detail, size, isChosen: false).accessibilityElement(children: .combine)
+                }
+                extra().buttonStyle(.ehkiSmall)
             }
-            extra().buttonStyle(.ehkiSmall)
+            if canChoose, let update = model.modelUpdates[listener] {
+                ModelUpdateRow(update: update, name: listener.name, space: listener.spaceNeeded)
+            }
         }
+        .task { await model.modelUpdates[listener]?.check() }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Palette.card, in: .rect(cornerRadius: 12))

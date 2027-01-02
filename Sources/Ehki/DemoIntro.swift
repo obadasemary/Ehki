@@ -8,7 +8,7 @@ extension Demo {
     private static var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     private static func introPage(_ scene: IntroScene, _ clock: IntroClock, _ model: AppModel, isReplaying: Bool = false) -> some View {
-        WindowFrame(navigation: nil) {
+        WindowFrame(model: nil) {
             VStack(spacing: 0) {
                 if !isReplaying { StepRow(current: .look).frame(maxWidth: 628).padding(.top, 4).padding(.bottom, 10) }
                 IntroView(keys: introKeys, edge: introEdge, isReplaying: isReplaying, scene: scene, clock: clock) {}

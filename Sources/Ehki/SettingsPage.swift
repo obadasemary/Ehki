@@ -25,7 +25,7 @@ struct SettingsPage: View {
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
-                UpdateSettings(updates: model.updates)
+                UpdateSettings(model: model, updates: model.updates)
                 About(model: model)
             }
             .onChange(of: model.navigation.wantsListeners, initial: true) { _, wants in
@@ -217,6 +217,7 @@ private struct PrivacySettings: View {
 }
 
 private struct UpdateSettings: View {
+    let model: AppModel
     @Bindable var updates: Updates
 
     var body: some View {
@@ -224,12 +225,21 @@ private struct UpdateSettings: View {
             Setting(title: "Check for updates automatically", detail: "Once a day, from GitHub. Nothing is installed without your yes.") {
                 Toggle("Check for updates automatically", isOn: $updates.checksByItself).toggleStyle(.switch).tint(Palette.accent)
             }
-            Button("Check for updates…") { updates.check() }.buttonStyle(.ehkiSmall).disabled(!updates.canCheck)
+            Setting(title: "Download updates automatically", detail: "Then Ehki offers to restart. If you do not, it updates the next time you quit it.") {
+                Toggle("Download updates automatically", isOn: $updates.downloadsByItself).toggleStyle(.switch).tint(Palette.accent)
+            }
+            .disabled(!updates.canDownloadByItself)
+            if let version = updates.ready {
+                Button("Restart to update to Ehki \(version)") { updates.restart() }.buttonStyle(.ehkiSmall).disabled(model.isInUse)
+            } else {
+                Button("Check for updates…") { updates.check() }.buttonStyle(.ehkiSmall).disabled(!updates.canCheck)
+            }
         }
     }
 }
 
 struct About: View {
+    static let licenses = URL(string: "https://github.com/obadasemary/Ehki/blob/main/THIRD-PARTY.md")!
     let model: AppModel
     @Environment(\.isNarrow) private var isNarrow
 
@@ -238,9 +248,7 @@ struct About: View {
         layout {
             details
             Button("How Ehki works") { model.firstRun.replay() }.buttonStyle(.ehkiSmall)
-            Button("Open source licenses") {
-                NSWorkspace.shared.open(Bundle.main.resourceURL!.appending(path: "Licenses"))
-            }
+            Button("Open source licenses") { NSWorkspace.shared.open(Self.licenses) }
             .buttonStyle(.ehkiSmall)
         }
         .card()
@@ -259,7 +267,7 @@ struct About: View {
                     Text("What you turned on under iCloud is also kept in your own iCloud. Nobody who makes Ehki can see it.")
                         .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac.")
+                Text("Your voice never leaves this Mac. The network is used to download models, to check for updates of Ehki and of the tools you connected and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)

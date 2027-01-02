@@ -52,6 +52,7 @@ private struct TranslationAccountCard: View {
     @State var isAsking: Bool
     @State private var key = ""
     @State private var isRemoving = false
+    @State private var isSeen = false
 
     var body: some View {
         @Bindable var account = account
@@ -62,6 +63,10 @@ private struct TranslationAccountCard: View {
         }
         Rows {
             header
+            if account.isConnected, let update = account.toolUpdate { ToolUpdateRow(account: account, update: update) }
+            if account.isConnected, let update = account.modelUpdate {
+                ModelUpdateRow(update: update, name: account.id.name, space: account.spaceNeeded.spaceNeeded)
+            }
             if isAsking, account.state == .disconnected { question }
             if account.isDownload, !account.isConnected, model.place.memory < Self.comfortableMemory {
                 Label {
@@ -82,8 +87,13 @@ private struct TranslationAccountCard: View {
                 }
             }
             if account.isConnected || account.id == .chatGPT { note(account.id.privacy) }
+            if account.isConnected, account.toolUpdate != nil {
+                note("When you open this part of Settings, at most once a day, Ehki asks the tool’s download page which version is the newest. Nothing about you is sent, and nothing is updated without your yes.")
+            }
         }
         .task(id: account.isConnected) { await account.loadModels() }
+        .onScrollVisibilityChange(threshold: 0.2) { isSeen = $0 }
+        .task(id: isSeen && account.isConnected) { if isSeen { await account.lookForUpdates() } }
         .alert("You’re using your ChatGPT plan", isPresented: $account.isWelcoming) {
             Button("Got it") {}
             Button("Manage usage") { model.manageUsage(account.id) }
@@ -174,6 +184,9 @@ private struct TranslationAccountCard: View {
                 VStack(alignment: .leading, spacing: 1) {
                     title
                     Text(verbatim: name).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+                    if let version = account.toolUpdate?.installed?.version.description {
+                        Text("Version \(version)").font(.system(size: 12)).foregroundStyle(Palette.dim)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if account.id.usagePage != nil { Button("Manage usage") { model.manageUsage(account.id) }.buttonStyle(.ehkiSmall) }
@@ -317,10 +330,7 @@ private extension TranslationAccount.Trouble {
     @MainActor func text(for account: TranslationAccount) -> Text {
         let id = account.id
         return switch self {
-        case .download(.noSpace): Text("Not enough free space. \(id.name) needs about \(account.spaceNeeded.spaceNeeded) GB.")
-        case .download(.damaged): Text("The downloaded file was damaged and was removed. Try again.")
-        case .download(.stopped): Text("The download stopped. Try again and it continues from where it was.")
-        case .download(.notRemoved): Text("\(id.name) could not be removed. Try again.")
+        case let .download(trouble): trouble.text(id.name, space: account.spaceNeeded.spaceNeeded)
         case .signIn(.declined): Text("ChatGPT was not connected, because it was not allowed in the browser.")
         case .signIn(.planNotShared): Text("Ehki was not allowed to use your ChatGPT plan. Connect again and allow it.")
         case .signIn(.differentAccount): Text("That is a different ChatGPT account. To use it, choose Another account.")

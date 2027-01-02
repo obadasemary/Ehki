@@ -11,7 +11,7 @@ enum ProgramText {
         "unauthenticated", "sign in to",
     ]
     private static let overLimit = ["hit your", "usage limit", "limit reached", "usage credits", "quota", "resource_exhausted", "credit balance"]
-    private static let offline = ["unable to connect", "no internet", "can't reach", "network is unreachable", "no such host", "enotfound"]
+    private static let offline = ["unable to connect", "no internet", "can't reach", "network is unreachable", "no such host", "enotfound", "could not resolve host"]
 
     static func question(_ text: String) -> String {
         TranslationRequest.wrapped(safe(text))

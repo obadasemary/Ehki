@@ -6,7 +6,7 @@ import Foundation
 import Network
 import Testing
 
-private final class SlowFile: @unchecked Sendable {
+final class SlowFile: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "slow-file")
     private let content: Data

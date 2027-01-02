@@ -63,7 +63,17 @@ public struct Gemma: DownloadedTranslationService, AnsweringService {
         return Self.fullName
     }
 
-    public func account() -> String? { store.isInstalled(package) ? Self.fullName : nil }
+    public func updatePart() -> Double? { store.updatePart(of: package) }
+
+    public func update(progress: @escaping @Sendable (Double) -> Void) async throws {
+        try await store.install(package, progress: progress)
+        await server.modelChanged()
+    }
+
+    public func account() async -> String? {
+        await store.settle(package)
+        return store.isInstalled(package) ? Self.fullName : nil
+    }
 
     public func disconnect() async throws -> Bool {
         await server.stop()

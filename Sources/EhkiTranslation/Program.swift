@@ -8,6 +8,7 @@ public struct ProgramCall: Sendable {
     public var input = Data()
     public var folder: URL
     public var environment: [String: String] = [:]
+    public var hidden: Set<String> = []
     public var limit = Duration.seconds(30)
 }
 
@@ -129,7 +130,7 @@ public struct InstalledPrograms: ProgramRunner {
         let folder = call.program.deletingLastPathComponent().path
         environment["PATH"] = [folder, environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"].joined(separator: ":")
         environment["PWD"] = call.folder.path
-        return environment.merging(call.environment) { $1 }
+        return environment.filter { !call.hidden.contains($0.key) }.merging(call.environment) { $1 }
     }
 }
 

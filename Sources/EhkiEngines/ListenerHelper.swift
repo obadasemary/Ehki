@@ -65,6 +65,7 @@ public actor ListenerHelper {
     private var idle: Task<Void, Never>?
     private var uses = 0
     private var isKept = false
+    private var isOutdated = false
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
@@ -122,7 +123,12 @@ public actor ListenerHelper {
         return try await work()
     }
 
+    public func modelChanged() {
+        if uses == 0 { stop() } else { isOutdated = true }
+    }
+
     public func stop() {
+        isOutdated = false
         idle?.cancel()
         running?.end()
         running = nil
@@ -160,6 +166,7 @@ public actor ListenerHelper {
 
     private func scheduleStop() {
         idle?.cancel()
+        if uses == 0, isOutdated { return stop() }
         guard uses == 0, !isKept, running != nil else { return }
         idle = Task { [idleLimit, weak self] in
             try? await Task.sleep(for: idleLimit)

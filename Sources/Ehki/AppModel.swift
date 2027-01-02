@@ -40,6 +40,7 @@ final class AppModel {
     private(set) var isKeyboardBlocked = false
 
     let updates = Updates()
+    let modelUpdates: [Listener: ModelUpdate]
     private let store: ModelStore
     private let tinyASR: any SpeechEngine
     private let inserter: any Inserting
@@ -75,7 +76,7 @@ final class AppModel {
         settings = AppSettings(defaults: place.defaults)
         history = History(limit: settings.historyLimit, open: place.openLibrary, setAside: place.setLibraryAside)
         microphoneCheck = MicrophoneCheck(makeRecorder: place.makeMeter)
-        translation = Translation(ways: place.translators, defaults: place.defaults, open: place.openPage)
+        translation = Translation(ways: place.translators, updates: place.programUpdates, defaults: place.defaults, open: place.openPage)
         words = WordStore(file: support.appending(path: "words.json"))
         iCloud = place.iCloud.map { [words, settings, history] in
             ICloud(parts: $0, folder: support.appending(path: "Sync"), words: words, settings: settings, history: history)
@@ -93,6 +94,10 @@ final class AppModel {
             voiceModel: Bundle.main.resourceURL!.appending(path: "silero-vad-v6.2-F32.gguf"),
             speechModel: store.location(of: ModelPackage.cohere.files[0], in: .cohere), idleLimit: .seconds(15 * 60)
         ))
+        modelUpdates = [
+            .qwenCleo: Self.update(of: .qwenCleo, in: store) { [qwenCleo] in await qwenCleo.server.modelChanged() },
+            .cohere: Self.update(of: .cohere, in: store) { [cohere] in await cohere.helper.modelChanged() },
+        ]
         let recorder = place.makeRecorder(
             { @MainActor [weak self] in self?.settings.microphone },
             { [weak self] level in Task { @MainActor in self?.level = level } }
@@ -116,6 +121,19 @@ final class AppModel {
         meetingPill = MeetingPillController(model: self)
         edgeMark = EdgeMarkController(model: self)
         for listener in Listener.allCases { checkInstalled(listener) }
+        Task { [store, modelUpdates] in
+            for (listener, update) in modelUpdates {
+                if let package = listener.package { await store.settle(package) }
+                await update.check()
+            }
+        }
+    }
+
+    private static func update(of package: ModelPackage, in store: ModelStore, then finish: @escaping @Sendable () async -> Void) -> ModelUpdate {
+        ModelUpdate { store.updatePart(of: package) } install: { progress in
+            try await store.install(package, progress: progress)
+            await finish()
+        }
     }
 
     var listener: Listener {
@@ -341,6 +359,7 @@ final class AppModel {
         guard let package = listener.package else { return }
         if settings.listener == listener { settings.listener = .tinyASR }
         Task {
+            await modelUpdates[listener]?.stop()
             switch listener {
             case .tinyASR: break
             case .qwenCleo: await qwenCleo.server.stop()
@@ -433,6 +452,8 @@ final class AppModel {
             if wantsCohereLoaded { try? await cohere.prepare() }
         }
     }
+
+    var isInUse: Bool { session.isBusy || meetings.isRecording }
 
     func finishBeforeQuitting() async {
         isQuitting = true

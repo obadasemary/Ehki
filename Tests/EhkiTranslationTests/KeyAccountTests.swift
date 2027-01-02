@@ -27,6 +27,7 @@ struct KeyAccountTests {
             ["id": "claude-opus-5-6", "display_name": "Claude Opus 5.6", "capabilities": Self.level("low", "medium", "high", "xhigh", "max")],
             ["id": "claude-haiku-5-5", "display_name": "Claude Haiku 5.5", "capabilities": Self.level("low", "medium")],
             ["id": "claude-haiku-4-5", "display_name": "Claude Haiku 4.5", "capabilities": Self.level()],
+            ["id": "claude-saga-9", "display_name": "Claude Saga 9", "capabilities": Self.level("low")],
         ]]))
     }
 
@@ -80,7 +81,7 @@ struct KeyAccountTests {
         offerClaude()
         secret.write(Data(key.utf8))
         let models = try await claude().models()
-        #expect(models.map(\.id) == ["claude-haiku-5-5", "claude-haiku-4-5", "claude-opus-5-6"])
+        #expect(models.map(\.id) == ["claude-haiku-5-5", "claude-haiku-4-5", "claude-opus-5-6", "claude-saga-9"])
         #expect(models[0].efforts == [.low, .medium] && models[0].effort == .low)
         #expect(models[1].efforts.isEmpty && models[1].effort == nil)
         #expect(models[2].efforts == [.low, .medium, .high, .xhigh, .max])

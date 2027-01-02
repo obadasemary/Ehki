@@ -5,10 +5,7 @@ struct MenuContent: View {
     let model: AppModel
 
     var body: some View {
-        if let version = model.updates.waiting {
-            Button("Update to Ehki \(version)…") { model.updates.check() }
-            Divider()
-        }
+        UpdateMenu(model: model)
         Button("Open Ehki") { model.windows.show(model) }
         if !model.canListen || !model.canType {
             Button("Finish setup…") { model.windows.show(model, .home) }
@@ -37,7 +34,9 @@ struct MenuContent: View {
         WritePicker(model: model).pickerStyle(.inline)
         Divider()
         Button("How Ehki works") { model.firstRun.replay() }
-        Button("Check for updates…") { model.updates.check() }.disabled(!model.updates.canCheck)
+        if model.updates.ready == nil {
+            Button("Check for updates…") { model.updates.check() }.disabled(!model.updates.canCheck)
+        }
         Button("Settings…") { model.windows.show(model, .settings) }.keyboardShortcut(",")
         Button("Quit Ehki") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

@@ -30,6 +30,8 @@ final class TranslationAccount: Identifiable {
 
     nonisolated let id: TranslatorID
     let way: TranslationWay
+    let modelUpdate: ModelUpdate?
+    let toolUpdate: ToolUpdate?
     private(set) var state = State.disconnected
     private(set) var models: [TranslationModel] = []
     private(set) var trouble: Trouble?
@@ -46,9 +48,16 @@ final class TranslationAccount: Identifiable {
     private var connecting: Task<Void, Never>?
     @ObservationIgnored var onChange: (TranslationAccount) -> Void = { _ in }
 
-    init(_ id: TranslatorID, way: TranslationWay, defaults: UserDefaults, open: @escaping @Sendable (URL) async -> Void) {
+    init(
+        _ id: TranslatorID, way: TranslationWay, updater: (any ProgramUpdating)? = nil, defaults: UserDefaults,
+        open: @escaping @Sendable (URL) async -> Void
+    ) {
         self.id = id
         self.way = way
+        toolUpdate = updater.map { ToolUpdate(id, updater: $0, defaults: defaults) }
+        modelUpdate = if case let .download(service) = way {
+            ModelUpdate { await service.updatePart() } install: { try await service.update(progress: $0) }
+        } else { nil }
         self.defaults = defaults
         self.open = open
         func key(_ name: String) -> String { Self.key(name, for: id) }
@@ -85,6 +94,7 @@ final class TranslationAccount: Identifiable {
         await checkDownload()
         do {
             if let name = try await service.account() { state = .connected(name) }
+            await modelUpdate?.check()
         } catch {
             trouble = .keychain
         }
@@ -141,19 +151,10 @@ final class TranslationAccount: Identifiable {
                 if let problem = error as? SignInProblem { trouble = .signIn(problem) }
                 if isDownload {
                     await checkDownload()
-                    trouble = Self.trouble(downloading: error)
+                    trouble = DownloadTrouble(error).map(Trouble.download)
                 }
             }
             connecting = nil
-        }
-    }
-
-    private static func trouble(downloading error: any Error) -> Trouble? {
-        switch error {
-        case is CancellationError, URLError.cancelled: nil
-        case ModelStoreError.notEnoughSpace: .download(.noSpace)
-        case ModelStoreError.badChecksum: .download(.damaged)
-        default: .download(.stopped)
         }
     }
 
@@ -176,7 +177,9 @@ final class TranslationAccount: Identifiable {
         onChange(self)
         Task {
             do {
+                await modelUpdate?.stop()
                 let isConfirmed = try await service.disconnect()
+                toolUpdate?.forget()
                 state = .disconnected
                 models = []
                 downloaded = 0
@@ -217,6 +220,21 @@ final class TranslationAccount: Identifiable {
         let chosen = found.first { $0.id == model?.id } ?? first
         if model != chosen { model = chosen }
         return chosen
+    }
+
+    func lookForUpdates() async {
+        guard isConnected else { return }
+        await modelUpdate?.check()
+        await toolUpdate?.look()
+    }
+
+    func updateTool() {
+        toolUpdate?.start { [weak self] in await self?.loadModels() }
+    }
+
+    func openClaudeApp() {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") else { return }
+        Task { [open] in await open(app) }
     }
 
     func waitUntilDone() async {

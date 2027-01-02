@@ -30,11 +30,15 @@ struct Place {
     var meetingListener: (any MeetingListener)?
     var memory = ProcessInfo.processInfo.physicalMemory
     var translationWays: [TranslatorID: TranslationWay]?
+    var toolUpdaters: [TranslatorID: any ProgramUpdating]?
     var openPage: @Sendable (URL) async -> Void = { url in await MainActor.run { _ = NSWorkspace.shared.open(url) } }
     var canListen = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var canType = { AXIsProcessTrusted() }
     var microphones = { MicrophoneRecorder.devices.map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
     var defaultMicrophone = { AVCaptureDevice.default(for: .audio).map { Microphone(id: $0.uniqueID, name: $0.localizedName) } }
+    var programUpdates: [TranslatorID: any ProgramUpdating] {
+        toolUpdaters ?? (listensToKeys ? [.claudeCode: ProgramUpdater(.claudeCode), .antigravity: ProgramUpdater(.antigravity)] : [:])
+    }
     var translators: [TranslatorID: TranslationWay] {
         if let translationWays { return translationWays }
         guard listensToKeys else {

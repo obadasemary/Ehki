@@ -65,13 +65,13 @@ extension Demo {
                 let model = counting(items, period, limit: limit)
                 let opensSum = title == "many-7" || title == "many-narrow"
                 await save(
-                    WindowFrame(navigation: model.navigation) { NumbersPage(model: model, showsSum: opensSum) }, width: width, height: height,
+                    WindowFrame(model: model) { NumbersPage(model: model, showsSum: opensSum) }, width: width, height: height,
                     to: folder.appending(path: "\(title)-\(suffix)"), prepare: model
                 )
             }
             let end = counting(many, .thirtyDays)
             await save(
-                WindowFrame(navigation: end.navigation) { NumbersPage(model: end).defaultScrollAnchor(.bottom) }, width: 860, height: 620,
+                WindowFrame(model: end) { NumbersPage(model: end).defaultScrollAnchor(.bottom) }, width: 860, height: 620,
                 to: folder.appending(path: "many-30-end-\(suffix)"), prepare: end
             )
             let home = counting(many, .sevenDays)

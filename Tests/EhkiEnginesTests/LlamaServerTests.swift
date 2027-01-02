@@ -47,6 +47,20 @@ struct LlamaServerTests {
         await server.stop()
     }
 
+    @Test func aNewerModelIsLoadedOnlyAfterTheWorkInHand() async throws {
+        let helper = try Helper(Helper.answering)
+        let server = helper.server
+        let key = try await server.use { connection in
+            await server.modelChanged()
+            #expect(await server.isRunning)
+            return connection.key
+        }
+        #expect(await !server.isRunning)
+        #expect(try await server.use { $0.key } != key)
+        await server.modelChanged()
+        #expect(await !server.isRunning)
+    }
+
     @Test func theLoadSurvivesWhenItsOnlyCallerStopsWaiting() async throws {
         let helper = try Helper(Helper.answering)
         let only = Task { try await helper.server.use { _ in } }

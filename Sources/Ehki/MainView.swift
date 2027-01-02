@@ -4,7 +4,7 @@ struct MainView: View {
     let model: AppModel
 
     var body: some View {
-        WindowFrame(navigation: model.firstRun.isShowing ? nil : model.navigation) {
+        WindowFrame(model: model.firstRun.isShowing ? nil : model) {
             if model.firstRun.isShowing { FirstRunPage(model: model) } else { page }
         }
     }
@@ -28,13 +28,13 @@ struct MainView: View {
 }
 
 struct WindowFrame<Content: View>: View {
-    let navigation: Navigation?
+    let model: AppModel?
     @ViewBuilder let content: Content
     @State private var isNarrow = false
 
     var body: some View {
         HStack(spacing: 0) {
-            if let navigation { Sidebar(navigation: navigation, isNarrow: isNarrow) }
+            if let model { Sidebar(model: model, isNarrow: isNarrow) }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 460, minHeight: 420)
@@ -51,7 +51,7 @@ extension EnvironmentValues {
 }
 
 private struct Sidebar: View {
-    let navigation: Navigation
+    let model: AppModel
     let isNarrow: Bool
 
     var body: some View {
@@ -59,6 +59,7 @@ private struct Sidebar: View {
             brand
             ForEach(Page.top, id: \.self, content: item)
             Spacer()
+            UpdateOffer(model: model, isNarrow: isNarrow)
             ForEach(Page.bottom, id: \.self, content: item)
         }
         .padding(.horizontal, 10)
@@ -79,6 +80,8 @@ private struct Sidebar: View {
         .padding(.bottom, 12)
         .accessibilityHidden(true)
     }
+
+    private var navigation: Navigation { model.navigation }
 
     private func item(_ page: Page) -> some View {
         let isChosen = navigation.page == page

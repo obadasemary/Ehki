@@ -104,7 +104,7 @@ final class GemmaTests {
 
     @Test func aMissingModelStartsNothing() async throws {
         let gemma = try gemma(isInstalled: false)
-        #expect(gemma.account() == nil)
+        #expect(await gemma.account() == nil)
         await gemma.prepare()
         await #expect(throws: TranslationProblem.signedOut) { try await gemma.translate("نص", with: model) }
         #expect(await !gemma.server.isRunning)
@@ -127,7 +127,7 @@ final class GemmaTests {
         #expect(await gemma.server.isRunning)
         #expect(try await gemma.disconnect())
         #expect(await !gemma.server.isRunning)
-        #expect(gemma.account() == nil && gemma.downloadedPart() == 0)
+        #expect(await gemma.account() == nil && gemma.downloadedPart() == 0)
         #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "Gemma").path))
     }
 

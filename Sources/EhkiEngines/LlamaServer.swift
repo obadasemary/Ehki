@@ -15,6 +15,7 @@ public actor LlamaServer {
     private var idle: Task<Void, Never>?
     private var uses = 0
     private var isKept = false
+    private var isOutdated = false
 
     public init(executable: URL, arguments: [String], idleLimit: Duration = .seconds(15 * 60)) {
         self.executable = executable
@@ -29,7 +30,7 @@ public actor LlamaServer {
         idle?.cancel()
         defer {
             uses -= 1
-            if uses == 0 { scheduleStop() }
+            if uses == 0 { isOutdated ? stop() : scheduleStop() }
         }
         return try await work(connect())
     }
@@ -64,7 +65,12 @@ public actor LlamaServer {
         throw CancellationError()
     }
 
+    public func modelChanged() {
+        if uses == 0 { stop() } else { isOutdated = true }
+    }
+
     public func stop() {
+        isOutdated = false
         starting?.cancel()
         starting = nil
         idle?.cancel()

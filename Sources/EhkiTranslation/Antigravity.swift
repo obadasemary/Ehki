@@ -116,7 +116,7 @@ public actor Antigravity: ProgramTranslationService, AnsweringService {
                 "--log-file", log.path,
             ],
             input: JSONEncoder().encode(Question(message: .init(content: input))) + Data("\n".utf8), folder: work,
-            limit: limit
+            environment: ProgramKind.antigravity.quiet, limit: limit
         )
         running += 1
         let end: Result<ProgramAnswer, any Error>
@@ -143,9 +143,13 @@ public actor Antigravity: ProgramTranslationService, AnsweringService {
         var found: [(id: String, name: String, efforts: Set<String>)] = []
         for line in list.split(separator: "\n") {
             let parts = line.split(separator: "\t").map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 2, let dash = parts[0].lastIndex(of: "-"), let bracket = parts[1].lastIndex(of: "("),
+            guard parts.count == 2 else { continue }
+            guard let dash = parts[0].lastIndex(of: "-"), let bracket = parts[1].lastIndex(of: "("),
                   let effort = TranslationEffort(rawValue: String(parts[0][parts[0].index(after: dash)...]))
-            else { continue }
+            else {
+                if !parts[0].contains("orchestrator") { found.append((parts[0], parts[1], [])) }
+                continue
+            }
             let id = String(parts[0][..<dash])
             if let index = found.firstIndex(where: { $0.id == id }) {
                 found[index].efforts.insert(effort.rawValue)
@@ -198,7 +202,7 @@ public actor Antigravity: ProgramTranslationService, AnsweringService {
     }
 
     private func run(_ program: URL, _ arguments: [String]) async throws -> ProgramAnswer {
-        try await runner.run(ProgramCall(program: program, arguments: arguments, folder: folder.empty("errands"))) { _ in }
+        try await runner.run(ProgramCall(program: program, arguments: arguments, folder: folder.empty("errands"), environment: ProgramKind.antigravity.quiet)) { _ in }
     }
 
     private static func shown(_ program: URL) -> String { (program.path as NSString).abbreviatingWithTildeInPath }

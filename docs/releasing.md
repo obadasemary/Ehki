@@ -46,7 +46,7 @@ Add `TIMESTAMP=1` to also get Apple's date on each signature, as a real release 
 ## Release
 
 1. Be on `main`, with everything committed and pushed. The script refuses anything else uncommitted.
-2. Run `make test`.
+2. Write what is new in `docs/releases/<version>.md` and `docs/releases/<version>.ar.md`, and commit them. The update window shows the Arabic one when Ehki is in Arabic. Run `make test`.
 3. Build it and have Apple check it. This sends the app to Apple and waits, usually a few minutes:
 
    ```
@@ -69,7 +69,7 @@ Do these in order. People's copies read `appcast.xml` from `main`, so the downlo
    ```
    git tag v0.1.0
    git push origin v0.1.0
-   gh release create v0.1.0 build/release/Ehki-0.1.0.dmg build/release/Ehki-0.1.0.zip --verify-tag --title "Ehki 0.1.0" --notes-file <notes>
+   gh release create v0.1.0 build/release/Ehki-0.1.0.dmg build/release/Ehki-0.1.0.zip --verify-tag --title "Ehki 0.1.0" --notes-file docs/releases/0.1.0.md
    ```
 
 2. Download both again from the release page and check that they are the same files:

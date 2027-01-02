@@ -26,6 +26,8 @@ step "Checking"
 [ -n "$DRY_RUN" ] || [ -n "$PROFILE" ] || stop "Give the notary profile: PROFILE=<keychain profile>, or try DRY_RUN=1"
 [ -n "$ICLOUD" ] || stop "Give the iCloud profile: ICLOUD=<file>.provisionprofile, or ICLOUD=none for a release without iCloud"
 [ "$ICLOUD" = none ] || [ -f "$ICLOUD" ] || stop "No iCloud profile at $ICLOUD"
+NOTES="docs/releases/$VERSION"
+[ -s "$NOTES.md" ] && [ -s "$NOTES.ar.md" ] || stop "Write what is new in $NOTES.md and $NOTES.ar.md"
 [ -z "$(git status --porcelain)" ] || stop "There are uncommitted changes. Commit them or set them aside first."
 [ "$(git rev-parse --is-shallow-repository)" = false ] || stop "This is a shallow copy, so the build number would be wrong. Run git fetch --unshallow."
 [ -n "$DRY_RUN" ] || [ "$(git branch --show-current)" = main ] || stop "Release from main."
@@ -99,12 +101,14 @@ limited "$TOOLS/sign_update" --account "$ACCOUNT" --verify "$ZIP" "$SIGNATURE" |
 echo "Signed, and the signature holds."
 
 step "Writing the update entry"
-/usr/bin/python3 - "$OUT/appcast.xml" "$VERSION" "$BUILD" "$REPO" "$ZIP" "$SIGNATURE" "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" <<'PY'
+/usr/bin/python3 - "$OUT/appcast.xml" "$VERSION" "$BUILD" "$REPO" "$ZIP" "$SIGNATURE" "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" "$NOTES" <<'PY'
 import os
 import sys
 import xml.etree.ElementTree as tree
 from email.utils import formatdate
-out, version, build, repo, archive, signature, system = sys.argv[1:]
+from xml.sax.saxutils import escape
+out, version, build, repo, archive, signature, system, notes = sys.argv[1:]
+news = {language: escape(open(notes + end, encoding="utf-8").read().strip()) for language, end in (("en", ".md"), ("ar", ".ar.md"))}
 item = f"""    <item>
       <title>Ehki {version}</title>
       <link>{repo}/releases/tag/v{version}</link>
@@ -112,7 +116,8 @@ item = f"""    <item>
       <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>{system}</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <sparkle:releaseNotesLink>{repo}/releases/tag/v{version}</sparkle:releaseNotesLink>
+      <description xml:lang="en" sparkle:format="markdown">{news["en"]}</description>
+      <description xml:lang="ar" sparkle:format="markdown">{news["ar"]}</description>
       <pubDate>{formatdate(localtime=False, usegmt=False)}</pubDate>
       <enclosure url="{repo}/releases/download/v{version}/{os.path.basename(archive)}" sparkle:edSignature="{signature}" length="{os.path.getsize(archive)}" type="application/octet-stream" />
     </item>

@@ -111,6 +111,8 @@ public protocol DownloadedTranslationService: TranslationService {
     var spaceNeeded: Int64 { get }
     func downloadedPart() async -> Double
     func install(progress: @escaping @Sendable (Double) -> Void) async throws -> String
+    func updatePart() async -> Double?
+    func update(progress: @escaping @Sendable (Double) -> Void) async throws
 }
 
 public enum TranslationWay: Sendable {

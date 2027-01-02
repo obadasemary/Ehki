@@ -79,6 +79,7 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 - A meeting is recorded only when you start it. Its sound is saved on your Mac, encrypted and left out of Time Machine, and is deleted 7 days after the transcript is ready. It is never sent. Notes are off until you choose who writes them; then the text of the transcript goes to that account.
 - History keeps only text and how long it took, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
 - The network is used to download QwenCleo, Cohere 2B or Gemma 4 when you ask for it, and to check GitHub for a new version once a day. You can turn that check off.
+- If you connected Claude Code or Antigravity, opening that part of Settings asks the tool's download page for the newest version, at most once a day. Nothing about you is sent, and it is updated only when you press **Update**.
 - If you connect ChatGPT and turn on **Write in English**, the text of each dictation that has Arabic in it is sent to OpenAI under your own account, and Ehki asks OpenAI not to store it. Sound is never sent, and neither is text for a password field. The sign-in is kept in your Keychain, and **Disconnect** removes it.
 - In the official release you can keep a copy in your own iCloud: words, settings and numbers, and separately your history and the text of your meetings. All are off until you turn them on. [How it works](docs/icloud.md).
 

@@ -13,10 +13,10 @@ final class Translation {
 
     private let defaults: UserDefaults
 
-    init(ways: [TranslatorID: TranslationWay], defaults: UserDefaults, open: @escaping @Sendable (URL) async -> Void) {
+    init(ways: [TranslatorID: TranslationWay], updates: [TranslatorID: any ProgramUpdating] = [:], defaults: UserDefaults, open: @escaping @Sendable (URL) async -> Void) {
         self.defaults = defaults
         let accounts = TranslatorID.allCases.compactMap { id in
-            ways[id].map { TranslationAccount(id, way: $0, defaults: defaults, open: open) }
+            ways[id].map { TranslationAccount(id, way: $0, updater: updates[id], defaults: defaults, open: open) }
         }
         self.accounts = accounts
         isOn = defaults.bool(forKey: "translatesToEnglish")

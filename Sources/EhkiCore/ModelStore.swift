@@ -18,11 +18,13 @@ public struct ModelFile: Equatable, Sendable {
 public struct ModelPackage: Equatable, Sendable {
     public let folder: String
     public let files: [ModelFile]
+    public let firstFiles: [ModelFile]
     public var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
 
-    public init(folder: String, files: [ModelFile]) {
+    public init(folder: String, files: [ModelFile], firstFiles: [ModelFile]? = nil) {
         self.folder = folder
         self.files = files
+        self.firstFiles = firstFiles ?? files
     }
 
     public static let qwenCleo: ModelPackage = {
@@ -68,6 +70,12 @@ extension Listener {
     }
 }
 
+public enum ModelState: Sendable {
+    case absent
+    case outdated
+    case current
+}
+
 public enum ModelStoreError: Error, Equatable {
     case notEnoughSpace(needed: Int64)
     case badChecksum
@@ -90,49 +98,140 @@ public actor ModelStore {
     }
 
     public nonisolated func location(of file: ModelFile, in package: ModelPackage) -> URL {
-        folder.appending(path: package.folder).appending(path: file.name)
+        home(of: package).appending(path: file.name)
     }
 
-    public nonisolated func isInstalled(_ package: ModelPackage) -> Bool {
-        package.files.allSatisfy { Self.size(of: location(of: $0, in: package)) == $0.bytes }
+    public nonisolated func state(of package: ModelPackage) -> ModelState {
+        let home = home(of: package)
+        let checked = checkedFiles(of: package, in: home)
+        guard package.files.allSatisfy({ checked[$0.name]?.bytes == Self.size(of: home.appending(path: $0.name)) }) else { return .absent }
+        return package.files.allSatisfy { checked[$0.name]?.sha256 == $0.sha256 } ? .current : .outdated
     }
 
-    public nonisolated func downloadedPart(of package: ModelPackage) -> Double {
-        let have = package.files.reduce(Int64(0)) { $0 + max(Self.size(of: location(of: $1, in: package)), Self.size(of: part(of: $1, in: package))) }
-        return min(1, Double(have) / Double(package.bytes))
+    public nonisolated func isInstalled(_ package: ModelPackage) -> Bool { state(of: package) != .absent }
+
+    public nonisolated func downloadedPart(of package: ModelPackage) -> Double { part(of: package, in: home(of: package)) }
+
+    public nonisolated func updatePart(of package: ModelPackage) -> Double? {
+        state(of: package) == .outdated ? part(of: package, in: nextHome(of: package)) : nil
     }
 
     public func install(_ package: ModelPackage, progress: @escaping @Sendable (Double) -> Void) async throws {
-        try FileManager.default.createDirectory(at: folder.appending(path: package.folder), withIntermediateDirectories: true)
-        let missing = package.files.filter { Self.size(of: location(of: $0, in: package)) != $0.bytes }
-        let needed = missing.reduce(Int64(0)) { $0 + $1.bytes - Self.size(of: part(of: $1, in: package)) }
+        let home = home(of: package)
+        switch state(of: package) {
+        case .current: progress(1)
+        case .absent: try await fetch(package, into: home, progress: progress)
+        case .outdated:
+            let next = nextHome(of: package)
+            try prepare(next, for: package, from: home)
+            try await fetch(package, into: next, progress: progress)
+            try Task.checkCancellation()
+            guard renamex_np(next.path, home.path, UInt32(RENAME_SWAP)) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        }
+        settle(package)
+    }
+
+    public func settle(_ package: ModelPackage) {
+        let state = state(of: package)
+        guard state != .absent else { return }
+        let home = home(of: package)
+        let saved = CheckedFiles(in: home)
+        if package.files.contains(where: { saved[$0.name] == nil }) { try? checkedFiles(of: package, in: home).save(in: home) }
+        for folder in otherHomes(of: package) where state == .current || folder.lastPathComponent != nextHome(of: package).lastPathComponent {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    public func remove(_ package: ModelPackage) throws {
+        for folder in [home(of: package)] + otherHomes(of: package) where FileManager.default.fileExists(atPath: folder.path) {
+            try FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    private nonisolated func home(of package: ModelPackage) -> URL { folder.appending(path: package.folder) }
+
+    private nonisolated func checkedFiles(of package: ModelPackage, in home: URL) -> CheckedFiles {
+        var checked = CheckedFiles(in: home)
+        for file in package.firstFiles where checked[file.name] == nil && Self.size(of: home.appending(path: file.name)) == file.bytes {
+            checked[file.name] = .init(file)
+        }
+        return checked
+    }
+
+    private nonisolated func nextHome(of package: ModelPackage) -> URL {
+        let pins = SHA256.hash(data: Data(package.files.map(\.sha256).joined().utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: package.folder + Self.nextMark + pins)
+    }
+
+    private nonisolated func otherHomes(of package: ModelPackage) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { $0.hasPrefix(package.folder + Self.nextMark) }.map { folder.appending(path: $0) }
+    }
+
+    private nonisolated func part(of package: ModelPackage, in home: URL) -> Double {
+        let have = package.files.reduce(Int64(0)) { have, file in
+            let place = home.appending(path: file.name)
+            return have + max(Self.size(of: place), Self.size(of: Self.part(of: place)))
+        }
+        return min(1, Double(have) / Double(package.bytes))
+    }
+
+    private func prepare(_ next: URL, for package: ModelPackage, from home: URL) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: next, withIntermediateDirectories: true)
+        let old = checkedFiles(of: package, in: home)
+        var checked = CheckedFiles(in: next)
+        for file in package.files where old[file.name]?.sha256 == file.sha256 && checked[file.name] == nil {
+            let place = next.appending(path: file.name)
+            try? files.removeItem(at: place)
+            try files.copyItem(at: home.appending(path: file.name), to: place)
+            checked[file.name] = .init(file)
+        }
+        try checked.save(in: next)
+    }
+
+    private func fetch(_ package: ModelPackage, into home: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
+        let files = FileManager.default
+        try files.createDirectory(at: home, withIntermediateDirectories: true)
+        var checked = checkedFiles(of: package, in: home)
+        let missing = package.files.filter { file in
+            Self.size(of: home.appending(path: file.name)) != file.bytes || checked[file.name]?.sha256 != file.sha256
+        }
+        for file in missing {
+            let part = Self.part(of: home.appending(path: file.name))
+            let started = checked[part.lastPathComponent]?.sha256 ?? package.firstFiles.first { $0.name == file.name }?.sha256
+            guard started != file.sha256 else { continue }
+            try? files.removeItem(at: part)
+        }
+        let needed = missing.reduce(Int64(0)) { $0 + $1.bytes - Self.size(of: Self.part(of: home.appending(path: $1.name))) }
         guard freeSpace(folder) > needed + 1_000_000_000 else { throw ModelStoreError.notEnoughSpace(needed: needed) }
         var finished = package.bytes - missing.reduce(Int64(0)) { $0 + $1.bytes }
         for file in missing {
             let done = finished
-            let part = part(of: file, in: package)
+            let final = home.appending(path: file.name)
+            let part = Self.part(of: final)
+            checked[part.lastPathComponent] = .init(file)
+            try checked.save(in: home)
             try await download(file, to: part) { progress(Double(done + $0) / Double(package.bytes)) }
-            guard try await Self.checksum(of: part) == file.sha256 else {
-                try FileManager.default.removeItem(at: part)
+            let isRight = try await Self.checksum(of: part) == file.sha256
+            checked[part.lastPathComponent] = nil
+            guard isRight else {
+                try files.removeItem(at: part)
+                try checked.save(in: home)
                 throw ModelStoreError.badChecksum
             }
-            let final = location(of: file, in: package)
-            try? FileManager.default.removeItem(at: final)
-            try FileManager.default.moveItem(at: part, to: final)
+            try? files.removeItem(at: final)
+            try files.moveItem(at: part, to: final)
+            checked[file.name] = .init(file)
+            try checked.save(in: home)
             finished += file.bytes
         }
         progress(1)
     }
 
-    public func remove(_ package: ModelPackage) throws {
-        let folder = folder.appending(path: package.folder)
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
-        try FileManager.default.removeItem(at: folder)
-    }
+    private static let nextMark = ".next-"
 
-    private nonisolated func part(of file: ModelFile, in package: ModelPackage) -> URL {
-        location(of: file, in: package).appendingPathExtension("part")
-    }
+    private static func part(of file: URL) -> URL { file.appendingPathExtension("part") }
 
     private func download(_ file: ModelFile, to part: URL, progress: @escaping @Sendable (Int64) -> Void) async throws {
         if !FileManager.default.fileExists(atPath: part.path) {
@@ -179,6 +278,39 @@ public actor ModelStore {
 
     public static let diskSpace: @Sendable (URL) -> Int64 = { url in
         (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
+    }
+}
+
+private struct CheckedFiles {
+    struct File: Codable {
+        let bytes: Int64
+        let sha256: String
+
+        init(_ file: ModelFile) {
+            bytes = file.bytes
+            sha256 = file.sha256
+        }
+    }
+
+    private static let name = "checked.json"
+    private var files: [String: File]
+
+    init(in home: URL) {
+        files = (try? JSONDecoder().decode([String: File].self, from: Data(contentsOf: home.appending(path: Self.name)))) ?? [:]
+    }
+
+    subscript(name: String) -> File? {
+        get { files[name] }
+        set { files[name] = newValue }
+    }
+
+    func save(in home: URL) throws {
+        let place = home.appending(path: Self.name)
+        guard !files.isEmpty else {
+            try? FileManager.default.removeItem(at: place)
+            return
+        }
+        try JSONEncoder().encode(files).write(to: place, options: .atomic)
     }
 }
 
