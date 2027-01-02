@@ -36,7 +36,7 @@ struct WordsPage: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch)
-                    .tint(Palette.on)
+                    .tint(Palette.accent)
                 }
             }
             HStack(spacing: 8) {
@@ -66,7 +66,7 @@ struct WordsPage: View {
             Rows {
                 ForEach(model.words.words) { word in
                     HStack(spacing: 12) {
-                        Text(verbatim: TextDirection.isolated(word.written)).fontWeight(.semibold)
+                        Text(verbatim: TextDirection.isolated(word.written)).fontWeight(.semibold).foregroundStyle(Palette.ink)
                         Spacer(minLength: 8)
                         Text(verbatim: TextDirection.isolated(word.heard.joined(separator: "، ")))
                             .font(.system(size: 13)).foregroundStyle(Palette.dim)
@@ -75,6 +75,7 @@ struct WordsPage: View {
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
+                    .foregroundStyle(Palette.dim)
                 }
             }
         }
@@ -157,7 +158,7 @@ private struct WordEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(isNew ? "Add a word" : "Edit a word").fontWeight(.semibold)
-            Field("Write it as") {
+            Field("Write it as", isFocused: isTyping) {
                 TextField("Write it as", text: $written, prompt: Text(verbatim: "Kubernetes")).textFieldStyle(.plain)
                     .multilineTextAlignment(.leading).focused($isTyping)
             }

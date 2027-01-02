@@ -388,3 +388,16 @@
 "%@ could not be removed. Try again." = "%@ ما اتمسحش. جرب تاني.";
 "Written as spoken: %@ is not on this Mac" = "اتكتب زي ما اتقال: %@ مش على الماك";
 "Written as spoken: a number was missing" = "اتكتب زي ما اتقال: فيه رقم ناقص";
+"Look" = "الشكل";
+"Theme" = "الألوان";
+"Light or dark" = "فاتح ولا غامق";
+"Match the Mac" = "زي الماك";
+"Light" = "فاتح";
+"Dark" = "غامق";
+"The Dock icon stays the same." = "أيقونة احكي في الـ Dock بتفضل زي ما هي.";
+"Nabra" = "نبرة";
+"Sand" = "رمل";
+"Hibiscus" = "كركديه";
+"Ink" = "حبر";
+"Ready" = "جاهز";
+"Not ready" = "لسه مش جاهز";

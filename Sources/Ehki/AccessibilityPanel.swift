@@ -61,9 +61,8 @@ final class AccessibilityPanel: NSObject, NSWindowDelegate {
         panel.title = String(localized: "Accessibility")
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
-        panel.backgroundColor = NSColor(Palette.background)
         let content = FirstClickView(
-            rootView: AccessibilityPanelView(firstRun: model.firstRun) { [weak self] in self?.fit($0) }.followsAppLanguage()
+            rootView: AccessibilityPanelView(firstRun: model.firstRun) { [weak self] in self?.fit($0) }.followsAppLanguage().themed(model.settings)
         )
         content.sizingOptions = [.intrinsicContentSize]
         let size = CGSize(width: AccessibilityPanelView.width, height: content.fittingSize.height)

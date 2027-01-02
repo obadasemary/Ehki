@@ -24,7 +24,7 @@ struct TranslationSettings: View {
             Rows {
                 if translation.chosen.isReady {
                     Setting(title: "Write in English", detail: "Only dictations with Arabic in them are translated.") {
-                        Toggle("Write in English", isOn: $translation.isOn).toggleStyle(.switch).tint(Palette.on)
+                        Toggle("Write in English", isOn: $translation.isOn).toggleStyle(.switch).tint(Palette.accent)
                     }
                 }
                 if translation.choices.count > 1 {
@@ -136,7 +136,7 @@ private struct TranslationAccountCard: View {
         case .connecting where account.isDownload:
             row(Text(account.id.offer)) {
                 VStack(alignment: .trailing, spacing: 4) {
-                    ProgressView(value: account.downloaded).frame(width: 90)
+                    ProgressView(value: account.downloaded).tint(Palette.accent).frame(width: 90)
                     HStack {
                         if account.downloaded < 1 {
                             Text(account.downloaded, format: .percent.precision(.fractionLength(0))).monospacedDigit()
@@ -180,7 +180,7 @@ private struct TranslationAccountCard: View {
                 if account.isDownload { removeButton } else { Button("Disconnect") { account.disconnect() }.buttonStyle(.ehkiDanger) }
                 if canSwitch {
                     Toggle(isOn: Binding(get: { account.isSwitchedOn }, set: { account.switchOn($0) })) { Text("Use \(account.id.name)") }
-                        .toggleStyle(.switch).tint(Palette.on).labelsHidden()
+                        .toggleStyle(.switch).tint(Palette.accent).labelsHidden()
                 }
             }
         case .disconnecting:
@@ -349,10 +349,9 @@ struct TranslationResult: View {
     let wasWritten: Bool
 
     var body: some View {
-        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityHidden(true)
         if wasWritten { Text(reason).minimumScaleFactor(0.8) } else { Text("Not translated or written. Your text is ready") }
         if problem == .overLimit, wasWritten, asked.usagePage != nil {
-            Button("Manage usage") { model.manageUsage(asked) }.controlSize(.small)
+            Button("Manage usage") { model.manageUsage(asked) }
         }
     }
 

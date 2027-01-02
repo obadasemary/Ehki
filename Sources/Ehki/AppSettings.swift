@@ -65,6 +65,8 @@ final class AppSettings {
             }
         }
     }
+    var theme: ThemeName { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
+    var lightOrDark: LightOrDark { didSet { defaults.set(lightOrDark.rawValue, forKey: "lightOrDark") } }
     var hidesFromDock: Bool { didSet { defaults.set(hidesFromDock, forKey: "hidesFromDock") } }
     var finishedSetup: Bool { didSet { defaults.set(finishedSetup, forKey: "finishedSetup") } }
 
@@ -85,6 +87,8 @@ final class AppSettings {
         keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
         keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
+        theme = defaults.string(forKey: "theme").flatMap(ThemeName.init) ?? .nabra
+        lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .system
         hidesFromDock = defaults.bool(forKey: "hidesFromDock")
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }

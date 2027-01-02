@@ -388,3 +388,16 @@
 "Written as spoken: %@ is not on this Mac" = "Escrito como falado: %@ não está neste Mac";
 "Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac." = "Sua voz nunca sai deste Mac. A rede é usada para baixar modelos, procurar atualizações e, só se você ligar “Escrever em inglês”, enviar texto ao tradutor escolhido, a menos que ele funcione neste Mac.";
 "Written as spoken: a number was missing" = "Escrito como falado: faltava um número";
+"Look" = "Aparência";
+"Theme" = "Tema";
+"Light or dark" = "Claro ou escuro";
+"Match the Mac" = "Igual ao Mac";
+"Light" = "Claro";
+"Dark" = "Escuro";
+"The Dock icon stays the same." = "O ícone do Dock continua o mesmo.";
+"Nabra" = "Nabra";
+"Sand" = "Areia";
+"Hibiscus" = "Hibisco";
+"Ink" = "Tinta";
+"Ready" = "Pronto";
+"Not ready" = "Ainda não está pronto";

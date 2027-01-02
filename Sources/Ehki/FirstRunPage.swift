@@ -8,7 +8,7 @@ struct FirstRunPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !firstRun.isReplaying { StepRow(current: firstRun.step).padding(.top, 14) }
+            if !firstRun.isReplaying { StepRow(current: firstRun.step).frame(maxWidth: 628).padding(.top, 4).padding(.bottom, 10) }
             Group {
                 switch firstRun.step {
                 case .look: LookStep(model: model)
@@ -17,10 +17,10 @@ struct FirstRunPage: View {
                 case .tryIt: TryItStep(model: model)
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: 628, maxHeight: .infinity)
+            Palette.line.frame(height: 1)
             buttons
         }
-        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
     }
 
@@ -39,7 +39,7 @@ struct FirstRunPage: View {
             }
         }
         .padding(.horizontal, 22)
-        .padding(.vertical, 16)
+        .padding(.vertical, 13)
     }
 }
 
@@ -51,7 +51,7 @@ private struct StepRow: View {
             row(showsAllNames: true)
             row(showsAllNames: false)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 24)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(current.title)
         .accessibilityValue(Text(verbatim: "\(current.rawValue + 1)/\(FirstRunFlow.Step.allCases.count)"))
@@ -68,7 +68,7 @@ private struct StepRow: View {
                 .foregroundStyle(step == current ? Palette.ink : Palette.dim)
             }
         }
-        .font(.system(size: 12))
+        .font(.system(size: 12.5))
     }
 
     private func dot(_ step: FirstRunFlow.Step) -> some View {
@@ -81,8 +81,8 @@ private struct StepRow: View {
             }
         }
         .frame(width: 20, height: 20)
-        .background(isDone ? Palette.good : .clear, in: .circle)
-        .overlay(Circle().strokeBorder(isDone ? Palette.good : step == current ? Palette.ink : Palette.line))
+        .background(isDone ? Palette.accent : .clear, in: .circle)
+        .overlay(Circle().strokeBorder(isDone ? .clear : step == current ? Palette.ink : Palette.line, lineWidth: step == current ? 1.5 : 1))
     }
 }
 
@@ -108,7 +108,7 @@ private struct PermissionRow: View {
             Text(reason).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if isAllowed {
-                Label("Allowed", systemImage: "checkmark").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.good).fixedSize()
+                Label("Allowed", systemImage: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.good).fixedSize()
             } else if showsButton {
                 Button("Allow…", action: ask).buttonStyle(.ehkiMain)
             }
@@ -118,11 +118,13 @@ private struct PermissionRow: View {
 
 private struct MicrophoneRow: View {
     let model: AppModel
+    @Environment(\.isNarrow) private var isNarrow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            MicrophonePicker(model: model, showsName: true).labelsHidden().fixedSize()
-            MicrophoneLevel(model: model)
+        let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            MicrophoneLevel(model: model, look: .mark).frame(maxWidth: .infinity, alignment: .leading)
+            MicrophonePicker(model: model, showsName: true).labelsHidden().frame(maxWidth: 220, alignment: isNarrow ? .leading : .trailing)
         }
     }
 }
@@ -188,17 +190,18 @@ private struct TryItStep: View {
             if model.firstRun.access.state == .keysFailed { KeysNotice(model: model) }
             Text(verbatim: model.howToSpeak).foregroundStyle(Palette.dim)
             TextEditor(text: $practice)
-                .font(.system(size: 16))
+                .font(.system(size: 17))
                 .scrollContentBackground(.hidden)
                 .focused($isInBox)
                 .overlay(alignment: .topLeading) {
                     if practice.isEmpty {
-                        Text("Your words land here").font(.system(size: 16)).foregroundStyle(Palette.dim).padding(.leading, 5)
+                        Text("Your words land here").font(.system(size: 17)).foregroundStyle(Palette.dim).padding(.leading, 5)
                             .allowsHitTesting(false).accessibilityHidden(true)
                     }
                 }
-                .frame(height: 96)
-                .card(padding: 10)
+                .frame(height: 76)
+                .card(padding: 14)
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isInBox ? Palette.accent : .clear))
                 .accessibilityLabel("Practice text")
             switch trial {
             case .ready: EmptyView()
@@ -208,8 +211,8 @@ private struct TryItStep: View {
             case .missedTheBox:
                 Notice(Text("That did not land in the box. Click inside it, then try again."))
             case .arrived:
-                Label("It works. That is all.", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.good)
+                Label("It works. That is all.", systemImage: "checkmark")
+                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.good)
                 Button("Want better English words? See Listeners") { model.firstRun.seeListeners() }.buttonStyle(.ehkiSmall)
             }
         }

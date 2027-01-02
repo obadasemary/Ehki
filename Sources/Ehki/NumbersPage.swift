@@ -17,8 +17,9 @@ struct NumbersPage: View {
 
     var body: some View {
         PageView(title: "Numbers") {
-            if !history.tallies.isEmpty { periods }
+            if isNarrow, !history.tallies.isEmpty { periodMenu }
         } content: {
+            if !isNarrow, !history.tallies.isEmpty { periods }
             HistoryProblem(history: history)
             if !history.tallies.isEmpty {
                 if history.limit == .off {
@@ -34,19 +35,19 @@ struct NumbersPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in history.refresh() }
     }
 
-    @ViewBuilder
-    private var periods: some View {
-        let picker = Picker("Period", selection: Binding(get: { period }, set: { model.navigation.period = $0 })) {
+    private var chosenPeriod: Binding<Numbers.Period> { Binding(get: { period }, set: { model.navigation.period = $0 }) }
+
+    private var periodMenu: some View {
+        Picker("Period", selection: chosenPeriod) {
             ForEach(offered, id: \.self) { Text($0.title).tag($0) }
         }
-        .labelsHidden().fixedSize()
-        if isNarrow {
-            picker.pickerStyle(.menu)
-        } else {
-            ViewThatFits(in: .horizontal) {
-                picker.pickerStyle(.segmented)
-                picker.pickerStyle(.menu)
-            }
+        .labelsHidden().fixedSize().pickerStyle(.menu)
+    }
+
+    private var periods: some View {
+        ViewThatFits(in: .horizontal) {
+            Segments(title: "Period", selection: chosenPeriod, choices: offered.map { ($0, Text($0.title)) }, isWide: true)
+            periodMenu
         }
     }
 
@@ -80,13 +81,20 @@ struct NumbersPage: View {
             SectionTitle(title("When you wrote", numbers))
             WhenCard(numbers: numbers)
         }
-        if numbers.dictations > 0 {
-            SectionTitle(title("Words by app", numbers))
-            AppsCard(numbers: numbers)
-        }
-        if let percent = numbers.arabicPercent {
-            SectionTitle(title("Letters written", numbers))
-            LettersCard(arabic: percent)
+        let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        layout {
+            if numbers.dictations > 0 {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(title("Words by app", numbers))
+                    AppsCard(numbers: numbers)
+                }
+            }
+            if let percent = numbers.arabicPercent {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(title("Letters written", numbers))
+                    LettersCard(arabic: percent)
+                }
+            }
         }
         VStack(alignment: .leading, spacing: 3) {
             if numbers.dictations > 0, numbers.dictations < Numbers.enoughForChart { Text("The chart appears after 10 dictations.") }
@@ -96,6 +104,8 @@ struct NumbersPage: View {
             Text("Counted on this Mac, from the history you keep. What you delete is no longer counted. Nothing is sent.")
         }
         .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 2)
+        .padding(.top, 4)
     }
 
     private func title(_ name: LocalizedStringKey, _ numbers: Numbers) -> Text {
@@ -115,7 +125,7 @@ private struct TimeSavedCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Time saved").font(.system(size: 12)).foregroundStyle(Palette.dim)
                 if saved >= 60 {
-                    Text(verbatim: saved.longTime).font(.system(size: 30, weight: .bold))
+                    Text(verbatim: saved.longTime).font(.system(size: 32, weight: .bold).monospacedDigit())
                 } else {
                     Text(saved > 0 ? "Less than a minute" : "None. At your typing speed, typing is as quick.").fontWeight(.semibold)
                 }
@@ -154,8 +164,7 @@ private struct TimeSavedCard: View {
             .padding(.top, 4)
         }
         .padding(12)
-        .background(Palette.background, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line))
+        .inset()
     }
 
     private var speed: Binding<Int> {
@@ -179,7 +188,7 @@ private struct Tiles: View {
     let numbers: Numbers
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 126), spacing: 10, alignment: .top)], spacing: 10) {
             if numbers.dictations > 0 {
                 tile("Words written", numbers.words.plain)
                 tile("Dictations", numbers.dictations.plain)
@@ -211,7 +220,7 @@ private struct Tiles: View {
     private func tile(_ name: LocalizedStringKey, _ value: String, _ details: [String] = [], names period: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(name).font(.system(size: 12)).foregroundStyle(Palette.dim)
-            Text(verbatim: value).font(.system(size: 20, weight: .semibold))
+            Text(verbatim: value).font(.system(size: 21, weight: .bold).monospacedDigit())
             ForEach(details, id: \.self) { Text(verbatim: $0).font(.system(size: 12)).foregroundStyle(Palette.dim) }
         }
         .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
@@ -249,11 +258,12 @@ private struct WhenCard: View {
     }
 
     private func column(_ bar: Numbers.Bar, most: Int, showsValue: Bool, name: String, side: Alignment) -> some View {
-        VStack(spacing: 4) {
+        let corner = numbers.bars.count > 31 ? 2.0 : 5
+        return VStack(spacing: 4) {
             small(showsValue ? bar.words.plain : "")
-            UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
-                .fill(bar.words > 0 ? Palette.voice : Palette.line)
-                .frame(maxWidth: 46).frame(height: bar.words > 0 ? max(4, Self.height * Double(bar.words) / Double(most)) : 2)
+            UnevenRoundedRectangle(topLeadingRadius: corner, topTrailingRadius: corner)
+                .fill(bar.words > 0 ? Palette.accent : Palette.line)
+                .frame(maxWidth: 40).frame(height: bar.words > 0 ? max(4, Self.height * Double(bar.words) / Double(most)) : 2)
             small(name, side)
         }
         .frame(maxWidth: .infinity)
@@ -324,7 +334,7 @@ private struct AppsCard: View {
                 Text(verbatim: words.plain).monospacedDigit().foregroundStyle(Palette.dim)
             }
             .font(.system(size: 13))
-            if let share { ShareBar(parts: [(Palette.voice, share), (Palette.line, 1 - share)]) }
+            if let share { ShareBar(parts: [(Palette.accent, share), (Palette.ink.faded(0.12), 1 - share)]) }
         }
         .help(Text(verbatim: spokenCount(words, dictations)))
         .accessibilityElement(children: .ignore)
@@ -336,11 +346,11 @@ private struct LettersCard: View {
     let arabic: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            ShareBar(parts: [(Palette.voice, Double(arabic) / 100), (Palette.dim, Double(100 - arabic) / 100)], height: 10)
-            HStack(spacing: 18) {
-                name(Text("Arabic: \(arabic.percent)"), Palette.voice)
-                name(Text("English: \((100 - arabic).percent)"), Palette.dim)
+        VStack(alignment: .leading, spacing: 12) {
+            ShareBar(parts: [(Palette.arabic, Double(arabic) / 100), (Palette.english, Double(100 - arabic) / 100)], height: 12, gap: 2)
+            VStack(alignment: .leading, spacing: 5) {
+                name(Text("Arabic: \(arabic.percent)"), Palette.arabic)
+                name(Text("English: \((100 - arabic).percent)"), Palette.english)
             }
             .font(.system(size: 13))
         }
@@ -348,27 +358,30 @@ private struct LettersCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func name(_ text: Text, _ color: Color) -> some View {
+    private func name(_ text: Text, _ color: ThemeColor) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
+            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10).accessibilityHidden(true)
             text
         }
     }
 }
 
 private struct ShareBar: View {
-    let parts: [(color: Color, share: Double)]
+    let parts: [(color: ThemeColor, share: Double)]
     var height = 6.0
+    var gap = 0.0
 
     var body: some View {
         GeometryReader { space in
             let shown = parts.filter { $0.share > 0 }
-            let width = max(0, space.size.width - 2 * Double(shown.count - 1))
-            HStack(spacing: 2) {
+            let width = max(0, space.size.width - gap * Double(shown.count - 1))
+            HStack(spacing: gap) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, part in
-                    RoundedRectangle(cornerRadius: 2).fill(part.color).frame(width: width * part.share)
+                    Rectangle().fill(part.color).frame(width: width * part.share)
                 }
             }
+            .frame(maxHeight: .infinity)
+            .clipShape(.capsule)
         }
         .frame(height: height)
         .accessibilityHidden(true)

@@ -48,7 +48,7 @@ struct FixPage: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Field("It should be") {
+            Field("It should be", isFocused: isTyping) {
                 TextField("It should be", text: $correction).textFieldStyle(.plain).multilineTextAlignment(.leading).focused($isTyping).onSubmit(save)
             }
             if let result {
@@ -59,7 +59,7 @@ struct FixPage: View {
                 .card()
             }
             Toggle("Remember it next time", isOn: Binding(get: { remembers }, set: { remembers = $0; hasChosen = true }))
-                .toggleStyle(.switch).tint(Palette.on)
+                .toggleStyle(.switch).tint(Palette.accent)
             if remembers { SpellingsField(spellings: $spellings) }
             OrdinaryWarning(spellings: spellings)
         }
@@ -123,10 +123,12 @@ struct OrdinaryWarning: View {
 
 struct Field<Content: View>: View {
     let title: LocalizedStringKey
+    let isFocused: Bool
     let content: Content
 
-    init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringKey, isFocused: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.isFocused = isFocused
         self.content = content()
     }
 
@@ -137,18 +139,18 @@ struct Field<Content: View>: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                .background(Palette.card, in: .rect(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.line))
+                .field(isFocused: isFocused)
         }
     }
 }
 
 struct SpellingsField: View {
     @Binding var spellings: [String]
+    @FocusState private var isTyping: Bool
     @State private var another = ""
 
     var body: some View {
-        Field("Heard as") {
+        Field("Heard as", isFocused: isTyping) {
             Wrap(spacing: 6) {
                 ForEach(spellings, id: \.self) { spelling in
                     HStack(spacing: 5) {
@@ -159,10 +161,10 @@ struct SpellingsField: View {
                     .font(.system(size: 13))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.line))
+                    .background(Palette.wash, in: .rect(cornerRadius: 6))
                 }
                 TextField("Another spelling", text: $another, prompt: Text("+ Another spelling"))
-                    .textFieldStyle(.plain).multilineTextAlignment(.leading).frame(width: 150).onSubmit(add)
+                    .textFieldStyle(.plain).multilineTextAlignment(.leading).frame(width: 150).focused($isTyping).onSubmit(add)
                     .onChange(of: another) { if another.contains(where: { "،,".contains($0) }) { add() } }
             }
         }
@@ -235,8 +237,8 @@ private struct WordButtons: View {
             .backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
                 GeometryReader { space in
                     ForEach(spots(in: layouts, space).filter { selection?.contains($0.id) == true }) { spot in
-                        RoundedRectangle(cornerRadius: 5).fill(Palette.voiceBackground)
-                            .strokeBorder(Palette.voice, lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 5).fill(Palette.wash)
+                            .strokeBorder(Palette.accent, lineWidth: 1.5)
                             .frame(width: spot.frame.width + 5, height: spot.frame.height + 4)
                             .position(x: spot.frame.midX, y: spot.frame.midY)
                     }
@@ -264,7 +266,7 @@ private struct WordButtons: View {
         var end = fix.text.startIndex
         for token in fix.tokens {
             let isChosen = selection?.contains(token.id) == true
-            let word = Text(verbatim: token.text).foregroundStyle(isChosen ? Palette.voiceText : Palette.ink)
+            let word = Text(verbatim: token.text).foregroundStyle(isChosen ? Palette.link : Palette.ink)
             sentence = sentence + Text(verbatim: String(fix.text[end..<token.range.lowerBound]))
                 + (token.isJoiner ? word : word.customAttribute(Mark(id: token.id)))
             end = token.range.upperBound

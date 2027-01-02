@@ -7,6 +7,7 @@ struct HistoryPage: View {
     @State private var search = ""
     @State private var opened: Dictation.ID?
     @State private var deleting: Dictation?
+    @FocusState private var isSearching: Bool
 
     init(model: AppModel, opened: Dictation.ID? = nil) {
         self.model = model
@@ -52,6 +53,7 @@ struct HistoryPage: View {
             TextField("Search", text: $search, prompt: Text(verbatim: TextDirection.isolated(String(localized: "Search. Spelling variants of Arabic words match too"))))
                 .multilineTextAlignment(.leading)
                 .textFieldStyle(.plain)
+                .focused($isSearching)
             if !search.isEmpty {
                 Button("Clear search", systemImage: "xmark.circle.fill") { search = "" }
                     .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
@@ -60,12 +62,11 @@ struct HistoryPage: View {
         .font(.system(size: 13))
         .padding(.horizontal, 11)
         .frame(minHeight: 34)
-        .background(Palette.card, in: .rect(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.line))
+        .field(isFocused: isSearching)
     }
 
     private var list: some View {
-        LazyVStack(alignment: .leading, spacing: 14) {
+        LazyVStack(alignment: .leading, spacing: 10) {
             ForEach(days) { day in
                 SectionTitle(title(of: day.id))
                 Rows {
@@ -96,13 +97,11 @@ struct HistoryPage: View {
             if isOpen {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("As heard").font(.system(size: 12)).foregroundStyle(Palette.dim)
-                    Spoken(dictation.heard).textSelection(.enabled)
+                    Spoken(dictation.heard).font(.system(size: 14.5)).textSelection(.enabled)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.background, in: .rect(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line))
+                .inset()
                 HStack(spacing: 8) {
                     Button("Copy") { model.copy(dictation.text) }.buttonStyle(.ehkiSmall)
                     Button("Fix a word") { model.navigation.fix(dictation) }.buttonStyle(.ehkiSmall)

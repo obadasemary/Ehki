@@ -38,15 +38,16 @@ struct ListenerCards: View {
             }
             extra().buttonStyle(.ehkiSmall)
         }
-        .padding(12)
-        .background(Palette.card, in: .rect(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(isChosen ? Palette.voice : Palette.line, lineWidth: isChosen ? 1.5 : 1))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Palette.card, in: .rect(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isChosen ? Palette.accent : Palette.line, lineWidth: isChosen ? 1.5 : 1))
     }
 
     private func description(_ title: String, _ detail: LocalizedStringKey, _ size: LocalizedStringKey, isChosen: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isChosen ? Palette.voice : Palette.dim)
+                .foregroundStyle(isChosen ? Palette.accent : Palette.dim)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
@@ -66,7 +67,7 @@ struct ListenerCards: View {
         case .absent: Button("Download") { model.install(listener) }
         case let .running(progress):
             VStack(alignment: .trailing, spacing: 4) {
-                ProgressView(value: progress).frame(width: 90)
+                ProgressView(value: progress).tint(Palette.accent).frame(width: 90)
                 HStack {
                     Text(progress, format: .percent.precision(.fractionLength(0))).font(.caption).monospacedDigit()
                     Button("Pause") { model.pauseDownload(of: listener) }.controlSize(.small)
@@ -84,7 +85,7 @@ struct ListenerCards: View {
         case let .failed(reason):
             VStack(alignment: .trailing, spacing: 4) {
                 Button("Try again") { model.install(listener) }
-                Text(reason).font(.caption).foregroundStyle(.red).frame(width: 150).multilineTextAlignment(.trailing)
+                Text(reason).font(.caption).foregroundStyle(Palette.danger).frame(width: 150).multilineTextAlignment(.trailing)
             }
         }
     }

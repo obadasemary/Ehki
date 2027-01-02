@@ -58,7 +58,7 @@ final class PillController {
         let point = (spot?.caret ?? spot?.field ?? spot?.window).map { CGPoint(x: $0.midX, y: $0.midY) } ?? NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrame(PillSpot.frame(size: CGSize(width: 420, height: 64), near: spot, in: area), display: true)
+            panel.setFrame(PillSpot.frame(size: PillView.space, near: spot, in: area), display: true)
         }
         panel.orderFrontRegardless()
     }
@@ -82,7 +82,7 @@ final class PillController {
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        panel.contentView = FirstClickView(rootView: PillView(model: model).followsAppLanguage())
+        panel.contentView = FirstClickView(rootView: PillView(model: model).followsAppLanguage().themed(model.settings))
         return panel
     }
 }
@@ -92,77 +92,107 @@ final class FirstClickView<Content: View>: NSHostingView<Content> {
 }
 
 struct PillView: View {
+    static let space = CGSize(width: 580, height: 80)
+
     let model: AppModel
     var sample: DictationSession.Phase?
     var sampleProblem: TranslationProblem?
+    var sampleMark: PillMark.Still?
 
     private var phase: DictationSession.Phase { sample ?? model.session.phase }
+    private var problem: TranslationProblem? { sampleProblem ?? model.session.translationProblem }
 
     var body: some View {
-        HStack(spacing: 10) {
-            switch phase {
-            case .idle:
-                if model.isHinting {
-                    Image(systemName: "hand.tap").foregroundStyle(Palette.voice)
-                    Text("Keep holding while you speak, or press twice")
-                }
-            case .starting:
-                ProgressView().controlSize(.small)
-            case .listening:
-                Circle().fill(.red).frame(width: 8, height: 8)
-                if model.isKeyboardBlocked {
-                    Text("Another app blocks the keyboard")
-                } else {
-                    LevelBars(level: model.level).foregroundStyle(Palette.voice)
-                    target
-                    if model.session.willTranslate { Text("In English").foregroundStyle(.secondary) }
-                    if let start = model.startedAt {
-                        Text(start, style: .timer).monospacedDigit().foregroundStyle(.secondary)
-                    }
-                }
-                if model.session.isHandsFree || model.isKeyboardBlocked {
-                    Button("Cancel") { model.cancel() }.controlSize(.small)
-                    Button("Finish") { model.toggleFromMenu() }.controlSize(.small)
-                }
-            case .working:
-                if model.isPressIgnored {
-                    notListening
-                    Text("Not listening. Still writing the last one…")
-                } else {
-                    ProgressView().controlSize(.small)
-                    if model.session.isTranslating {
-                        Text("\(model.translation.namedInPill) is translating…")
-                    } else {
-                        Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
-                    }
-                }
-            case let .finished(outcome):
-                if model.isPressIgnored {
-                    notListening
-                    Text("Not listening")
-                    if case .written(.inserted, _) = outcome, model.session.translationProblem == nil {} else { result(outcome) }
-                } else {
-                    result(outcome)
+        let isShown = phase != .idle || model.isHinting
+        HStack(spacing: 11) {
+            if isShown {
+                PillMark(state: mark, still: sampleMark) { [model] in Double(model.level.loudness) }.padding(.trailing, -1)
+            }
+            words
+        }
+        .buttonStyle(.ehkiRound)
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Palette.ink)
+        .lineLimit(1)
+        .padding(.leading, 7)
+        .padding(.trailing, phase == .starting ? 8 : hasButton ? 11 : 17)
+        .frame(height: 50)
+        .background { Capsule().fill(Palette.card).shadow(color: .black.opacity(0.28), radius: 7, y: 4) }
+        .overlay(Capsule().strokeBorder(Palette.ink.faded(0.22)))
+        .opacity(isShown ? 1 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var mark: MarkState {
+        switch phase {
+        case .idle, .starting: .starting
+        case .listening: .recording
+        case .working: model.isPressIgnored ? .problem : model.session.isTranslating ? .translating : .thinking
+        case let .finished(outcome): model.isPressIgnored ? .problem : Self.mark(outcome, hasProblem: problem != nil)
+        }
+    }
+
+    private static func mark(_ outcome: DictationSession.Outcome, hasProblem: Bool) -> MarkState {
+        switch outcome {
+        case .written(.inserted, _), .written(.pasted, _): hasProblem ? .problem : .done
+        case .written, .microphoneFailed, .listenerFailed: .problem
+        case .noSpeech, .cancelled: .nothing
+        }
+    }
+
+    private var hasButton: Bool {
+        switch phase {
+        case .idle, .starting, .working: false
+        case .listening: model.session.isHandsFree || model.isKeyboardBlocked
+        case .finished(.written(.inserted, _)): problem == .overLimit
+        case let .finished(outcome): ![.noSpeech, .microphoneFailed].contains(outcome)
+        }
+    }
+
+    @ViewBuilder
+    private var words: some View {
+        switch phase {
+        case .idle:
+            if model.isHinting { Text("Keep holding while you speak, or press twice") }
+        case .starting: EmptyView()
+        case .listening:
+            if model.isKeyboardBlocked {
+                Text("Another app blocks the keyboard")
+            } else {
+                target
+                if model.session.willTranslate { Text("In English").foregroundStyle(Palette.dim) }
+                if let start = model.startedAt {
+                    Text(start, style: .timer).monospacedDigit().foregroundStyle(Palette.dim)
                 }
             }
+            if model.session.isHandsFree || model.isKeyboardBlocked {
+                Button("Cancel") { model.cancel() }
+                Button("Finish") { model.toggleFromMenu() }.buttonStyle(.ehkiRoundMain)
+            }
+        case .working:
+            if model.isPressIgnored {
+                Text("Not listening. Still writing the last one…")
+            } else if model.session.isTranslating {
+                Text("\(model.translation.namedInPill) is translating…")
+            } else {
+                Text(model.session.isListenerLoading ? "\(model.session.listener.name) is still loading…" : "Writing…")
+            }
+        case let .finished(outcome):
+            if model.isPressIgnored {
+                Text("Not listening")
+                if case .written(.inserted, _) = outcome, problem == nil {} else { result(outcome) }
+            } else {
+                result(outcome)
+            }
         }
-        .font(.system(size: 13, weight: .medium))
-        .lineLimit(1)
-        .padding(.horizontal, 16)
-        .frame(height: 38)
-        .background(.regularMaterial, in: .capsule)
-        .overlay(Capsule().strokeBorder(.primary.opacity(0.12)))
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
-        .opacity(phase == .idle && !model.isHinting ? 0 : 1)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
     private func result(_ outcome: DictationSession.Outcome) -> some View {
-        switch (outcome, sampleProblem ?? model.session.translationProblem) {
+        switch (outcome, problem) {
         case let (.written(insertion, _), problem?):
             TranslationResult(model: model, problem: problem, wasWritten: [.inserted, .pasted].contains(insertion))
-            if insertion == .pasted ? problem != .overLimit : insertion != .inserted { copyButton }
+            if insertion == .pasted ? problem != .overLimit : insertion != .inserted { copyButton(isMain: insertion != .pasted) }
         default: plainResult(outcome)
         }
     }
@@ -171,29 +201,25 @@ struct PillView: View {
     private func plainResult(_ outcome: DictationSession.Outcome) -> some View {
         switch outcome {
         case let .written(.inserted, usedBackup):
-            Image(systemName: "checkmark").foregroundStyle(.green).accessibilityLabel("Done")
-            if usedBackup { Text("\(model.session.listener.name) did not answer, so TinyASR wrote this") }
+            if usedBackup {
+                Text("\(model.session.listener.name) did not answer, so TinyASR wrote this")
+            } else {
+                Text("Done").fontWeight(.semibold).foregroundStyle(Palette.good)
+            }
         case let .written(.pasted, usedBackup):
-            Image(systemName: "checkmark").foregroundStyle(.green)
             Text(usedBackup ? "Pasted, using TinyASR" : "Pasted")
-            copyButton
+            copyButton(isMain: false)
         case .written(.refused, _), .written(.unconfirmed, _):
-            Image(systemName: "doc.on.clipboard")
             Text("Not written. Your text is ready")
-            copyButton
-        case .noSpeech:
-            Image(systemName: "waveform.slash")
-            Text("No speech heard")
-        case .microphoneFailed:
-            Image(systemName: "mic.slash.fill").foregroundStyle(.red)
-            Text("The microphone did not start")
+            copyButton(isMain: true)
+        case .noSpeech: Text("No speech heard")
+        case .microphoneFailed: Text("The microphone did not start")
         case .listenerFailed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             Text("Could not turn this into text")
-            Button("Retry") { model.session.retry() }.controlSize(.small)
+            Button("Retry") { model.session.retry() }.buttonStyle(.ehkiRoundMain)
         case .cancelled:
             Text("Cancelled")
-            Button("Undo") { model.session.undo() }.controlSize(.small)
+            Button("Undo") { model.session.undo() }
         }
     }
 
@@ -203,42 +229,20 @@ struct PillView: View {
         if !place.takesText {
             Text("Click where you want to write")
         } else if let name = place.appName {
-            if let id = place.appBundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+            HStack(spacing: 7) {
+                if let id = place.appBundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                }
+                Text(verbatim: name)
             }
-            Text(verbatim: name)
         }
     }
 
-    private var notListening: some View {
-        Image(systemName: "mic.slash.fill").foregroundStyle(.orange).accessibilityHidden(true)
-    }
-
-    private var copyButton: some View {
+    private func copyButton(isMain: Bool) -> some View {
         Button("Copy") {
             model.copyLast()
             model.session.dismiss()
         }
-        .controlSize(.small)
-    }
-}
-
-private struct LevelBars: View {
-    let level: Float
-    private static let weights: [Float] = [0.5, 0.8, 1, 0.75, 0.45]
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Self.weights.indices, id: \.self) { index in
-                Capsule().frame(width: 3, height: height(Self.weights[index]))
-            }
-        }
-        .frame(height: 20)
-        .animation(.easeOut(duration: 0.1), value: level)
-        .accessibilityHidden(true)
-    }
-
-    private func height(_ weight: Float) -> CGFloat {
-        4 + CGFloat(level.loudness * weight) * 16
+        .buttonStyle(isMain ? .ehkiRoundMain : .ehkiRound)
     }
 }

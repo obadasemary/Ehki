@@ -18,8 +18,7 @@ struct EhkiApp: App {
         MenuBarExtra {
             MenuContent(model: delegate.model)
         } label: {
-            Image(systemName: delegate.model.session.isBusy ? "waveform.circle.fill" : "waveform")
-                .accessibilityLabel("Ehki")
+            MenuBarLabel(session: delegate.model.session)
         }
         .commands {
             CommandGroup(replacing: .newItem) {}

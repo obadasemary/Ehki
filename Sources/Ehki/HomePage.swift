@@ -6,23 +6,35 @@ struct HomePage: View {
     @Environment(\.isNarrow) private var isNarrow
     @State private var isTesting = false
 
+    private var isReady: Bool {
+        model.canListen && model.canType && !model.isKeyboardBlocked && model.firstRun.access.state != .keysFailed
+    }
+
     var body: some View {
-        PageView(title: "Home") {
+        PageScroll {
+            hero
             Problems(model: model)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 facts
-                if isTesting { MicrophoneLevel(model: model) }
+                if isTesting {
+                    Palette.line.frame(height: 1)
+                    MicrophoneLevel(model: model).padding(.vertical, 10)
+                }
             }
-            .card()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .card(padding: 0)
             SectionTitle("Today")
             today
             if model.history.wordsThisWeek > 0 {
                 Button { model.navigation.go(to: .numbers) } label: {
                     HStack(spacing: 5) {
-                        Text("\(model.history.wordsThisWeek) words this week").font(.system(size: 13))
+                        Text("\(model.history.wordsThisWeek) words this week").font(.system(size: 13, weight: .medium))
                         Image(systemName: "chevron.forward").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
                     }
-                    .foregroundStyle(Palette.dim)
+                    .foregroundStyle(Palette.link)
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 3)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -31,39 +43,78 @@ struct HomePage: View {
         }
     }
 
+    private var hero: some View {
+        HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isReady ? "Ready" : "Not ready").font(.system(size: 34, weight: .bold)).accessibilityAddTraits(.isHeader)
+                if isReady {
+                    Text(verbatim: model.howToSpeak).foregroundStyle(Palette.dim).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            MarkView(form: .large, size: isNarrow ? 112 : 168, isBroken: !isReady)
+                .padding(isNarrow ? 4 : 8)
+                .background { Glow() }
+        }
+        .padding(.bottom, 2)
+    }
+
     private var facts: some View {
-        let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-        return layout {
-            fact("Keys for speaking") {
-                Button { model.windows.show(model, .settings) } label: { Text(verbatim: SpeakingKeys.title(of: model.settings.speakingKeys)) }
+        let layout = isNarrow ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return VStack(spacing: 0) {
+            layout {
+                fact("Keys for speaking") {
+                    Button { model.windows.show(model, .settings) } label: { Text(verbatim: SpeakingKeys.title(of: model.settings.speakingKeys)) }
+                        .buttonStyle(.ehkiSmall)
+                }
+                divider
+                fact("Microphone") {
+                    fitting(MicrophonePicker(model: model, showsName: true).help(Text(verbatim: model.microphoneName)))
+                    Button(isTesting ? "Stop" : "Test") { isTesting.toggle() }
+                        .buttonStyle(.ehkiSmall).disabled(!model.canListen)
+                }
             }
-            divider
-            fact("Microphone") {
-                MicrophonePicker(model: model, showsName: true)
-                Button(isTesting ? "Stop" : "Test") { isTesting.toggle() }
-                    .buttonStyle(.ehkiSmall).disabled(!model.canListen)
+            Palette.line.frame(height: 1)
+            layout {
+                fact("Listener") { fitting(ListenerPicker(model: model)) }
+                divider
+                fact("Write") { fitting(WritePicker(model: model)) }
             }
-            divider
-            fact("Listener") { ListenerPicker(model: model) }
-            divider
-            fact("Write") { WritePicker(model: model) }
         }
         .labelsHidden()
         .pickerStyle(.menu)
-        .buttonStyle(.borderless)
     }
 
     @ViewBuilder
     private var divider: some View {
-        if !isNarrow { Palette.line.frame(width: 1, height: 42) }
+        if isNarrow {
+            Palette.line.frame(height: 1)
+        } else {
+            Palette.line.frame(width: 1).frame(maxHeight: .infinity).padding(.horizontal, 12)
+        }
+    }
+
+    private func fitting(_ picker: some View) -> some View {
+        picker.frame(idealWidth: 100, maxWidth: .infinity, alignment: .trailing)
     }
 
     private func fact(_ title: LocalizedStringKey, @ViewBuilder value: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 12)).foregroundStyle(Palette.dim)
-            HStack(spacing: 6) { value() }.frame(minHeight: 26)
+        let name = Text(title).font(.system(size: 13)).foregroundStyle(Palette.dim)
+        let value = HStack(spacing: 6) { value() }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                name.fixedSize()
+                Spacer(minLength: 0)
+                value
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                name
+                value
+            }
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 46)
     }
 
     @ViewBuilder
@@ -85,8 +136,21 @@ struct HomePage: View {
         } else if history.hasLoaded, history.problem == nil {
             EmptyMessage(
                 symbol: "waveform", title: Text("Nothing yet today"),
-                detail: Text(verbatim: model.howToSpeak)
+                detail: isReady ? nil : Text(verbatim: model.howToSpeak)
             )
+        }
+    }
+}
+
+private struct Glow: View {
+    @Environment(\.themeColors) private var colors
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if contrast != .increased {
+            let color = Color(hex: colors.glow)
+            EllipticalGradient(colors: [color.opacity(0.62), color.opacity(0)], center: .center)
+            .padding(-8)
         }
     }
 }

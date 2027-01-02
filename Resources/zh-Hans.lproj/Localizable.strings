@@ -388,3 +388,16 @@
 "Written as spoken: %@ is not on this Mac" = "已按原话书写：%@ 不在这台 Mac 上";
 "Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac." = "您的声音绝不会离开这台 Mac。网络仅用于下载模型、检查更新，以及在您开启“用英语书写”时将文字发送给您选择的翻译服务（在这台 Mac 上运行的除外）。";
 "Written as spoken: a number was missing" = "已按原话书写：译文缺少数字";
+"Look" = "外观";
+"Theme" = "主题";
+"Light or dark" = "浅色或深色";
+"Match the Mac" = "跟随 Mac";
+"Light" = "浅色";
+"Dark" = "深色";
+"The Dock icon stays the same." = "程序坞图标保持不变。";
+"Nabra" = "Nabra";
+"Sand" = "沙";
+"Hibiscus" = "洛神花";
+"Ink" = "墨";
+"Ready" = "已就绪";
+"Not ready" = "尚未就绪";

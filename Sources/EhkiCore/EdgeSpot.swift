@@ -9,7 +9,7 @@ public enum ScreenEdge: String, CaseIterable, Codable, Sendable {
 }
 
 public struct EdgeSpot: Codable, Equatable, Sendable {
-    public static let longest = 56.0
+    public static let longest = 64.0
     private static let margin = 8.0
     private static let gap = 8.0
 

@@ -23,7 +23,7 @@ struct EdgeMarkSetting: View {
 
     var body: some View {
         Setting(title: "Mark on the edge of the screen", detail: "Shows that Ehki is ready. Click it to speak, and drag it to move it.") {
-            Toggle("Mark on the edge of the screen", isOn: $choice.isShown).toggleStyle(.switch).tint(Palette.on)
+            Toggle("Mark on the edge of the screen", isOn: $choice.isShown).toggleStyle(.switch).tint(Palette.accent)
         }
         if choice.isShown {
             Setting(title: "Which edge") {

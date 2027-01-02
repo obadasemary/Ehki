@@ -16,7 +16,7 @@ struct KeysSetting: View {
             ForEach(model.settings.speakingKeys) { row($0) }
             if recorder.isRecording {
                 HStack(spacing: 10) {
-                    Image(systemName: "keyboard").foregroundStyle(Palette.voice).accessibilityHidden(true)
+                    Image(systemName: "keyboard").foregroundStyle(Palette.accent).accessibilityHidden(true)
                     if recorder.recording.isEmpty {
                         Text("Press the keys together, then release")
                     } else {

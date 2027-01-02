@@ -28,7 +28,7 @@ final class AppModel {
     let cohere: CohereDictation
     private(set) var session: DictationSession!
     private(set) var firstRun: FirstRun!
-    private(set) var level: Float = 0
+    @ObservationIgnored private(set) var level: Float = 0
     private(set) var startedAt: Date?
     private(set) var downloads: [Listener: Download] = [:]
     private(set) var canListen = false

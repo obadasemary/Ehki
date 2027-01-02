@@ -13,7 +13,7 @@ final class FakePermissions {
 
 extension Demo {
     static var isFirstRun: Bool { ProcessInfo.processInfo.environment["EHKI_FIRST_RUN"] != nil }
-    private static var isShooting: Bool { ProcessInfo.processInfo.environment["EHKI_SHOTS"] != nil }
+    static var isShooting: Bool { ProcessInfo.processInfo.environment["EHKI_SHOTS"] != nil }
 
     static func withoutTouchingTheMac(_ place: Place) -> Place {
         var place = place
@@ -65,8 +65,8 @@ extension Demo {
         panel.setFrameOrigin(NSPoint(x: -4000, y: -4000))
         panel.orderFrontRegardless()
         try? await Task.sleep(for: .milliseconds(400))
-        func click(_ fromBottom: Double) async {
-            let x = AppLanguage.isArabic ? content.bounds.width - 40 : 40
+        func click(_ fromStart: Double, _ fromBottom: Double) async {
+            let x = AppLanguage.isArabic ? content.bounds.width - fromStart : fromStart
             for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let event = NSEvent.mouseEvent(
                     with: kind, location: NSPoint(x: x, y: fromBottom), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -81,9 +81,9 @@ extension Demo {
             print(name, model.firstRun.access.state, "active", NSApp.isActive, "key", panel.isKeyWindow, "size", panel.frame.size, "top", panel.frame.maxY)
         }
         report("before")
-        await click(61)
+        await click(211, 62)
         report("clicked not in the list")
-        await click(29)
+        await click(190, 28)
         report("clicked already on")
         permissions.canType = true
         model.checkPermissions()
@@ -97,7 +97,7 @@ extension Demo {
         for name in [isDark ? NSAppearance.Name.darkAqua : .aqua] {
             NSApp.appearance = NSAppearance(named: name)
             let suffix = "\(AppLanguage.code)-\(name == .aqua ? "light" : "dark")"
-            func page(_ name: String, _ model: AppModel, width: Double = 860) async {
+            func page(_ name: String, _ model: AppModel, width: Double = 800) async {
                 await save(MainView(model: model), width: width, height: 620, to: folder.appending(path: "\(name)-\(suffix).png"))
             }
             func panel(_ name: String, _ model: AppModel) async {
@@ -153,7 +153,7 @@ extension Demo {
             let done = allow(listen: true, type: true).0
             done.firstRun.hear(.finished(.written(.inserted, usedBackup: false)), inBox: true)
             await save(
-                MainView(model: done), width: 860, height: 620, to: folder.appending(path: "4-try-arrived-\(suffix).png"),
+                MainView(model: done), width: 800, height: 620, to: folder.appending(path: "4-try-arrived-\(suffix).png"),
                 typing: "ابعتلي الـ screenshot قبل الاجتماع."
             )
 

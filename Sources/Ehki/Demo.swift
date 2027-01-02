@@ -59,6 +59,7 @@ private actor QuietMicrophone: Recording {
 enum Demo {
     static let folder = ProcessInfo.processInfo.environment["EHKI_DEMO"]
     static var isOn: Bool { folder != nil }
+    static var theme = ProcessInfo.processInfo.environment["EHKI_THEME"]
     private static var suites: [String] = []
 
     private static func quit() -> Never {
@@ -73,6 +74,7 @@ enum Demo {
         let suite = "ehki.demo.\(UUID().uuidString)"
         suites.append(suite)
         let defaults = UserDefaults(suiteName: suite)!
+        defaults.set(theme, forKey: "theme")
         let place = Place(
             folder: URL(filePath: folder!).appending(path: UUID().uuidString), defaults: defaults, listensToKeys: false,
             showsEdgeMark: ProcessInfo.processInfo.environment["EHKI_SHOTS"] == nil,
@@ -83,14 +85,18 @@ enum Demo {
         return withoutTouchingTheMac(place)
     }
 
-    static func makeModel() -> AppModel { isFirstRun ? firstRun() : full() }
+    static func makeModel() -> AppModel {
+        stayBehind()
+        let wanted = ProcessInfo.processInfo.environment
+        return wanted["EHKI_MOTION"] != nil || wanted["EHKI_LOOK"] == "menubar" ? moving() : isFirstRun ? firstRun() : full()
+    }
 
     private static let pills: [DictationSession.Phase] = [
         .listening, .working, .finished(.written(.pasted, usedBackup: false)), .finished(.written(.refused, usedBackup: false)),
         .finished(.cancelled), .finished(.listenerFailed), .finished(.noSpeech),
     ]
 
-    private static func full(finished: Bool = true) -> AppModel {
+    static func full(finished: Bool = true) -> AppModel {
         let items = samples()
         let model = AppModel(place: place { MemoryLibrary(items) })
         model.settings.finishedSetup = finished
@@ -125,12 +131,20 @@ enum Demo {
     }
 
     static func run(_ model: AppModel) {
+        if ProcessInfo.processInfo.environment["EHKI_MOTION"] != nil {
+            stayInBackground()
+            Task {
+                await measureMotion(model)
+                quit()
+            }
+            return
+        }
         guard let output = ProcessInfo.processInfo.environment["EHKI_SHOTS"] else {
             model.start()
             model.windows.show(model)
             return
         }
-        NSApp.setActivationPolicy(.accessory)
+        stayInBackground()
         print("direction", NSApp.userInterfaceLayoutDirection.rawValue, "menu", NSApp.mainMenu?.items.map(\.title) ?? [])
         Task {
             if ProcessInfo.processInfo.environment["EHKI_TRY"] != nil {
@@ -139,6 +153,9 @@ enum Demo {
             }
             if isFirstRun {
                 await shootFirstRun(into: URL(filePath: output))
+            } else if ProcessInfo.processInfo.environment["EHKI_LOOK"] != nil {
+                if ProcessInfo.processInfo.environment["EHKI_LOOK"] == "menubar" { await shootMenuBar(model, into: URL(filePath: output)) }
+                await shootLook(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_GEMMA_SHOTS"] != nil {
                 for name in [NSAppearance.Name.aqua, .darkAqua] {
                     NSApp.appearance = NSAppearance(named: name)
@@ -178,11 +195,11 @@ enum Demo {
             }
         }
         print("key", window.isKeyWindow, "active", NSApp.isActive)
-        await click(isArabic ? 770 : 90, 60)
+        await click(isArabic ? 710 : 90, 92)
         print("sidebar click works", model.navigation.page == .home)
         model.navigation.fix(model.history.today.last!)
         try? await Task.sleep(for: .milliseconds(300))
-await click(isArabic ? 577 : 426, 141)
+        await click(isArabic ? 523 : 432, 126)
         try? await Task.sleep(for: .milliseconds(300))
         print("typing in", window.firstResponder.map { String(describing: type(of: $0)) } ?? "")
         (window.firstResponder as? NSTextView)?.insertText("deploy", replacementRange: NSRange(location: NSNotFound, length: 0))
@@ -213,7 +230,7 @@ await click(isArabic ? 577 : 426, 141)
         for name in [NSAppearance.Name.aqua, .darkAqua] {
             NSApp.appearance = NSAppearance(named: name)
             let suffix = "\(language)-\(name == .aqua ? "light" : "dark")"
-            for width in [860.0, 480.0] {
+            for width in [800.0, 480.0] {
                 let size = width > 500 ? suffix : "\(suffix)-narrow"
                 for page in Page.allCases {
                     let model = full()
@@ -234,14 +251,14 @@ await click(isArabic ? 577 : 426, 141)
             mixed.navigation.go(to: .history)
             await save(
                 PageFrame(model: mixed) { FixPage(model: mixed, dictation: samples()[6], selection: 2...3, correction: "PR") },
-                width: 860, height: 620, to: folder.appending(path: "fix-mixed-\(suffix).png")
+                width: 800, height: 620, to: folder.appending(path: "fix-mixed-\(suffix).png")
             )
             let warned = full()
             warned.navigation.go(to: .history)
             let ordinary = samples()[4]
             await save(
                 PageFrame(model: warned) { FixPage(model: warned, dictation: ordinary, selection: 2...2, correction: "copy") },
-                width: 860, height: 620, to: folder.appending(path: "fix-ordinary-\(suffix).png")
+                width: 800, height: 620, to: folder.appending(path: "fix-ordinary-\(suffix).png")
             )
             let open = samples()
             let opened = AppModel(place: place { MemoryLibrary(open) })
@@ -249,19 +266,19 @@ await click(isArabic ? 577 : 426, 141)
             opened.navigation.go(to: .history)
             await save(
                 PageFrame(model: opened) { HistoryPage(model: opened, opened: open[1].id) },
-                width: 860, height: 700, to: folder.appending(path: "history-open-\(suffix).png"), prepare: opened
+                width: 800, height: 700, to: folder.appending(path: "history-open-\(suffix).png"), prepare: opened
             )
             let adding = full()
             adding.navigation.go(to: .words)
             await save(
                 PageFrame(model: adding) { WordsPage(model: adding, editing: adding.words.words[0]) },
-                width: 860, height: 780, to: folder.appending(path: "words-edit-\(suffix).png")
+                width: 800, height: 780, to: folder.appending(path: "words-edit-\(suffix).png")
             )
             for page in [Page.home, .history, .words] {
                 let empty = AppModel(place: place { MemoryLibrary() })
                 empty.settings.finishedSetup = true
                 empty.navigation.go(to: page)
-                await save(empty, width: 860, height: 620, to: folder.appending(path: "\(page)-empty-\(suffix).png"))
+                await save(empty, width: 800, height: 620, to: folder.appending(path: "\(page)-empty-\(suffix).png"))
             }
             let ready = place { MemoryLibrary() }
             for package in [ModelPackage.qwenCleo, .cohere] { fake(package, in: ready.folder) }
@@ -269,17 +286,23 @@ await click(isArabic ? 577 : 426, 141)
             installed.settings.finishedSetup = true
             installed.settings.listener = .cohere
             installed.navigation.go(to: .settings)
-            await save(installed, width: 860, height: 1180, to: folder.appending(path: "settings-installed-\(suffix).png"))
+            await save(installed, width: 800, height: 1180, to: folder.appending(path: "settings-installed-\(suffix).png"))
+            await save(
+                MainView(model: installed), width: 800, height: 980, to: folder.appending(path: "settings-listeners-\(suffix).png"), prepare: installed
+            ) { installed.navigation.wantsListeners = true }
+            await save(
+                MainView(model: installed), width: 800, height: 980, to: folder.appending(path: "settings-end-\(suffix).png"), prepare: installed
+            ) { installed.navigation.wantsTranslation = true }
             let broken = AppModel(place: place({ throw LibraryError.keyMissing }, allowed: false))
             broken.settings.finishedSetup = true
-            await save(broken, width: 860, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
+            await save(broken, width: 800, height: 620, to: folder.appending(path: "home-problems-\(suffix).png"))
             await savePills(to: folder.appending(path: "pills-\(suffix).png"))
             await saveMarks(to: folder.appending(path: "marks-\(suffix).png"))
             await shootTranslation(suffix, into: folder)
         }
     }
 
-    private static func ways(problem: (any Error)? = nil, gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B")) -> [TranslatorID: TranslationWay] {
+    static func ways(problem: (any Error)? = nil, gemma: DemoTranslation = DemoTranslation(answers: "Gemma 4 12B")) -> [TranslatorID: TranslationWay] {
         let claude = DemoTranslation(answers: "~/.local/bin/claude", modelName: "Claude Example", problem: problem)
         let antigravity = DemoTranslation(answers: "~/.local/bin/agy", modelName: "Gemini Example", problem: problem)
         return [
@@ -324,7 +347,7 @@ await click(isArabic ? 577 : 426, 141)
     }
 
     private static func shootGemma(_ suffix: String, into folder: URL) async {
-        for width in [860.0, 480.0] {
+        for width in [800.0, 480.0] {
             let size = width > 500 ? suffix : "\(suffix)-narrow"
             func shoot(_ name: String, _ model: AppModel) async {
                 await model.translation.start()
@@ -348,15 +371,15 @@ await click(isArabic ? 577 : 426, 141)
         _ = try? await model.translation.translator?.translate("نص")
         let list = VStack(spacing: 4) {
             ForEach([TranslationProblem.signedOut, .tooSlow, .failed, .missingNumber], id: \.self) { problem in
-                PillView(model: model, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 54)
+                PillView(model: model, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 58)
             }
         }
-        .frame(width: 420).padding().background(Color(white: 0.55))
-        await save(list, width: 452, height: 270, to: folder.appending(path: "gemma-pills-\(suffix).png"))
+        .frame(width: 580).padding().background(Color(white: 0.55))
+        await save(list, width: 612, height: 290, to: folder.appending(path: "gemma-pills-\(suffix).png"))
     }
 
     private static func shootTranslation(_ suffix: String, into folder: URL) async {
-        for width in [860.0, 480.0] {
+        for width in [800.0, 480.0] {
             let size = width > 500 ? suffix : "\(suffix)-narrow"
             for (name, problem) in [("connected", nil), ("declined", SignInProblem.declined)] {
                 let model = await translating(problem: problem)
@@ -384,17 +407,17 @@ await click(isArabic ? 577 : 426, 141)
         let item = fixing.history.today[0]
         fixing.navigation.go(to: .history)
         await save(
-            PageFrame(model: fixing) { FixPage(model: fixing, dictation: item) }, width: 860, height: 420,
+            PageFrame(model: fixing) { FixPage(model: fixing, dictation: item) }, width: 800, height: 420,
             to: folder.appending(path: "fix-english-\(suffix).png")
         )
         let list = VStack(spacing: 4) {
             ForEach(TranslationProblem.allCases, id: \.self) { problem in
-                PillView(model: fixing, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 54)
+                PillView(model: fixing, sample: .finished(.written(.pasted, usedBackup: false)), sampleProblem: problem).frame(height: 58)
             }
-            PillView(model: fixing, sample: .finished(.written(.refused, usedBackup: false)), sampleProblem: .offline).frame(height: 54)
+            PillView(model: fixing, sample: .finished(.written(.refused, usedBackup: false)), sampleProblem: .offline).frame(height: 58)
         }
-        .frame(width: 420).padding().background(Color(white: 0.55))
-        await save(list, width: 452, height: 570, to: folder.appending(path: "pills-english-\(suffix).png"))
+        .frame(width: 580).padding().background(Color(white: 0.55))
+        await save(list, width: 612, height: 680, to: folder.appending(path: "pills-english-\(suffix).png"))
     }
 
     private static func fake(_ package: ModelPackage, in folder: URL) {
@@ -411,24 +434,24 @@ await click(isArabic ? 577 : 426, 141)
         let model = full()
         let list = VStack(spacing: 4) {
             ForEach(pills.indices, id: \.self) { index in
-                PillView(model: model, sample: pills[index]).frame(height: 54)
+                PillView(model: model, sample: pills[index]).frame(height: 58)
             }
         }
-        .padding().frame(width: 460).background(Color(white: 0.55))
-        await save(list, width: 460, height: Double(pills.count) * 58 + 30, to: file)
+            .padding().frame(width: 580).background(Color(white: 0.55))
+        await save(list, width: 580, height: Double(pills.count) * 62 + 30, to: file)
     }
 
     private static let marks: [EdgeMarkState] = [
         .ready, .starting, .listening, .writing, .blocked(.microphone), .blocked(.accessibility), .blocked(.keyboard),
     ]
 
-    private static func saveMarks(to file: URL) async {
+    static func saveMarks(to file: URL) async {
         let keys = SpeakingKeys.title(of: SpeakingKeys.standard)
         func mark(_ state: EdgeMarkState, _ edge: ScreenEdge, _ isPointedAt: Bool) -> some View {
             let look = EdgeMarkLook()
             (look.state, look.edge, look.isPointedAt) = (state, edge, isPointedAt)
             let (thickness, length) = (state.thickness(isPointedAt: isPointedAt), state.length(isPointedAt: isPointedAt))
-            return EdgeMarkView(look: look) { 0.12 }
+            return EdgeMarkView(look: look) { 0.12 }.environment(\.colorScheme, .dark)
                 .frame(width: edge.isSide ? thickness : length, height: edge.isSide ? length : thickness)
         }
         func speaks(_ state: EdgeMarkState) -> Bool {
@@ -441,7 +464,7 @@ await click(isArabic ? 577 : 426, 141)
                         HStack(spacing: 8) {
                             mark(marks[index], .left, false).frame(width: 40, alignment: .leading)
                             mark(marks[index], .left, true)
-                            if speaks(marks[index]) { EdgeMarkLabel(state: marks[index], keys: keys).followsAppLanguage() }
+                            if speaks(marks[index]) { EdgeMarkLabel(state: marks[index], keys: keys).followsAppLanguage().environment(\.colorScheme, .dark) }
                             Spacer(minLength: 0)
                             mark(marks[index], .right, false)
                         }
@@ -471,26 +494,36 @@ await click(isArabic ? 577 : 426, 141)
                        CGWindowImageOption.boundsIgnoreFraming.rawValue)?.takeRetainedValue()
     }
 
+    private static func textView(in view: NSView?) -> NSTextView? {
+        view as? NSTextView ?? view?.subviews.lazy.compactMap(textView).first
+    }
+
     private static func save(_ model: AppModel, width: Double, height: Double, to file: URL) async {
         await save(MainView(model: model), width: width, height: height, to: file, prepare: model)
     }
 
     static func save(
-        _ view: some View, width: Double, height: Double, to file: URL, prepare model: AppModel? = nil, typing text: String? = nil
+        _ view: some View, width: Double, height: Double, to file: URL, prepare model: AppModel? = nil, typing text: String? = nil,
+        then change: (() -> Void)? = nil
     ) async {
         model?.start()
         await model?.history.waitUntilDone()
         let owner = model ?? full()
-        let window = owner.windows.make(owner)
-        window.contentViewController = NSHostingController(rootView: view.followsAppLanguage())
+        let window = LooksActive.make()
+        window.contentViewController = NSHostingController(rootView: view.followsAppLanguage().themed(owner.settings)
+            .environment(\._colorSchemeContrast, ProcessInfo.processInfo.environment["EHKI_CONTRAST"] == nil ? .standard : .increased))
         window.setContentSize(NSSize(width: width, height: height))
         window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
         window.orderFrontRegardless()
         try? await Task.sleep(for: .milliseconds(450))
         await model?.history.waitUntilDone()
         if let text {
-            (window.firstResponder as? NSTextView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+            textView(in: window.contentView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
             try? await Task.sleep(for: .milliseconds(200))
+        }
+        if let change {
+            change()
+            try? await Task.sleep(for: .milliseconds(400))
         }
         window.layoutIfNeeded()
         if let picture = picture(of: window) {

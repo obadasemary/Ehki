@@ -388,3 +388,16 @@
 "%@ could not be removed. Try again." = "%@ could not be removed. Try again.";
 "Written as spoken: %@ is not on this Mac" = "Written as spoken: %@ is not on this Mac";
 "Written as spoken: a number was missing" = "Written as spoken: a number was missing";
+"Look" = "Look";
+"Theme" = "Theme";
+"Light or dark" = "Light or dark";
+"Match the Mac" = "Match the Mac";
+"Light" = "Light";
+"Dark" = "Dark";
+"The Dock icon stays the same." = "The Dock icon stays the same.";
+"Nabra" = "Nabra";
+"Sand" = "Sand";
+"Hibiscus" = "Hibiscus";
+"Ink" = "Ink";
+"Ready" = "Ready";
+"Not ready" = "Not ready";

@@ -69,7 +69,8 @@ actor DemoTranslation: BrowserTranslationService, KeyTranslationService, Program
          TranslationModel(id: "second", name: modelName + " Small")]
     }
 
-    func translate(_ text: String, with model: TranslationModel) throws -> String {
+    func translate(_ text: String, with model: TranslationModel) async throws -> String {
+        if isStuck { try await Task.sleep(for: .seconds(600)) }
         texts.append(text)
         usedModels.append(model.id)
         if let problem { throw problem }

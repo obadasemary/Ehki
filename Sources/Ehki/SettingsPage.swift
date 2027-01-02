@@ -11,6 +11,8 @@ struct SettingsPage: View {
             PageView(title: "Settings") {
                 SectionTitle("Dictation")
                 DictationSettings(model: model)
+                SectionTitle("Look")
+                LookSettings(settings: model.settings)
                 SectionTitle("Listeners")
                 ListenerCards(model: model).id("listeners")
                 ReadySettings(model: model)
@@ -68,7 +70,7 @@ private struct ReadySettings: View {
                         title: "Keep QwenCleo ready",
                         detail: "It answers faster after a break, and uses about 3 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
                     ) {
-                        Toggle("Keep QwenCleo ready", isOn: $settings.keepsQwenCleoLoaded).toggleStyle(.switch).tint(Palette.on)
+                        Toggle("Keep QwenCleo ready", isOn: $settings.keepsQwenCleoLoaded).toggleStyle(.switch).tint(Palette.accent)
                     }
                 }
                 if model.isInstalled(.cohere) {
@@ -76,7 +78,7 @@ private struct ReadySettings: View {
                         title: "Keep Cohere 2B ready",
                         detail: "It answers faster after a break, and uses about 2.6 GB of memory all the time. When this is off, it leaves memory after 15 minutes without use."
                     ) {
-                        Toggle("Keep Cohere 2B ready", isOn: $settings.keepsCohereLoaded).toggleStyle(.switch).tint(Palette.on)
+                        Toggle("Keep Cohere 2B ready", isOn: $settings.keepsCohereLoaded).toggleStyle(.switch).tint(Palette.accent)
                     }
                 }
             }
@@ -104,7 +106,7 @@ private struct DictationSettings: View {
                 title: "Write English words in English letters",
                 detail: "For the words in Ehki’s ready lists. Turn it off to keep them as they were heard. Your own words are always used."
             ) {
-                Toggle("Write English words in English letters", isOn: $settings.writesEnglish).toggleStyle(.switch).tint(Palette.on)
+                Toggle("Write English words in English letters", isOn: $settings.writesEnglish).toggleStyle(.switch).tint(Palette.accent)
             }
             Setting(title: "Microphone") { MicrophonePicker(model: model) }
             Setting(title: "Ehki’s language", detail: "Changes the next time you open Ehki.") {
@@ -114,12 +116,12 @@ private struct DictationSettings: View {
                 }
             }
             Setting(title: "Hide from the Dock", detail: "Ehki stays in the menu bar, even while this window is open.") {
-                Toggle("Hide from the Dock", isOn: $settings.hidesFromDock).toggleStyle(.switch).tint(Palette.on)
+                Toggle("Hide from the Dock", isOn: $settings.hidesFromDock).toggleStyle(.switch).tint(Palette.accent)
                     .onChange(of: settings.hidesFromDock) { model.windows.dockChanged(hides: settings.hidesFromDock) }
             }
             EdgeMarkSetting(choice: model.settings.edgeMark)
             Setting(title: "Open at login", detail: loginFailed ? "macOS did not allow this change." : nil) {
-                Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.on).onChange(of: opensAtLogin, changeLogin)
+                Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.switch).tint(Palette.accent).onChange(of: opensAtLogin, changeLogin)
             }
         }
     }
@@ -205,7 +207,7 @@ private struct UpdateSettings: View {
     var body: some View {
         Rows {
             Setting(title: "Check for updates automatically", detail: "Once a day, from GitHub. Nothing is installed without your yes.") {
-                Toggle("Check for updates automatically", isOn: $updates.checksByItself).toggleStyle(.switch).tint(Palette.on)
+                Toggle("Check for updates automatically", isOn: $updates.checksByItself).toggleStyle(.switch).tint(Palette.accent)
             }
             Button("Check for updates…") { updates.check() }.buttonStyle(.ehkiSmall).disabled(!updates.canCheck)
         }
@@ -229,7 +231,7 @@ struct About: View {
 
     private var details: some View {
         HStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
+            AppIcon(size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text("Ehki").fontWeight(.semibold)

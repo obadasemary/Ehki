@@ -24,7 +24,7 @@ final class EdgeMarkController {
         self.pointer = pointer
         readScreens = screens
         label.ignoresMouseEvents = true
-        let surface = EdgeMarkSurface(content: EdgeMarkView(look: look) { [unowned model] in model.level })
+        let surface = EdgeMarkSurface(content: EdgeMarkView(look: look) { [unowned model] in model.level }.themed(model.settings, isAlwaysDark: true))
         surface.onPointing = { [weak self] in self?.point($0) }
         surface.onPress = { [weak self] in self?.press() }
         surface.onDrag = { [weak self] in self?.drag() }
@@ -89,7 +89,7 @@ final class EdgeMarkController {
             thickness: state.thickness(isPointedAt: isPointedAt), length: state.length(isPointedAt: isPointedAt), in: screen.area
         ))
         if isPointedAt, dragged == nil, speaks {
-            let view = NSHostingView(rootView: EdgeMarkLabel(state: state, keys: keys).followsAppLanguage())
+            let view = NSHostingView(rootView: EdgeMarkLabel(state: state, keys: keys).followsAppLanguage().themed(model.settings, isAlwaysDark: true))
             label.contentView = view
             label.setFrame(EdgeSpot.label(view.fittingSize, beside: target, edge: spot.edge, in: screen.area), display: true)
             label.orderFrontRegardless()

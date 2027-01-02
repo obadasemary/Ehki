@@ -9,8 +9,9 @@ struct DictationRow<Extra: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            FiveBars(text: dictation.text)
             VStack(alignment: .leading, spacing: 2) {
-                Spoken(dictation.text).fixedSize(horizontal: false, vertical: true)
+                Spoken(dictation.text).font(.system(size: 14.5)).fixedSize(horizontal: false, vertical: true)
                 details.font(.system(size: 12)).foregroundStyle(Palette.dim).monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -36,7 +36,11 @@ ditto --arch arm64 Vendor/transcribe/TranscribeCpp.xcframework/macos-arm64_x86_6
 rm -rf "$C/Frameworks/CTranscribe.framework/Headers" "$C/Frameworks/CTranscribe.framework/Modules" "$C"/Frameworks/CTranscribe.framework/Versions/A/{Headers,Modules}
 cp Vendor/transcribe/silero-vad-v6.2-F32.gguf "$C/Resources/"
 ./scripts/licenses.sh "$C/Resources/Licenses"
-[ -f build/Ehki.icns ] || { swift scripts/icon.swift build/Ehki.iconset && iconutil -c icns -o build/Ehki.icns build/Ehki.iconset; }
+if [ ! build/Ehki.icns -nt scripts/icon.swift ] || [ ! build/Ehki.icns -nt Sources/Ehki/MarkShape.swift ]; then
+    swiftc -parse-as-library -o build/icon scripts/icon.swift Sources/Ehki/MarkShape.swift
+    build/icon build/Ehki.iconset
+    iconutil -c icns -o build/Ehki.icns build/Ehki.iconset
+fi
 cp build/Ehki.icns "$C/Resources/"
 
 sign() { codesign "${OPTIONS[@]}" --timestamp="${EHKI_TIMESTAMP:-none}" --sign "$ID" "$@"; }

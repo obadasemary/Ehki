@@ -2,7 +2,7 @@ import EhkiCore
 import SwiftUI
 
 struct AccessibilityPanelView: View {
-    static let width: CGFloat = 330
+    static let width: CGFloat = 350
 
     let firstRun: FirstRun
     let onSize: (CGSize) -> Void
@@ -30,17 +30,17 @@ struct AccessibilityPanelView: View {
         .fixedSize()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onSize($0) }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.background.ignoresSafeArea())
+        .background(Palette.page.ignoresSafeArea())
         .foregroundStyle(Palette.ink)
         .font(.system(size: 13))
     }
 
     private var example: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
+            AppIcon(size: 26)
             Text("Ehki").fontWeight(.medium)
             Spacer()
-            Capsule().fill(firstRun.access.isWaiting ? Palette.dim.opacity(0.45) : Palette.on).frame(width: 34, height: 20)
+            Capsule().fill(firstRun.access.isWaiting ? Palette.dim.faded(0.45) : Palette.accent).frame(width: 34, height: 20)
                 .overlay(alignment: firstRun.access.isWaiting ? .leading : .trailing) { Circle().fill(.white).padding(2) }
         }
         .card(padding: 10)
@@ -72,7 +72,7 @@ struct AccessibilityPanelView: View {
     }
 
     private var actions: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        Wrap(spacing: 8) {
             Button("Open System Settings") { firstRun.openAccessibilitySettings() }
             if help != .notInList { Button("It is not in the list") { firstRun.help(.notInList) } }
             if help != .alreadyOn { Button("It is already on") { firstRun.help(.alreadyOn) } }

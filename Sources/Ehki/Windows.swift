@@ -34,10 +34,10 @@ final class Windows: NSObject, NSWindowDelegate {
 
     func make(_ model: AppModel) -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 860, height: 620),
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 680),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false
         )
-        let content = NSHostingController(rootView: MainView(model: model).followsAppLanguage())
+        let content = NSHostingController(rootView: MainView(model: model).followsAppLanguage().themed(model.settings))
         content.sizingOptions = [.minSize]
         window.contentViewController = content
         window.title = String(localized: "Ehki")
@@ -45,7 +45,7 @@ final class Windows: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.setContentSize(NSSize(width: 860, height: 620))
+        window.setContentSize(NSSize(width: 800, height: 680))
         window.center()
         if model.place.listensToKeys { window.setFrameAutosaveName("Ehki") }
         return window

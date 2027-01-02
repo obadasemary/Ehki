@@ -2,32 +2,6 @@ import AppKit
 import EhkiCore
 import SwiftUI
 
-enum Palette {
-    static let background = color(0xF7F8FA, 0x191C23)
-    static let sidebar = color(0xECEFF3, 0x13161C)
-    static let card = color(0xFFFFFF, 0x22262F)
-    static let line = color(0xDCE1E9, 0x343A47)
-    static let ink = color(0x1A1E27, 0xE9ECF2)
-    static let dim = color(0x596273, 0xA3ABBA)
-    static let voice = color(0xE39B32, 0xE39B32)
-    static let voiceText = color(0x8F5400, 0xF1B65E)
-    static let voiceBackground = color(0xFBF0DE, 0x3A2D18)
-    static let danger = color(0xCF3434, 0xFF6F66)
-    static let warning = color(0x7A4300, 0xF4C482)
-    static let warningBackground = color(0xFBEBD9, 0x3B2C18)
-    static let good = color(0x1E7145, 0x76CC9C)
-    static let on = color(0x1E7145, 0x3B8F61)
-
-    private static func color(_ light: Int, _ dark: Int) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return NSColor(
-                srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1
-            )
-        })
-    }
-}
-
 enum AppLanguage {
     static let code = Bundle.main.preferredLocalizations.first ?? "en"
     static let isArabic = code == "ar"
@@ -49,8 +23,22 @@ extension View {
     func card(padding: CGFloat = 14) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card, in: .rect(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line))
+            .background(Palette.card, in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
+    }
+
+    func field(isFocused: Bool = false) -> some View {
+        background(Palette.card, in: .rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isFocused ? Palette.accent : Palette.line))
+            .background {
+                if isFocused { RoundedRectangle(cornerRadius: 10.5).fill(Palette.accent.faded(0.3)).padding(-3) }
+            }
+    }
+
+    func inset() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.page, in: .rect(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.line))
     }
 }
 
@@ -59,27 +47,32 @@ struct EhkiButtonStyle: ButtonStyle {
 
     var kind = Kind.plain
     var isSmall = false
+    var isRound = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: isSmall ? 12 : 13, weight: .medium))
+            .font(.system(size: isSmall ? 12.5 : 13, weight: .medium))
             .lineLimit(1)
             .fixedSize()
-            .foregroundStyle(kind == .main ? Palette.background : kind == .danger ? Palette.danger : Palette.ink)
-            .padding(.horizontal, isSmall ? 9 : 13)
+            .foregroundStyle(kind == .main ? Palette.page : kind == .danger ? Palette.danger : Palette.ink)
+            .padding(.horizontal, isSmall ? 10 : 14)
             .frame(minHeight: isSmall ? 26 : 32)
-            .background(kind == .main ? Palette.ink : Palette.card, in: .rect(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(kind == .main ? Palette.ink : Palette.line))
+            .background(kind == .main ? Palette.ink : Palette.card, in: .rect(cornerRadius: corner))
+            .overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(kind == .main ? .clear : Palette.line))
             .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.4)
             .contentShape(.rect)
     }
+
+    private var corner: CGFloat { isRound ? 13 : isSmall ? 7 : 8 }
 }
 
 extension ButtonStyle where Self == EhkiButtonStyle {
     static var ehki: EhkiButtonStyle { EhkiButtonStyle() }
     static var ehkiMain: EhkiButtonStyle { EhkiButtonStyle(kind: .main) }
     static var ehkiSmall: EhkiButtonStyle { EhkiButtonStyle(isSmall: true) }
+    static var ehkiRound: EhkiButtonStyle { EhkiButtonStyle(isSmall: true, isRound: true) }
+    static var ehkiRoundMain: EhkiButtonStyle { EhkiButtonStyle(kind: .main, isSmall: true, isRound: true) }
     static var ehkiDanger: EhkiButtonStyle { EhkiButtonStyle(kind: .danger, isSmall: true) }
 }
 
@@ -89,20 +82,29 @@ struct PageView<Actions: View, Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(title).font(.system(size: 21, weight: .bold)).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    actions
-                }
-                .frame(minHeight: 32)
-                content
+        PageScroll {
+            HStack {
+                Text(title).font(.system(size: 22, weight: .bold)).accessibilityAddTraits(.isHeader)
+                Spacer()
+                actions
             }
+            .frame(minHeight: 34)
+            .padding(.bottom, 4)
+            content
+        }
+    }
+}
+
+struct PageScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) { content }
             .frame(maxWidth: 820, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 24)
+            .padding(.top, 4)
+            .padding(.bottom, 26)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -122,7 +124,7 @@ struct SectionTitle: View {
     init(_ title: Text) { self.title = title }
 
     var body: some View {
-        title.font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.dim).padding(.top, 4).padding(.bottom, -6)
+        title.font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.dim).padding(.top, 10).padding(.bottom, -2).padding(.horizontal, 2)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -146,8 +148,8 @@ struct Notice<Actions: View>: View {
         .buttonStyle(.ehkiSmall)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.warningBackground, in: .rect(cornerRadius: 9))
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(Palette.warningWash, in: .rect(cornerRadius: 12))
     }
 
     private var message: some View {
@@ -163,13 +165,13 @@ extension Notice where Actions == EmptyView {
 struct EmptyMessage: View {
     let symbol: String
     let title: Text
-    let detail: Text
+    var detail: Text?
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 26)).foregroundStyle(Palette.voice).accessibilityHidden(true)
+            Image(systemName: symbol).font(.system(size: 26)).foregroundStyle(Palette.accent).accessibilityHidden(true)
             title.font(.system(size: 15, weight: .semibold))
-            detail.font(.system(size: 13)).foregroundStyle(Palette.dim).multilineTextAlignment(.center)
+            detail?.font(.system(size: 13)).foregroundStyle(Palette.dim).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26)
@@ -195,7 +197,7 @@ struct Rows<Content: View>: View {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
                     if row.id != rows.first?.id { Palette.line.frame(height: 1) }
-                    row.padding(.horizontal, 14).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
+                    row.padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 }
             }
         }
@@ -209,7 +211,7 @@ struct LevelStrip: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-                Capsule().fill(Palette.voice).frame(width: 3, height: 3 + CGFloat(level.loudness) * 23)
+                Capsule().fill(Palette.accent).frame(width: 3, height: 3 + CGFloat(level.loudness) * 23)
             }
         }
         .frame(height: 26)

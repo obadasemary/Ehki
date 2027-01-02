@@ -37,7 +37,7 @@ struct WindowFrame<Content: View>: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 460, minHeight: 420)
-        .background(Palette.background.ignoresSafeArea())
+        .background(Palette.page.ignoresSafeArea())
         .foregroundStyle(Palette.ink)
         .font(.system(size: 14))
         .environment(\.isNarrow, isNarrow)
@@ -54,17 +54,29 @@ private struct Sidebar: View {
     let isNarrow: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 3) {
+            brand
             ForEach(Page.top, id: \.self, content: item)
             Spacer()
             ForEach(Page.bottom, id: \.self, content: item)
         }
         .padding(.horizontal, 10)
-        .padding(.top, 10)
+        .padding(.top, 8)
         .padding(.bottom, 14)
-        .frame(width: isNarrow ? 84 : 176)
-        .background(Palette.sidebar.ignoresSafeArea())
+        .frame(width: isNarrow ? 84 : 180)
+        .background(Palette.rail.ignoresSafeArea())
         .overlay(alignment: .trailing) { Palette.line.frame(width: 1).ignoresSafeArea() }
+    }
+
+    private var brand: some View {
+        HStack(spacing: 9) {
+            MarkView(form: .small, size: 27)
+            if !isNarrow { Text("Ehki").font(.system(size: 18, weight: .semibold)) }
+        }
+        .frame(maxWidth: isNarrow ? .infinity : nil)
+        .padding(.horizontal, isNarrow ? 0 : 8)
+        .padding(.bottom, 12)
+        .accessibilityHidden(true)
     }
 
     private func item(_ page: Page) -> some View {
@@ -73,14 +85,15 @@ private struct Sidebar: View {
             HStack(spacing: 10) {
                 Image(systemName: page.symbol).font(.system(size: 15)).frame(width: 20)
                 if !isNarrow {
-                    Text(page.title).font(.system(size: 14, weight: .medium))
+                    Text(page.title).font(.system(size: 14, weight: isChosen ? .semibold : .medium))
                     Spacer(minLength: 0)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 34)
-            .padding(.horizontal, 9)
-            .background(isChosen ? Palette.card : .clear, in: .rect(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(isChosen ? Palette.line : .clear))
+            .padding(.horizontal, 10)
+            .foregroundStyle(isChosen ? Palette.link : Palette.ink)
+            .background(isChosen ? Palette.wash : .clear, in: .rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isChosen ? Palette.accent.faded(0.22) : .clear))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
