@@ -2,12 +2,13 @@ import EhkiCore
 import EhkiKeyboard
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
 final class AppSettings: SharedSettings {
     static let listeners: [Listener] = [.tinyASR]
-    static let laterListeners: [Listener] = [.cohere]
+    static var laterListeners: [Listener] { UIDevice.current.userInterfaceIdiom == .pad ? [.cohere] : [] }
 
     var listener: Listener { didSet { defaults.set(listener.rawValue, forKey: "appListener") } }
     var keyboardListener: Listener { didSet { defaults.set(keyboardListener.rawValue, forKey: "keyboardListener") } }

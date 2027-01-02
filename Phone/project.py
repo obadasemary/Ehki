@@ -42,6 +42,12 @@ class Project:
 def build():
     team = os.environ.get("EHKI_TEAM", "KM569NM77P")
     wants_cloud = os.environ.get("ICLOUD", "0") == "1"
+    identity = os.environ.get("EHKI_IDENTITY", "Apple Development")
+
+    def signed(profile):
+        value = os.environ.get(profile)
+        return {"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": value} if value else {}
+
     project = Project()
     mac = {}
     for file in LOOK + APP:
@@ -98,7 +104,7 @@ def build():
         {
             "PRODUCT_NAME": "EhkiKeyboard", "PRODUCT_MODULE_NAME": "EhkiKeyboardExtension", "PRODUCT_BUNDLE_IDENTIFIER": f"{BUNDLE}.Keyboard",
             "INFOPLIST_FILE": "Config/Keyboard-Info.plist", "CODE_SIGN_ENTITLEMENTS": "Config/Keyboard.entitlements", "SKIP_INSTALL": "YES",
-            "APPLICATION_EXTENSION_API_ONLY": "YES",
+            "APPLICATION_EXTENSION_API_ONLY": "YES", **signed("EHKI_KEYBOARD_PROFILE"),
             "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
         },
     )
@@ -115,6 +121,7 @@ def build():
         "Ehki", app_file, "com.apple.product-type.application", LOOK + APP, ("App", "Shared"), "EhkiForPhone", "app",
         {
             "PRODUCT_NAME": "Ehki", "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE, "INFOPLIST_FILE": "Config/App-Info.plist",
+            **signed("EHKI_APP_PROFILE"),
             "CODE_SIGN_ENTITLEMENTS": "Config/App.iCloud.entitlements" if wants_cloud else "Config/App.entitlements",
             "EHKI_CLOUD_CONTAINER": f"iCloud.{BUNDLE}" if wants_cloud else "", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
             "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
@@ -123,7 +130,7 @@ def build():
     )
     common = {
         "ALWAYS_SEARCH_USER_PATHS": "NO", "CLANG_ENABLE_MODULES": "YES", "CLANG_ENABLE_OBJC_ARC": "YES", "CODE_SIGN_STYLE": "Manual",
-        "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-", "CODE_SIGN_IDENTITY[sdk=iphoneos*]": "Apple Development", "COPY_PHASE_STRIP": "NO",
+        "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-", "CODE_SIGN_IDENTITY[sdk=iphoneos*]": identity, "COPY_PHASE_STRIP": "NO",
         "CURRENT_PROJECT_VERSION": os.environ.get("EHKI_BUILD", "1"), "DEAD_CODE_STRIPPING": "YES", "DEVELOPMENT_TEAM[sdk=iphoneos*]": team,
         "EHKI_KEYCHAIN_GROUP": f"{team}.{BUNDLE}", "ENABLE_USER_SCRIPT_SANDBOXING": "NO", "EXCLUDED_ARCHS[sdk=iphonesimulator*]": "x86_64",
         "GENERATE_INFOPLIST_FILE": "NO", "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
@@ -140,7 +147,7 @@ def build():
             debug={
                 "EHKI_PUSH": "development", "ONLY_ACTIVE_ARCH": "YES", "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "DEBUG", "SWIFT_OPTIMIZATION_LEVEL": "-Onone",
             },
-            release={"EHKI_PUSH": "production", "SWIFT_COMPILATION_MODE": "wholemodule", "VALIDATE_PRODUCT": "YES"},
+            release={"EHKI_PUSH": os.environ.get("EHKI_PUSH", "production"), "SWIFT_COMPILATION_MODE": "wholemodule", "VALIDATE_PRODUCT": "YES"},
         ),
         "developmentRegion": "en", "hasScannedForEncodings": "0", "knownRegions": ["en", "Base"], "mainGroup": main, "packageReferences": [package],
         "productRefGroup": products, "projectDirPath": "", "projectRoot": "", "targets": [app, keyboard],
