@@ -36,10 +36,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #else
     let model = AppModel()
     #endif
+    private var hasStarted = false
 
     func applicationDidFinishLaunching(_: Notification) {
         #if DEBUG
         if Demo.isOn {
+            hasStarted = true
             Demo.run(model)
             return
         }
@@ -48,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             guard await Launch.takeOver(from: Launch.otherCopies()) else { return NSApp.terminate(nil) }
             if await Moving().start() { return NSApp.terminate(nil) }
+            hasStarted = true
             model.start()
             if !isQuiet, model.windows.main == nil { model.windows.show(model) }
         }
@@ -59,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+        guard hasStarted else { return .terminateNow }
         Task {
             await model.finishBeforeQuitting()
             NSApp.reply(toApplicationShouldTerminate: true)
