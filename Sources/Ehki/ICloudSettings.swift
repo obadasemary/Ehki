@@ -18,11 +18,13 @@ struct ICloudSettings: View {
                 iCloud: iCloud, zone: .history, title: "Dictation history",
                 detail: "The text of your dictations, sealed with a key that only your devices have, in iCloud Keychain.", hasOld: model.history.latest != nil
             )
+            #if os(macOS)
             ICloudPart(
                 iCloud: iCloud, zone: .meetings, title: "Meetings",
                 detail: "The written text and the notes of your meetings, with who spoke and when. Sealed like the history. Never the sound.",
                 hasOld: model.meetings.all.contains { $0.stage == .ready }
             )
+            #endif
             Text("The sound and the speech models are never sent. They stay on this Mac.")
                 .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
         }
@@ -128,7 +130,11 @@ struct ICloudStep: View {
     let iCloud: ICloud
     @State private var sharesWords = true
     @State private var sharesHistory = true
+    #if os(macOS)
     @State private var sharesMeetings = true
+    #else
+    private let sharesMeetings = false
+    #endif
     @State private var hasAsked: Bool
 
     init(model: AppModel, iCloud: ICloud) {
@@ -151,10 +157,12 @@ struct ICloudStep: View {
                         "Dictation history", "The text of your dictations, sealed with a key that only your devices have, in iCloud Keychain.",
                         $sharesHistory, .history
                     )
+                    #if os(macOS)
                     row(
                         "Meetings", "The written text and the notes of your meetings, with who spoke and when. Sealed like the history. Never the sound.",
                         $sharesMeetings, .meetings
                     )
+                    #endif
                 }
                 if hasAsked, !iCloud.isTurningOn, iCloud.isOn { found }
                 Text("The sound and the speech models are never sent. You can change this later in Settings.")
@@ -183,7 +191,11 @@ struct ICloudStep: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your data is back").fontWeight(.semibold)
+                    #if os(macOS)
                     Text("Words: \(words.plain). Dictations: \(dictations.plain). Meetings: \(meetings.plain).").foregroundStyle(Palette.dim)
+                    #else
+                    Text("Words: \(words.plain). Dictations: \(dictations.plain).").foregroundStyle(Palette.dim)
+                    #endif
                 }
             } icon: {
                 Image(systemName: "checkmark.icloud").foregroundStyle(Palette.accent)

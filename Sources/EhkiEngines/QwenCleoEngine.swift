@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 import EhkiCore
 
@@ -122,3 +123,4 @@ public struct QwenCleoEngine: SpeechEngine {
         return data
     }
 }
+#endif

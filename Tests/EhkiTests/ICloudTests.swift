@@ -215,6 +215,63 @@ final class ICloudTests {
         #expect(!model.firstRun.isChoosingICloud)
     }
 
+    private struct Phone {
+        let settings: AppSettings
+        let words: WordStore
+        let history: History
+        let iCloud: ICloud
+
+        @MainActor func settle() async {
+            for _ in 0..<3 {
+                await history.waitUntilDone()
+                iCloud.lookAgain(evenIfJustLooked: true)
+                await iCloud.waitUntilDone()
+            }
+        }
+    }
+
+    private func phone() async -> Phone {
+        let suite = "ehki.tests.phone.\(root.lastPathComponent)"
+        suites.append(suite)
+        let folder = root.appending(path: "phone")
+        let key = SymmetricKey(size: .bits256)
+        let settings = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        let words = WordStore(file: folder.appending(path: "words.json"))
+        let history = History(limit: settings.historyLimit, open: { try EncryptedLibrary(folder: folder.appending(path: "Library"), key: key) })
+        let parts = ICloudParts(cloud: FakeCloud(server), keys: keys, sharesKeychain: { true })
+        let iCloud = ICloud(parts: parts, folder: folder, words: words, settings: settings, history: history)
+        history.start()
+        await iCloud.start()
+        await history.waitUntilDone()
+        return Phone(settings: settings, words: words, history: history, iCloud: iCloud)
+    }
+
+    @Test func aPhoneWithoutMeetingsSharesTheRestAndLeavesThemAlone() async throws {
+        let mac = try await macWithMeetings("mac", [held("Plan")])
+        mac.remember("staging", heard: ["ستيجنج"])
+        await say("صباح الخير", on: mac)
+        await mac.iCloud?.turnOn(Set(CloudZone.allCases))
+        await settle(mac)
+        let meetings = server.names(.meetings)
+        #expect(!meetings.isEmpty)
+
+        let phone = await phone()
+        #expect(!phone.iCloud.isOn && phone.words.words.isEmpty)
+        await phone.iCloud.turnOn([.shared, .history])
+        await phone.settle()
+        #expect(phone.words.words.map(\.written) == ["staging"])
+        #expect(phone.history.found.map(\.text) == ["صباح الخير"])
+        #expect(!phone.iCloud.sharesMeetings)
+
+        phone.history.add(Dictation(
+            date: .now, text: "من الموبايل", heard: "من الموبايل", appName: nil, appBundleID: nil, listener: .tinyASR, speakingTime: 1, waitingTime: 1
+        ))
+        await phone.settle()
+        await settle(mac)
+        #expect(mac.history.found.map(\.text) == ["من الموبايل", "صباح الخير"])
+        #expect(server.names(.meetings) == meetings)
+    }
+
     private func store(_ name: String) throws -> MeetingStore {
         try MeetingStore(folder: root.appending(path: name).appending(path: "Meetings"), key: SymmetricKey(data: Data(contentsOf: root.appending(path: name + ".key"))))
     }

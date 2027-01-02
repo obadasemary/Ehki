@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 
@@ -129,3 +130,4 @@ public struct CohereEngine: Sendable {
         }
     }
 }
+#endif

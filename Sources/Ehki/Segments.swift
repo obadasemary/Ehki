@@ -20,7 +20,9 @@ struct Segments<Value: Hashable>: View {
         .focusable(interactions: .activate)
         .focused($isFocused)
         .focusEffectDisabled()
+        #if os(macOS)
         .onMoveCommand(perform: move)
+        #endif
         .accessibilityRepresentation {
             Picker(title, selection: $selection) {
                 ForEach(choices, id: \.value) { $0.name.tag($0.value) }
@@ -44,6 +46,7 @@ struct Segments<Value: Hashable>: View {
             .onTapGesture { selection = choice.value }
     }
 
+    #if os(macOS)
     private func move(_ way: MoveCommandDirection) {
         guard let now = choices.firstIndex(where: { $0.value == selection }) else { return }
         let step = switch way {
@@ -54,4 +57,5 @@ struct Segments<Value: Hashable>: View {
         guard step != 0, choices.indices.contains(now + step) else { return }
         selection = choices[now + step].value
     }
+    #endif
 }

@@ -31,6 +31,14 @@ These models are not inside the app. Ehki downloads them from Hugging Face, unch
 | Cohere 2B | [Cohere and Cohere Labs](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | | [handy-computer](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf) | Apache-2.0 | `Cohere Transcribe 2.txt` |
 | Gemma 4 12B | [Google DeepMind](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf) | | Google | [Apache-2.0](https://ai.google.dev/gemma/docs/gemma_4_license) | `Gemma 4.txt` |
 
+## Inside the iPhone and iPad app
+
+It carries TinyASR, Whisper, Rust's standard library and Silero VAD from the first table, and one more:
+
+| Work | Licence | How Ehki uses it | Text |
+| --- | --- | --- | --- |
+| ios-keyboard-dictation, by Stephan Cilliers | MIT | The keyboard opens the microphone through a hidden web page, the way this project showed | `Phone/Licenses/ios-keyboard-dictation.txt` |
+
 ## Only in this repository
 
 `tools/listener-check/twenty-lines.html` quotes lines from ArzEn (Hamed, Vu and Abdennadher, LREC 2020, CC BY-SA 4.0) and Perle `ASR_Code_Switch` (MIT), with punctuation removed. Those lines keep their own licences. The other audio sets used for measuring are credited in `docs/research/2027-01-01-listener-check.md`, and none of their audio is here.

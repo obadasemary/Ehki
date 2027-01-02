@@ -18,3 +18,11 @@ public protocol SpeechEngine: Sendable {
 public enum Audio {
     public static let sampleRate = 16_000
 }
+
+public protocol LiveListening: Sendable {
+    func begin(_ language: SpokenLanguage) async throws
+    func push(_ samples: [Float])
+    func finish() async throws -> String
+    func drop() async
+    func unload() async
+}

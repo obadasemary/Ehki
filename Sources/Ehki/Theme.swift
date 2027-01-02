@@ -1,17 +1,16 @@
-import AppKit
 import EhkiCore
 import SwiftUI
 
-enum AppLanguage {
-    static let code = Bundle.main.preferredLocalizations.first ?? "en"
-    static let isArabic = code == "ar"
-
-    static let locale: Locale = {
-        var parts = Locale.Components(locale: .current)
-        parts.languageComponents = Locale.Language.Components(identifier: code)
-        parts.numberingSystem = Locale.NumberingSystem("latn")
-        return Locale(components: parts)
-    }()
+enum Sizes {
+    #if os(macOS)
+    static let button = 32.0
+    static let smallButton = 26.0
+    static let pageSide = 24.0
+    #else
+    static let button = 46.0
+    static let smallButton = 38.0
+    static let pageSide = 16.0
+    #endif
 }
 
 extension View {
@@ -57,7 +56,7 @@ struct EhkiButtonStyle: ButtonStyle {
             .fixedSize()
             .foregroundStyle(kind == .main ? Palette.page : kind == .danger ? Palette.danger : Palette.ink)
             .padding(.horizontal, isSmall ? 10 : 14)
-            .frame(minHeight: isSmall ? 26 : 32)
+            .frame(minHeight: isSmall ? Sizes.smallButton : Sizes.button)
             .background(kind == .main ? Palette.ink : Palette.card, in: .rect(cornerRadius: corner))
             .overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(kind == .main ? .clear : Palette.line))
             .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.4)
@@ -102,7 +101,7 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) { content }
             .frame(maxWidth: 820, alignment: .leading)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, Sizes.pageSide)
             .padding(.top, 4)
             .padding(.bottom, 26)
             .frame(maxWidth: .infinity)

@@ -1,3 +1,4 @@
+#if os(macOS)
 import Dispatch
 import EhkiCore
 import Foundation
@@ -183,3 +184,4 @@ public actor ListenerHelper {
         sample.isFinite ? max(-1, min(1, sample)) : 0
     }
 }
+#endif

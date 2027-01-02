@@ -41,8 +41,8 @@ ditto --arch arm64 Vendor/transcribe/TranscribeCpp.xcframework/macos-arm64_x86_6
 rm -rf "$C/Frameworks/CTranscribe.framework/Headers" "$C/Frameworks/CTranscribe.framework/Modules" "$C"/Frameworks/CTranscribe.framework/Versions/A/{Headers,Modules}
 cp Vendor/transcribe/silero-vad-v6.2-F32.gguf "$C/Resources/"
 ./scripts/licenses.sh "$C/Resources/Licenses"
-if [ ! -d build/themes ] || [ -n "$(find scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift -newer build/Ehki.icns 2>&1)" ]; then
-    swiftc -parse-as-library -o build/icon scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift
+if [ ! -d build/themes ] || [ -n "$(find scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift Sources/Ehki/ThemeName.swift -newer build/Ehki.icns 2>&1)" ]; then
+    swiftc -parse-as-library -o build/icon scripts/icon.swift Sources/Ehki/MarkShape.swift Sources/Ehki/ThemeIcon.swift Sources/Ehki/ThemeName.swift
     build/icon build
     iconutil -c icns -o build/Ehki.icns build/Ehki.iconset
 fi

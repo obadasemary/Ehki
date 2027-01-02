@@ -599,3 +599,5 @@ extension Meetings: SharedMeetings {
 }
 
 private struct MeetingsNotOpen: Error {}
+
+extension Meetings: MeetingKeeper {}

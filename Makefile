@@ -1,4 +1,4 @@
-.PHONY: engines app test install release
+.PHONY: engines app test install release phone
 
 engines:
 	./scripts/engines.sh
@@ -6,9 +6,13 @@ engines:
 app:
 	./scripts/app.sh
 
+phone:
+	./Phone/build.sh simulator
+
 test:
 	swift test
 	/usr/bin/python3 -B scripts/check_icloud_test.py
+	/usr/bin/python3 -B Phone/strings.py
 
 install: app
 	@! pgrep -xq Ehki || { echo 'Quit Ehki first.'; exit 1; }

@@ -15,12 +15,20 @@ struct LookSettings: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Theme")
             }
-            Setting(title: "Light or dark", detail: "The Dock icon follows the theme, not this choice.") {
+            Setting(title: "Light or dark", detail: detail) {
                 Segments(title: "Light or dark", selection: $settings.lightOrDark, choices: [
                     (.system, Text("Match the Mac")), (.light, Text("Light")), (.dark, Text("Dark")),
                 ])
             }
         }
+    }
+
+    private var detail: LocalizedStringKey? {
+        #if os(macOS)
+        "The Dock icon follows the theme, not this choice."
+        #else
+        nil
+        #endif
     }
 
     private func preview(_ name: ThemeName) -> some View {

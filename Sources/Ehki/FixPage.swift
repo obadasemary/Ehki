@@ -72,7 +72,7 @@ struct FixPage: View {
     }
 
     private func choose(_ index: Int) {
-        if let selection, NSEvent.modifierFlags.contains(.shift) {
+        if let selection, adds(index, to: selection) {
             self.selection = min(selection.lowerBound, index)...max(selection.upperBound, index)
         } else {
             selection = index...index
@@ -81,6 +81,14 @@ struct FixPage: View {
         hasChosen = false
         suggestSpelling()
         isTyping = true
+    }
+
+    private func adds(_ index: Int, to selection: ClosedRange<Int>) -> Bool {
+        #if os(macOS)
+        NSEvent.modifierFlags.contains(.shift)
+        #else
+        index == selection.lowerBound - 1 || index == selection.upperBound + 1
+        #endif
     }
 
     private func suggestSpelling() {
@@ -104,9 +112,15 @@ struct FixPage: View {
 enum SystemDictionary {
     static func isOrdinary(_ spelling: String) -> Bool {
         OrdinaryWords.contains(spelling) { word in
+            #if os(macOS)
             NSSpellChecker.shared.checkSpelling(
                 of: word, startingAt: 0, language: "ar", wrap: false, inSpellDocumentWithTag: 0, wordCount: nil
             ).location == NSNotFound
+            #else
+            UITextChecker.availableLanguages.contains { $0.hasPrefix("ar") } && UITextChecker().rangeOfMisspelledWord(
+                in: word, range: NSRange(location: 0, length: word.utf16.count), startingAt: 0, wrap: false, language: "ar"
+            ).location == NSNotFound
+            #endif
         }
     }
 }
@@ -250,7 +264,9 @@ private struct WordButtons: View {
                     ForEach(spots(in: layouts, space)) { spot in
                         Button { choose(spot.id) } label: { Color.clear.contentShape(.rect) }
                             .buttonStyle(.plain)
+                            #if os(macOS)
                             .pointerStyle(.link)
+                            #endif
                             .frame(width: spot.frame.width + 4, height: spot.frame.height + 8)
                             .position(x: spot.frame.midX, y: spot.frame.midY)
                             .accessibilityLabel(Text(verbatim: fix.tokens[spot.id].text))

@@ -96,7 +96,7 @@ struct NumbersPage: View {
         }
         let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
-            if !numbers.apps.isEmpty {
+            if showsApps(numbers) {
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle(title("Words by app", numbers))
                     AppsCard(numbers: numbers)
@@ -123,6 +123,14 @@ struct NumbersPage: View {
         .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 2)
         .padding(.top, 4)
+    }
+
+    private func showsApps(_ numbers: Numbers) -> Bool {
+        #if os(macOS)
+        !numbers.apps.isEmpty
+        #else
+        numbers.apps.contains { $0.name != nil }
+        #endif
     }
 
     private func title(_ name: LocalizedStringKey, _ numbers: Numbers) -> Text {
@@ -211,27 +219,27 @@ private struct Tiles: View {
                 tile("Dictations", numbers.dictations.plain)
             }
             if let speed = numbers.measured?.wordsPerMinute {
-                tile("Speaking speed", speed.plain, [String(localized: "words a minute")])
+                tile("Speaking speed", speed.plain, [String(localized: "words a minute", bundle: AppLanguage.bundle)])
             }
             if let streak = numbers.streak { days(streak) }
         }
     }
 
     private func days(_ streak: Numbers.Streak) -> some View {
-        let best = String(localized: "Best: \(length(streak.best, streak.bestMayBeLonger))")
-        let since = String(localized: "Since \(streak.since.shortDay)")
+        let best = String(localized: "Best: \(length(streak.best, streak.bestMayBeLonger))", bundle: AppLanguage.bundle)
+        let since = String(localized: "Since \(streak.since.shortDay)", bundle: AppLanguage.bundle)
         return if let current = streak.current {
             tile(
-                "Days in a row", current > 0 ? length(current, streak.currentMayBeLonger) : String(localized: "None now"),
-                [current > 0 && !streak.includesToday ? String(localized: "Up to yesterday") : nil, best, since].compactMap(\.self), names: false
+                "Days in a row", current > 0 ? length(current, streak.currentMayBeLonger) : String(localized: "None now", bundle: AppLanguage.bundle),
+                [current > 0 && !streak.includesToday ? String(localized: "Up to yesterday", bundle: AppLanguage.bundle) : nil, best, since].compactMap(\.self), names: false
             )
         } else {
-            tile("Most days in a row", length(streak.best, streak.bestMayBeLonger), [since, String(localized: "Not counted while history is off")], names: false)
+            tile("Most days in a row", length(streak.best, streak.bestMayBeLonger), [since, String(localized: "Not counted while history is off", bundle: AppLanguage.bundle)], names: false)
         }
     }
 
     private func length(_ days: Int, _ mayBeLonger: Bool) -> String {
-        mayBeLonger ? String(localized: "\(days.days) or more") : days.days
+        mayBeLonger ? String(localized: "\(days.days) or more", bundle: AppLanguage.bundle) : days.days
     }
 
     private func tile(_ name: LocalizedStringKey, _ value: String, _ details: [String] = [], names period: Bool = true) -> some View {
@@ -334,10 +342,10 @@ private struct AppsCard: View {
         let rest = numbers.apps.dropFirst(Self.shown)
         VStack(spacing: 11) {
             ForEach(Array(numbers.apps.prefix(Self.shown).enumerated()), id: \.offset) { _, app in
-                row(app.name ?? String(localized: "Unknown app"), app.words, app.dictations, share: Double(app.words) / Double(most))
+                row(app.name ?? String(localized: "Unknown app", bundle: AppLanguage.bundle), app.words, app.dictations, share: Double(app.words) / Double(most))
             }
             if !rest.isEmpty {
-                row(String(localized: "Other apps"), rest.reduce(0) { $0 + $1.words }, rest.reduce(0) { $0 + $1.dictations }, share: nil)
+                row(String(localized: "Other apps", bundle: AppLanguage.bundle), rest.reduce(0) { $0 + $1.words }, rest.reduce(0) { $0 + $1.dictations }, share: nil)
             }
         }
         .card()
@@ -406,7 +414,7 @@ private struct ShareBar: View {
 }
 
 private func spokenCount(_ words: Int, _ dictations: Int) -> String {
-    [String(localized: "Words: \(words.plain)"), String(localized: "Dictations: \(dictations.plain)")].joinedForSpeech
+    [String(localized: "Words: \(words.plain)", bundle: AppLanguage.bundle), String(localized: "Dictations: \(dictations.plain)", bundle: AppLanguage.bundle)].joinedForSpeech
 }
 
 extension Numbers.Period {
@@ -426,13 +434,13 @@ extension Numbers.Period {
 extension Numbers {
     var periodName: String {
         switch period {
-        case .today: String(localized: "Today")
-        case .sevenDays: String(localized: "Last 7 days")
-        case .thirtyDays: String(localized: "Last 30 days")
-        case .ninetyDays: String(localized: "Last 90 days")
-        case .oneEightyDays: String(localized: "Last 180 days")
-        case .year: String(localized: "Last 365 days")
-        case .all: String(localized: "Since \(start.shortDay)")
+        case .today: String(localized: "Today", bundle: AppLanguage.bundle)
+        case .sevenDays: String(localized: "Last 7 days", bundle: AppLanguage.bundle)
+        case .thirtyDays: String(localized: "Last 30 days", bundle: AppLanguage.bundle)
+        case .ninetyDays: String(localized: "Last 90 days", bundle: AppLanguage.bundle)
+        case .oneEightyDays: String(localized: "Last 180 days", bundle: AppLanguage.bundle)
+        case .year: String(localized: "Last 365 days", bundle: AppLanguage.bundle)
+        case .all: String(localized: "Since \(start.shortDay)", bundle: AppLanguage.bundle)
         }
     }
 }

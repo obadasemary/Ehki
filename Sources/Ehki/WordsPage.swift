@@ -43,7 +43,7 @@ struct WordsPage: View {
                 Button("Export…") { isExporting = true }.disabled(model.words.words.isEmpty)
                     .fileExporter(
                         isPresented: $isExporting, document: WordFile(words: model.words.words), contentType: .json,
-                        defaultFilename: String(localized: "Ehki words")
+                        defaultFilename: String(localized: "Ehki words", bundle: AppLanguage.bundle)
                     ) { result in
                         if case .failure = result { message = Text("The file could not be saved.") }
                     }

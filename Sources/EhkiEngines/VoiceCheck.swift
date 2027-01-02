@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 
 public struct VoiceCheck: Sendable {
@@ -38,3 +39,4 @@ public struct VoiceCheck: Sendable {
         }
     }
 }
+#endif

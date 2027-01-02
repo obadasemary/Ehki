@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 
 public actor LlamaServer {
@@ -159,3 +160,4 @@ public actor LlamaServer {
         return UInt16(bigEndian: address.sin_port)
     }
 }
+#endif

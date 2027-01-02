@@ -368,7 +368,7 @@ extension IntroStage {
             context.restoreGState()
             if t < 5.5 {
                 let level = t > 2.9 && t < 4.7 ? 0.25 + 0.6 * abs(sin(t * 8.3) * cos(t * 2.7)) : 0
-                context.markBars(PillMark.bars(level), width: 5, color: MarkInk.color(colors.voice))
+                context.markBars(MarkShape.spoken(level), width: 5, color: MarkInk.color(colors.voice))
             } else {
                 PillMark.draw(t < written ? .thinking : .done, colors, in: context)
             }

@@ -25,7 +25,7 @@ struct MarkMotionTests {
     }
 
     @Test func louderVoicesMakeTallerBarsInsideTheOpening() {
-        for (quiet, loud) in zip(PillMark.bars(0), PillMark.bars(1)) {
+        for (quiet, loud) in zip(MarkShape.spoken(0), MarkShape.spoken(1)) {
             #expect(quiet.half < loud.half)
             #expect(quiet.half >= 1)
             #expect(loud.half + 2.5 < 21.5)

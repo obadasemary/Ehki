@@ -175,3 +175,16 @@ extension CGContext {
         restoreGState()
     }
 }
+
+extension CGContext {
+    func markBang(_ color: CGColor, width: Double, scale: Double = 1) {
+        setStrokeColor(color)
+        setLineWidth(width * scale)
+        setLineCap(.round)
+        for (from, to) in [(-10.0, 2.0), (10, 10.2)] {
+            move(to: CGPoint(x: 0, y: from * scale))
+            addLine(to: CGPoint(x: 0, y: to * scale))
+        }
+        strokePath()
+    }
+}

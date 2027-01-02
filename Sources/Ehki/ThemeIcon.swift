@@ -1,15 +1,5 @@
 import AppKit
 
-enum ThemeName: String, CaseIterable {
-    case sand
-    case nabra
-    case solarized
-    case hibiscus
-    case ink
-
-    static let standard = sand
-}
-
 struct ThemeIcon: Equatable {
     let light, deep, border: Int
     let mark: MarkInk

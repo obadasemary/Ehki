@@ -48,7 +48,3 @@ final class MicrophoneCheck {
         if level.loudness > 0.35 { hasHeard = true }
     }
 }
-
-extension Float {
-    var loudness: Float { Swift.max(0, Swift.min(1, (20 * log10(Swift.max(self, 1e-5)) + 55) / 40)) }
-}

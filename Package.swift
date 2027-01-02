@@ -5,7 +5,11 @@ let vendor = Context.packageDirectory + "/Vendor"
 
 let package = Package(
     name: "Ehki",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v15), .iOS("26.0")],
+    products: [
+        .library(name: "EhkiForPhone", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard", "EhkiLibrary", "EhkiSync"]),
+        .library(name: "EhkiForKeyboard", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard"]),
+    ],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],
     targets: [
         .target(name: "CTinyASR", exclude: ["LICENSE"]),
@@ -19,8 +23,9 @@ let package = Package(
         .target(
             name: "EhkiEngines",
             dependencies: ["CTinyASR", "EhkiCore"],
-            linkerSettings: [.unsafeFlags(["-L\(vendor)/tinyasr", "-ltinyasr"])]
+            linkerSettings: [.unsafeFlags(["-L\(vendor)/tinyasr", "-ltinyasr"], .when(platforms: [.macOS]))]
         ),
+        .target(name: "EhkiKeyboard", dependencies: ["EhkiCore"]),
         .target(name: "EhkiLibrary", dependencies: ["EhkiCore"]),
         .target(name: "EhkiSync", dependencies: ["EhkiCore", "EhkiLibrary"]),
         .target(name: "EhkiTranslation", dependencies: ["EhkiCore", "EhkiEngines"]),
@@ -36,6 +41,7 @@ let package = Package(
         ),
         .testTarget(name: "EhkiCoreTests", dependencies: ["EhkiCore"]),
         .testTarget(name: "EhkiTests", dependencies: ["Ehki", "EhkiCore", "EhkiLibrary", "EhkiMeetings", "EhkiSync"]),
+        .testTarget(name: "EhkiKeyboardTests", dependencies: ["EhkiKeyboard", "EhkiEngines"]),
         .testTarget(name: "EhkiLibraryTests", dependencies: ["EhkiLibrary"]),
         .testTarget(name: "EhkiSyncTests", dependencies: ["EhkiSync"]),
         .testTarget(name: "EhkiTranslationTests", dependencies: ["EhkiTranslation"]),

@@ -51,7 +51,7 @@ struct HistoryPage: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim).accessibilityHidden(true)
-            TextField("Search", text: $search, prompt: Text(verbatim: TextDirection.isolated(String(localized: "Search. Spelling variants of Arabic words match too"))))
+            TextField("Search", text: $search, prompt: Text(verbatim: TextDirection.isolated(String(localized: "Search. Spelling variants of Arabic words match too", bundle: AppLanguage.bundle))))
                 .multilineTextAlignment(.leading)
                 .textFieldStyle(.plain)
                 .focused($isSearching)

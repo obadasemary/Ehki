@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 
@@ -56,3 +57,4 @@ public struct CohereDictation: SpeechEngine {
         }
     }
 }
+#endif

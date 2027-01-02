@@ -9,6 +9,7 @@ struct ICloudParts: Sendable {
     let keys: any SharedKeys
     let sharesKeychain: @Sendable () -> Bool?
 
+    #if os(macOS)
     static func ofThisApp() -> ICloudParts? {
         CloudRights.ofThisApp().map {
             ICloudParts(
@@ -16,6 +17,12 @@ struct ICloudParts: Sendable {
             )
         }
     }
+    #endif
+}
+
+@MainActor
+protocol MeetingKeeper: SharedMeetings, AnyObject {
+    var sync: Sync? { get set }
 }
 
 @MainActor
@@ -29,7 +36,7 @@ final class ICloud {
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let history: History
     @ObservationIgnored private var sync: Sync!
-    @ObservationIgnored fileprivate weak var meetings: Meetings?
+    @ObservationIgnored fileprivate weak var meetings: (any MeetingKeeper)?
     @ObservationIgnored private var lastLook = ContinuousClock.now
     private static let pause = Duration.seconds(60)
     private static let longestGoodbye = Duration.seconds(3)
@@ -57,7 +64,7 @@ final class ICloud {
         }
     }
 
-    func share(_ meetings: Meetings) {
+    func share(_ meetings: some MeetingKeeper) {
         self.meetings = meetings
         meetings.sync = sync
     }
@@ -184,7 +191,7 @@ private struct MeetingsDoor: SharedMeetings {
 
     let door: Door
 
-    private func meetings() throws -> Meetings {
+    private func meetings() throws -> any MeetingKeeper {
         guard let meetings = door.iCloud?.meetings else { throw Closed() }
         return meetings
     }
