@@ -179,8 +179,8 @@ struct CohereEngineTests {
     }
 
     @Test func wordsInOtherAlphabetsAreDropped() {
-        #expect(CohereEngine.withoutOtherAlphabets("うん。") == "")
-        #expect(CohereEngine.withoutOtherAlphabets("الـ deploy بكرة، الساعة 5 Привет café") == "الـ deploy بكرة، الساعة 5 café")
+        #expect(CohereText.withoutOtherAlphabets("うん。") == "")
+        #expect(CohereText.withoutOtherAlphabets("الـ deploy بكرة، الساعة 5 Привет café") == "الـ deploy بكرة، الساعة 5 café")
     }
 
     @Test func aShortAnswerIsCertainOnlyWhenBothReadingsAgree() {

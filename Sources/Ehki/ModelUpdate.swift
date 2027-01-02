@@ -10,7 +10,7 @@ final class ModelUpdate {
         case offered(Double)
         case running(Double)
         case done
-        case failed(TranslationAccount.DownloadTrouble)
+        case failed(DownloadTrouble)
     }
 
     private(set) var state = State.none
@@ -45,7 +45,7 @@ final class ModelUpdate {
                 state = .done
             } catch {
                 let part = await look()
-                state = TranslationAccount.DownloadTrouble(error).map(State.failed) ?? part.map(State.offered) ?? .none
+                state = DownloadTrouble(error).map(State.failed) ?? part.map(State.offered) ?? .none
             }
             work = nil
         }
@@ -111,25 +111,5 @@ struct UpdateRow<Actions: View>: View {
         }
         .buttonStyle(.ehkiSmall)
         .frame(minHeight: 24)
-    }
-}
-
-extension TranslationAccount.DownloadTrouble {
-    init?(_ error: any Error) {
-        switch error {
-        case is CancellationError, URLError.cancelled: return nil
-        case ModelStoreError.notEnoughSpace: self = .noSpace
-        case ModelStoreError.badChecksum: self = .damaged
-        default: self = .stopped
-        }
-    }
-
-    func text(_ name: String, space: String) -> Text {
-        switch self {
-        case .noSpace: Text("Not enough free space. \(name) needs about \(space) GB.")
-        case .damaged: Text("The downloaded file was damaged and was removed. Try again.")
-        case .stopped: Text("The download stopped. Try again and it continues from where it was.")
-        case .notRemoved: Text("\(name) could not be removed. Try again.")
-        }
     }
 }

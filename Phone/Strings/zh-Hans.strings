@@ -30,7 +30,14 @@
 "Keyboard" = "键盘";
 "In the Ehki app" = "在 Ehki App 中";
 "In the keyboard" = "在键盘中";
-"Later. It is big, and will be downloaded only when you ask." = "以后提供。它很大，只有在你要求时才会下载。";
+"Cohere 2B works only while Ehki is open in front, so TinyASR wrote this" = "Cohere 2B 只有在 Ehki 处于前台时才能工作，因此由 TinyASR 写出";
+"Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front." = "自动用英文字母书写大多数英文单词，并加标点。只有在 Ehki 处于前台时才能工作。";
+"Keep Ehki open until it finishes. If you leave, it continues when you come back." = "完成前请保持 Ehki 打开。如果离开，回来后会继续下载。";
+"Cancel the download?" = "要取消下载吗？";
+"Delete what was downloaded" = "删除已下载的部分";
+"Download Cohere 2B, 2.35 GB" = "下载 Cohere 2B，2.35 GB";
+"Downloading Cohere 2B" = "正在下载 Cohere 2B";
+"Remove %@ from this Mac?" = "要从这台设备移除 %@ 吗？";
 "Fast, and inside Ehki. It works without the internet." = "速度快，已内置在 Ehki 中，无需联网。";
 "The Ehki keyboard is not added yet." = "尚未添加 Ehki 键盘。";
 "The keyboard is added and ready." = "键盘已添加，可以使用。";

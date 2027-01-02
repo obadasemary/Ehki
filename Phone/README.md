@@ -23,6 +23,18 @@ The simulator never opens the microphone. A made-up sentence, spoken by a system
 
 In the simulator, a Debug build opens one screen with made-up data when it starts with `EHKI_DEMO=<screen>`. Add `EHKI_THEME`, `EHKI_LOOK` (`light` or `dark`) and `EHKI_LANGUAGE`. The screens are in `App/Demo.swift`.
 
+In the simulator on an iPad, `EHKI_COHERE` shows Cohere 2B in one state: `absent`, `paused`, `running`, `full`, `lost`, `installed` or `chosen`. Nothing is downloaded.
+
+## Cohere 2B in the app
+
+On some iPads the app can listen with Cohere 2B instead of TinyASR. The person downloads it in Settings (2.35 GB). The keyboard always uses TinyASR.
+
+- **Which iPads:** the graphics family of the two devices it was tried on (Apple 9 or newer) and about 8 GB of memory. That means the M3, the A17 Pro and newer. The rule is `CohereSupport`. Only the iPad Pro 11 (M4) was tested.
+- **Only in front:** iOS refuses the graphics chip in the background, and the loaded model stays broken. So the app stops the work and frees the model when it leaves the front, and loads it again when needed. TinyASR listens first every time, so its text is always there.
+- **Where the code is:** `CohereInApp` in `EhkiEngines` holds the rules. `EhkiTranscriber` talks to the engine, for the app and for the Mac's helper. `ModelDownload` in `EhkiCore` downloads, pauses and removes.
+
+To check it on a real iPad, make the clips with `tools/phone-trial/clips.sh`, build with `EHKI_CHECK=1 Phone/build.sh device`, and run `Phone/check.sh <device>` with `EHKI_COHERE` and `EHKI_CLIPS` set. It uses its own folder, settings and history, and never opens the microphone. Install a build without `EHKI_CHECK` afterwards: only check builds know the `--check` argument.
+
 ## What is where
 
 | Folder | What it holds |

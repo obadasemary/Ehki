@@ -33,7 +33,7 @@ These models are not inside the app. Ehki downloads them from Hugging Face, unch
 
 ## Inside the iPhone and iPad app
 
-It carries TinyASR, Whisper, Rust's standard library and Silero VAD from the first table, and one more:
+It carries TinyASR, Whisper, Rust's standard library, Silero VAD, transcribe.cpp, ggml, miniz and the parts inside ggml from the first table. On the iPads that can run it, it downloads Cohere 2B when you ask, unchanged. Their licences are in the app's `Licenses` folder. And one more:
 
 | Work | Licence | How Ehki uses it | Text |
 | --- | --- | --- | --- |

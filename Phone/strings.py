@@ -40,7 +40,7 @@ def sources(part):
     files = project.LOOK + (project.APP if part == "app" else [])
     yield from (project.MAC / f"{file}.swift" for file in files)
     for folder in ("App" if part == "app" else "Keyboard", "Shared"):
-        yield from (file for file in sorted((HERE / folder).glob("*.swift")) if file.name != "Demo.swift")
+        yield from (file for file in sorted((HERE / folder).glob("*.swift")) if file.name not in ("Check.swift", "Demo.swift", "DemoCohere.swift"))
 
 
 def used(part):

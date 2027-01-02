@@ -12,8 +12,6 @@ public struct QwenCleoEngine: SpeechEngine {
         let choices: [Choice]
     }
 
-    private static let longestPiece = Audio.sampleRate * 30
-
     public let server: LlamaServer
     private let model: URL
     private let projector: URL
@@ -37,7 +35,7 @@ public struct QwenCleoEngine: SpeechEngine {
         try checkModel()
         return try await server.use { connection in
             var parts: [String] = []
-            for piece in Self.pieces(of: samples) {
+            for piece in SpeechPieces.of(samples) {
                 try Task.checkCancellation()
                 parts.append(try await ask(connection, about: piece))
             }
@@ -78,28 +76,6 @@ public struct QwenCleoEngine: SpeechEngine {
     static func text(from answer: String) -> String {
         let text = answer.range(of: "<asr_text>").map { String(answer[$0.upperBound...]) } ?? answer
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    static func pieces(of samples: [Float]) -> [ArraySlice<Float>] {
-        var pieces: [ArraySlice<Float>] = []
-        var start = 0
-        while samples.count - start > longestPiece {
-            let cut = quietest(in: samples, from: start + longestPiece * 2 / 3, to: start + longestPiece)
-            pieces.append(samples[start..<cut])
-            start = cut
-        }
-        if start < samples.count { pieces.append(samples[start...]) }
-        return pieces
-    }
-
-    private static func quietest(in samples: [Float], from: Int, to: Int) -> Int {
-        let window = Audio.sampleRate / 5
-        var best = (energy: Float.infinity, at: to)
-        for start in stride(from: from, to: to - window, by: window / 2) {
-            let energy = samples[start..<start + window].reduce(0) { $0 + $1 * $1 }
-            if energy < best.energy { best = (energy, start + window / 2) }
-        }
-        return best.at
     }
 
     static func wav(_ samples: ArraySlice<Float>) -> Data {

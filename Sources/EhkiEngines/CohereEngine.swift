@@ -78,7 +78,7 @@ public struct CohereEngine: Sendable {
     private func hear(_ samples: [Float]) async throws -> Answer? {
         guard let free = try await hear(samples, as: .automatic) else { return nil }
         guard samples.count < Self.shortPiece else {
-            return Answer(text: Self.withoutOtherAlphabets(free.text), isCertain: free.isComplete, isComplete: free.isComplete)
+            return Answer(text: CohereText.withoutOtherAlphabets(free.text), isCertain: free.isComplete, isComplete: free.isComplete)
         }
         guard let arabic = try await hear(samples, as: .arabic) else { return nil }
         return Self.choose(free: free, arabic: arabic)
@@ -101,7 +101,7 @@ public struct CohereEngine: Sendable {
             return Answer(text: free.text, isCertain: true, isComplete: true)
         }
         return Answer(
-            text: withoutOtherAlphabets(arabic.text), isCertain: arabic.isComplete && words.free == words.arabic, isComplete: arabic.isComplete
+            text: CohereText.withoutOtherAlphabets(arabic.text), isCertain: arabic.isComplete && words.free == words.arabic, isComplete: arabic.isComplete
         )
     }
 
@@ -114,20 +114,6 @@ public struct CohereEngine: Sendable {
             .filter { !$0.isWhitespace || $0 == " " }.unicodeScalars.filter { !$0.properties.isDiacritic && $0.properties.generalCategory != .nonspacingMark }
             .reduce(into: "") { $0.unicodeScalars.append($1) }
             .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
-    }
-
-    static func withoutOtherAlphabets(_ text: String) -> String {
-        text.split(whereSeparator: \.isWhitespace).filter { word in
-            word.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || isArabicOrLatin($0) }
-        }
-        .joined(separator: " ")
-    }
-
-    private static func isArabicOrLatin(_ letter: Unicode.Scalar) -> Bool {
-        switch letter.value {
-        case 0x41...0x24F, 0x300...0x36F, 0x600...0x6FF, 0x750...0x77F, 0x1E00...0x1EFF, 0xFB50...0xFDFF, 0xFE70...0xFEFF: true
-        default: false
-        }
     }
 }
 #endif

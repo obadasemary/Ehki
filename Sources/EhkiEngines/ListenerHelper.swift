@@ -3,11 +3,8 @@ import Dispatch
 import EhkiCore
 import Foundation
 
-public actor ListenerHelper {
-    public struct Heard: Equatable, Sendable {
-        public let text: String
-        public let isComplete: Bool
-    }
+public actor ListenerHelper: CohereListening {
+    public typealias Heard = HeardSpeech
 
     private final class Running: @unchecked Sendable {
         let process = Process()
@@ -146,7 +143,7 @@ public actor ListenerHelper {
         DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(Int(answerLimit / .milliseconds(1))), execute: limit)
         defer { limit.cancel() }
         do {
-            let answer = try await withTaskCancellationHandler { try running.ask(kind, samples.map(Self.safe)) } onCancel: { running.end() }
+            let answer = try await withTaskCancellationHandler { try running.ask(kind, samples.map(Audio.safe)) } onCancel: { running.end() }
             guard answer.status != Status.loadFailed else { throw EngineError.cannotLoad(models[kind == 1 ? 0 : 1].lastPathComponent) }
             return answer
         } catch {
@@ -178,10 +175,6 @@ public actor ListenerHelper {
 
     private func stopIfIdle() {
         if uses == 0 { stop() }
-    }
-
-    private static func safe(_ sample: Float) -> Float {
-        sample.isFinite ? max(-1, min(1, sample)) : 0
     }
 }
 #endif

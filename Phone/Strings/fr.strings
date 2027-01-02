@@ -30,7 +30,14 @@
 "Keyboard" = "Clavier";
 "In the Ehki app" = "Dans l’app Ehki";
 "In the keyboard" = "Dans le clavier";
-"Later. It is big, and will be downloaded only when you ask." = "Plus tard. Il est volumineux et ne sera téléchargé que sur votre demande.";
+"Cohere 2B works only while Ehki is open in front, so TinyASR wrote this" = "Cohere 2B ne fonctionne que lorsque Ehki est au premier plan, TinyASR a donc écrit ceci";
+"Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front." = "Écrit de lui-même la plupart des mots anglais en lettres anglaises et ajoute la ponctuation. Ne fonctionne que lorsque Ehki est au premier plan.";
+"Keep Ehki open until it finishes. If you leave, it continues when you come back." = "Gardez Ehki ouvert jusqu’à la fin. Si vous le quittez, le téléchargement reprend à votre retour.";
+"Cancel the download?" = "Annuler le téléchargement ?";
+"Delete what was downloaded" = "Supprimer ce qui a été téléchargé";
+"Download Cohere 2B, 2.35 GB" = "Télécharger Cohere 2B, 2,35 Go";
+"Downloading Cohere 2B" = "Téléchargement de Cohere 2B";
+"Remove %@ from this Mac?" = "Supprimer %@ de cet appareil ?";
 "Fast, and inside Ehki. It works without the internet." = "Rapide et inclus dans Ehki. Il fonctionne sans internet.";
 "The Ehki keyboard is not added yet." = "Le clavier Ehki n’est pas encore ajouté.";
 "The keyboard is added and ready." = "Le clavier est ajouté et prêt.";

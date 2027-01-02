@@ -62,11 +62,11 @@ struct QwenCleoEngineTests {
         var samples = [Float](repeating: 0.5, count: Audio.sampleRate * 70)
         let pause = Audio.sampleRate * 25
         for index in pause..<pause + Audio.sampleRate { samples[index] = 0 }
-        let pieces = QwenCleoEngine.pieces(of: samples)
+        let pieces = SpeechPieces.of(samples)
         #expect(pieces.reduce(0) { $0 + $1.count } == samples.count)
         #expect(pieces.allSatisfy { $0.count <= Audio.sampleRate * 30 })
         #expect((pause...pause + Audio.sampleRate).contains(pieces[0].endIndex))
-        #expect(QwenCleoEngine.pieces(of: []).isEmpty)
+        #expect(SpeechPieces.of([]).isEmpty)
     }
 
     @Test func readsTheAnswer() {

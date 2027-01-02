@@ -52,13 +52,13 @@ struct CohereDictationTests {
         ("لا لا لا لا مش كده", false), ("one two three one two three one two three", false), ("", false), ("تمام", false),
     ])
     func noticesRepetition(text: String, isStuck: Bool) {
-        #expect(CohereDictation.isStuck(text) == isStuck)
+        #expect(CohereText.isStuck(text) == isStuck)
     }
 
     @Test func noticesOtherAlphabets() {
-        #expect(CohereDictation.hasOtherAlphabets("うん。"))
-        #expect(CohereDictation.hasOtherAlphabets("تمام Привет"))
-        #expect(!CohereDictation.hasOtherAlphabets("الـ deploy  بكرة، الساعة 5 café"))
+        #expect(CohereText.hasOtherAlphabets("うん。"))
+        #expect(CohereText.hasOtherAlphabets("تمام Привет"))
+        #expect(!CohereText.hasOtherAlphabets("الـ deploy  بكرة، الساعة 5 café"))
     }
 }
 

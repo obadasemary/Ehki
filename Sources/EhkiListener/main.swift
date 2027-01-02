@@ -1,4 +1,5 @@
 import CTranscribe
+import EhkiTranscriber
 import Foundation
 
 private struct Request {
@@ -82,42 +83,14 @@ private final class VoiceModel {
     }
 }
 
-private final class SpeechModel {
-    private let session: OpaquePointer
-
-    init?(path: String) {
-        var session: OpaquePointer?
-        guard transcribe_open(path, nil, nil, &session) == TRANSCRIBE_OK, let session else { return nil }
-        self.session = session
+private func answer(_ request: Request, with speech: SpeechModel, to output: Int32) {
+    let language: String? = switch request.kind {
+    case Kind.arabic: "ar"
+    case Kind.english: "en"
+    default: nil
     }
-
-    func warmUp() {
-        var settings = transcribe_run_params()
-        transcribe_run_params_init(&settings)
-        _ = run([Float](repeating: 0, count: 16_000), "ar", &settings)
-    }
-
-    func answer(_ request: Request, to output: Int32) {
-        var settings = transcribe_run_params()
-        transcribe_run_params_init(&settings)
-        settings.timestamps = TRANSCRIBE_TIMESTAMPS_NONE
-        let status = switch request.kind {
-        case Kind.arabic: run(request.samples, "ar", &settings)
-        case Kind.english: run(request.samples, "en", &settings)
-        default: run(request.samples, nil, &settings)
-        }
-        let hasText = status == TRANSCRIBE_OK || status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED || status == TRANSCRIBE_ERR_OUTPUT_REPETITION
-        let text = hasText ? String(cString: transcribe_full_text(session)) : ""
-        Array(text.utf8).withUnsafeBytes { EhkiListener.answer(output, status: Int32(status.rawValue), $0) }
-    }
-
-    private func run(_ samples: [Float], _ language: String?, _ settings: inout transcribe_run_params) -> transcribe_status {
-        guard let language else { return transcribe_run(session, samples, Int32(samples.count), &settings) }
-        return language.withCString {
-            settings.language = $0
-            return transcribe_run(session, samples, Int32(samples.count), &settings)
-        }
-    }
+    let heard = speech.run(request.samples, language)
+    Array(heard.text.utf8).withUnsafeBytes { answer(output, status: heard.status, $0) }
 }
 
 private let loadFailed: Int32 = 1000
@@ -156,7 +129,7 @@ while true {
             let isNew = speech == nil
             speech = speech ?? SpeechModel(path: CommandLine.arguments[2])
             guard let speech else { return answer(output, status: loadFailed, nothing) }
-            guard request.kind == Kind.prepare else { return speech.answer(request, to: output) }
+            guard request.kind == Kind.prepare else { return answer(request, with: speech, to: output) }
             if isNew { speech.warmUp() }
             answer(output, status: 0, nothing)
         }

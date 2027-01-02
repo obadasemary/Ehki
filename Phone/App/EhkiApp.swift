@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     let model: AppModel = {
         #if DEBUG && targetEnvironment(simulator)
         Demo.model() ?? AppModel()
+        #elseif EHKI_CHECK
+        Check.model() ?? AppModel()
         #else
         AppModel()
         #endif
@@ -35,6 +37,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         if model.iCloud != nil { application.registerForRemoteNotifications() }
         return true
     }
+
+    func applicationDidReceiveMemoryWarning(_: UIApplication) { model.memoryIsShort() }
+
+    func applicationWillTerminate(_: UIApplication) { model.willExit() }
 
     func application(_: UIApplication, didReceiveRemoteNotification _: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
         await model.lookInICloud()

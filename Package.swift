@@ -7,7 +7,7 @@ let package = Package(
     name: "Ehki",
     platforms: [.macOS(.v15), .iOS("26.0")],
     products: [
-        .library(name: "EhkiForPhone", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard", "EhkiLibrary", "EhkiSync"]),
+        .library(name: "EhkiForPhone", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard", "EhkiLibrary", "EhkiSync", "EhkiTranscriber"]),
         .library(name: "EhkiForKeyboard", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard"]),
     ],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],
@@ -16,10 +16,11 @@ let package = Package(
         .binaryTarget(name: "CTranscribe", path: "Vendor/transcribe/TranscribeCpp.xcframework"),
         .executableTarget(
             name: "EhkiListener",
-            dependencies: ["CTranscribe"],
+            dependencies: ["CTranscribe", "EhkiTranscriber"],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .target(name: "EhkiCore"),
+        .target(name: "EhkiTranscriber", dependencies: ["CTranscribe", "EhkiCore"]),
         .target(
             name: "EhkiEngines",
             dependencies: ["CTinyASR", "EhkiCore"],
@@ -45,7 +46,7 @@ let package = Package(
         .testTarget(name: "EhkiLibraryTests", dependencies: ["EhkiLibrary"]),
         .testTarget(name: "EhkiSyncTests", dependencies: ["EhkiSync"]),
         .testTarget(name: "EhkiTranslationTests", dependencies: ["EhkiTranslation"]),
-        .testTarget(name: "EhkiEnginesTests", dependencies: ["EhkiEngines", "EhkiListener"]),
+        .testTarget(name: "EhkiEnginesTests", dependencies: ["EhkiEngines", "EhkiListener", "EhkiTranscriber"]),
         .testTarget(name: "EhkiMeetingsTests", dependencies: ["EhkiMeetings", "EhkiTranslation", "EhkiListener"]),
     ]
 )

@@ -30,7 +30,14 @@
 "Keyboard" = "Keyboard";
 "In the Ehki app" = "In the Ehki app";
 "In the keyboard" = "In the keyboard";
-"Later. It is big, and will be downloaded only when you ask." = "Later. It is big, and will be downloaded only when you ask.";
+"Cohere 2B works only while Ehki is open in front, so TinyASR wrote this" = "Cohere 2B works only while Ehki is open in front, so TinyASR wrote this";
+"Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front." = "Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front.";
+"Keep Ehki open until it finishes. If you leave, it continues when you come back." = "Keep Ehki open until it finishes. If you leave, it continues when you come back.";
+"Cancel the download?" = "Cancel the download?";
+"Delete what was downloaded" = "Delete what was downloaded";
+"Download Cohere 2B, 2.35 GB" = "Download Cohere 2B, 2.35 GB";
+"Downloading Cohere 2B" = "Downloading Cohere 2B";
+"Remove %@ from this Mac?" = "Remove %@ from this device?";
 "Fast, and inside Ehki. It works without the internet." = "Fast, and inside Ehki. It works without the internet.";
 "The Ehki keyboard is not added yet." = "The Ehki keyboard is not added yet.";
 "The keyboard is added and ready." = "The keyboard is added and ready.";

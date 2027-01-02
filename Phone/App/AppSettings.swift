@@ -2,23 +2,21 @@ import EhkiCore
 import EhkiKeyboard
 import Foundation
 import Observation
-import UIKit
 
 @MainActor
 @Observable
 final class AppSettings: SharedSettings {
-    static let listeners: [Listener] = [.tinyASR]
-    static var laterListeners: [Listener] { UIDevice.current.userInterfaceIdiom == .pad ? [.cohere] : [] }
+    static let keyboardListeners: [Listener] = [.tinyASR]
 
     var listener: Listener { didSet { defaults.set(listener.rawValue, forKey: "appListener") } }
     var keyboardListener: Listener { didSet { defaults.set(keyboardListener.rawValue, forKey: "keyboardListener") } }
 
     override init(defaults: UserDefaults = .standard) {
-        func saved(_ key: String) -> Listener {
-            defaults.string(forKey: key).flatMap(Listener.init).flatMap { Self.listeners.contains($0) ? $0 : nil } ?? .tinyASR
+        func saved(_ key: String, from listeners: [Listener]) -> Listener {
+            defaults.string(forKey: key).flatMap(Listener.init).flatMap { listeners.contains($0) ? $0 : nil } ?? .tinyASR
         }
-        listener = saved("appListener")
-        keyboardListener = saved("keyboardListener")
+        listener = saved("appListener", from: [.tinyASR, .cohere])
+        keyboardListener = saved("keyboardListener", from: Self.keyboardListeners)
         super.init(defaults: defaults)
     }
 

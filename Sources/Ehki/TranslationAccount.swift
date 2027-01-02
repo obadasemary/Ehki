@@ -21,13 +21,6 @@ final class TranslationAccount: Identifiable {
         case download(DownloadTrouble)
     }
 
-    enum DownloadTrouble: Equatable {
-        case noSpace
-        case damaged
-        case stopped
-        case notRemoved
-    }
-
     nonisolated let id: TranslatorID
     let way: TranslationWay
     let modelUpdate: ModelUpdate?

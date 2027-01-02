@@ -105,7 +105,9 @@ private struct Result: View {
     var body: some View {
         if case let .finished(outcome) = model.session.phase {
             switch outcome {
-            case .written: if let text = model.session.lastText { written(text) }
+            case let .written(_, usedBackup):
+                if usedBackup { Notice(fallback) }
+                if let text = model.session.lastText { written(text) }
             case .noSpeech: Notice(Text("No speech heard"))
             case .microphoneFailed: Notice(Text("The microphone did not start"))
             case .listenerFailed:
@@ -113,6 +115,12 @@ private struct Result: View {
             case .cancelled: EmptyView()
             }
         }
+    }
+
+    private var fallback: Text {
+        model.leftWhileWriting
+            ? Text("Cohere 2B works only while Ehki is open in front, so TinyASR wrote this")
+            : Text("\(Listener.cohere.name) did not answer, so TinyASR wrote this")
     }
 
     private func written(_ text: String) -> some View {

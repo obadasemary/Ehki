@@ -184,7 +184,7 @@ final class SeveralTranslatorsTests {
     }
 
     @Test func aFailedDownloadIsExplained() async {
-        let failures: [(any Error, TranslationAccount.DownloadTrouble)] = [
+        let failures: [(any Error, DownloadTrouble)] = [
             (ModelStoreError.notEnoughSpace(needed: 1), .noSpace), (ModelStoreError.badChecksum, .damaged), (URLError(.networkConnectionLost), .stopped),
         ]
         for (error, trouble) in failures {

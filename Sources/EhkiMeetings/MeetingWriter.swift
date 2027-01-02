@@ -57,7 +57,7 @@ public struct MeetingWriter: Sendable {
                 guard failures < Self.failuresInARow else { throw EngineError.serverStopped }
                 let (start, end) = (Double(piece.range.lowerBound) / Sound.rate, Double(piece.range.upperBound) / Sound.rate)
                 let text = await clean(heard?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                if let heard, !text.isEmpty, !CohereDictation.isStuck(text) {
+                if let heard, !text.isEmpty, !CohereText.isStuck(text) {
                     meeting.lines.append(Meeting.Line(
                         id: 0, track: track, start: start, end: end, text: text, isUnsure: piece.isUnsure || !heard.isCertain || !heard.isComplete
                     ))

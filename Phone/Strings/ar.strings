@@ -30,7 +30,14 @@
 "Keyboard" = "الكيبورد";
 "In the Ehki app" = "في تطبيق احكي";
 "In the keyboard" = "في الكيبورد";
-"Later. It is big, and will be downloaded only when you ask." = "بعدين. ده كبير، ومش هينزل غير لما تطلبه.";
+"Cohere 2B works only while Ehki is open in front, so TinyASR wrote this" = "‏Cohere 2B بيشتغل بس واحكي مفتوح قدامك، فـ TinyASR كتب النص";
+"Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front." = "بيكتب معظم الكلمات الإنجليزي بحروفها لوحده، وبيحط علامات الترقيم. بيشتغل بس واحكي مفتوح قدامك.";
+"Keep Ehki open until it finishes. If you leave, it continues when you come back." = "سيب احكي مفتوح لحد ما يخلص. لو خرجت، هيكمل لما ترجع.";
+"Cancel the download?" = "تلغي التحميل؟";
+"Delete what was downloaded" = "امسح اللي اتحمل";
+"Download Cohere 2B, 2.35 GB" = "تحميل Cohere 2B، 2.35 جيجا";
+"Downloading Cohere 2B" = "بيتم تحميل Cohere 2B";
+"Remove %@ from this Mac?" = "تمسح %@ من الجهاز ده؟";
 "Fast, and inside Ehki. It works without the internet." = "سريع، وموجود جوه احكي. بيشتغل من غير إنترنت.";
 "The Ehki keyboard is not added yet." = "كيبورد احكي لسه ما اتضافش.";
 "The keyboard is added and ready." = "الكيبورد اتضاف وجاهز.";

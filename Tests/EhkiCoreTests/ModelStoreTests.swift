@@ -4,18 +4,20 @@ import EhkiCore
 import Network
 import Testing
 
-private final class FileServer: @unchecked Sendable {
+final class FileServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "file-server")
     private let content: Data
     private let sendOnly: Int?
     private let ignoresRange: Bool
+    private let holdsFirst: Bool
     private(set) var ranges: [String?] = []
 
-    init(content: Data, sendOnly: Int? = nil, ignoresRange: Bool = false) throws {
+    init(content: Data, sendOnly: Int? = nil, ignoresRange: Bool = false, holdsFirst: Bool = false) throws {
         self.content = content
         self.sendOnly = sendOnly
         self.ignoresRange = ignoresRange
+        self.holdsFirst = holdsFirst
         listener = try NWListener(using: .tcp, on: .any)
     }
 
@@ -27,12 +29,13 @@ private final class FileServer: @unchecked Sendable {
                 let range = request.split(separator: "\r\n").first { $0.lowercased().hasPrefix("range: bytes=") }
                     .map { String($0.dropFirst("range: bytes=".count).dropLast()) }
                 self.ranges.append(range)
+                let isHeld = self.holdsFirst && self.ranges.count == 1
                 let offset = self.ignoresRange ? 0 : range.flatMap(Int.init) ?? 0
                 let body = self.content[offset...]
                 let status = range != nil && !self.ignoresRange ? "206 Partial Content" : "200 OK"
                 let head = "HTTP/1.1 \(status)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-                connection.send(content: Data(head.utf8) + body.prefix(self.sendOnly ?? body.count), completion: .contentProcessed { _ in
-                    connection.cancel()
+                connection.send(content: Data(head.utf8) + body.prefix(!self.holdsFirst || isHeld ? self.sendOnly ?? body.count : body.count), completion: .contentProcessed { _ in
+                    if !isHeld { connection.cancel() }
                 })
             }
         }

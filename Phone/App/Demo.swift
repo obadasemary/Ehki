@@ -40,7 +40,10 @@ enum Demo {
         place.canListen = { screen == "first-microphone" ? nil : true }
         place.hasKeyboard = { !isFirst }
         place.iCloud = ICloudParts(cloud: FakeCloud(FakeICloud(), account: .ready("demo")), keys: FakeSharedKeys(), sharesKeychain: { true })
+        if let cohere = wanted["EHKI_COHERE"] { DemoCohere.fill(&place, cohere) }
         let model = AppModel(place: place)
+        if wanted["EHKI_COHERE"] == "chosen" { model.settings.listener = .cohere }
+        if let wanted = wanted["EHKI_COHERE"], DemoCohere.running.contains(wanted) { model.cohereDownload?.start() }
         model.words.words = [
             Word(written: "deploy", heard: ["ديبلوي"]), Word(written: "staging", heard: ["ستيجنج"]), Word(written: "سارة", heard: ["صارة"]),
         ]

@@ -11,7 +11,7 @@ BUNDLE = "com.SamuraiStudios.Ehki"
 
 LOOK = ["InterfaceLanguage", "MarkShape", "ThemeColors", "ThemeName", "ThemeTable"]
 APP = [
-    "DictationRow", "FiveBars", "FixPage", "History", "HistoryPage", "HistoryProblem", "ICloud", "ICloudSettings", "LanguageStep", "LevelCanvas",
+    "DictationRow", "DownloadTroubleText", "FiveBars", "FixPage", "History", "HistoryPage", "HistoryProblem", "ICloud", "ICloudSettings", "LanguageStep", "LevelCanvas",
     "LookSettings", "MarkView", "NumbersPage", "PrivacySettings", "Segments", "SharedSettings", "Theme", "Themes", "WordStore", "WordsPage",
 ]
 
@@ -147,7 +147,9 @@ def build():
             debug={
                 "EHKI_PUSH": "development", "ONLY_ACTIVE_ARCH": "YES", "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "DEBUG", "SWIFT_OPTIMIZATION_LEVEL": "-Onone",
             },
-            release={"EHKI_PUSH": os.environ.get("EHKI_PUSH", "production"), "SWIFT_COMPILATION_MODE": "wholemodule", "VALIDATE_PRODUCT": "YES"},
+            release={
+                **({"SWIFT_ACTIVE_COMPILATION_CONDITIONS": "EHKI_CHECK"} if os.environ.get("EHKI_CHECK") == "1" else {}), "EHKI_PUSH": os.environ.get("EHKI_PUSH", "production"), "SWIFT_COMPILATION_MODE": "wholemodule", "VALIDATE_PRODUCT": "YES",
+            },
         ),
         "developmentRegion": "en", "hasScannedForEncodings": "0", "knownRegions": ["en", "Base"], "mainGroup": main, "packageReferences": [package],
         "productRefGroup": products, "projectDirPath": "", "projectRoot": "", "targets": [app, keyboard],

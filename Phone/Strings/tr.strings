@@ -30,7 +30,14 @@
 "Keyboard" = "Klavye";
 "In the Ehki app" = "Ehki uygulamasında";
 "In the keyboard" = "Klavyede";
-"Later. It is big, and will be downloaded only when you ask." = "Daha sonra. Büyüktür ve yalnızca siz istediğinizde indirilecek.";
+"Cohere 2B works only while Ehki is open in front, so TinyASR wrote this" = "Cohere 2B yalnızca Ehki ön planda açıkken çalışır, bunu TinyASR yazdı";
+"Writes most English words in English letters by itself, and adds punctuation. Works only while Ehki is open in front." = "İngilizce sözcüklerin çoğunu kendiliğinden Latin harfleriyle yazar ve noktalama ekler. Yalnızca Ehki ön planda açıkken çalışır.";
+"Keep Ehki open until it finishes. If you leave, it continues when you come back." = "Bitene kadar Ehki’yi açık tutun. Çıkarsanız, döndüğünüzde kaldığı yerden sürer.";
+"Cancel the download?" = "İndirme iptal edilsin mi?";
+"Delete what was downloaded" = "İndirilen kısmı sil";
+"Download Cohere 2B, 2.35 GB" = "Cohere 2B’yi indir, 2,35 GB";
+"Downloading Cohere 2B" = "Cohere 2B indiriliyor";
+"Remove %@ from this Mac?" = "%@ bu aygıttan kaldırılsın mı?";
 "Fast, and inside Ehki. It works without the internet." = "Hızlıdır ve Ehki’nin içindedir. İnternet olmadan çalışır.";
 "The Ehki keyboard is not added yet." = "Ehki klavyesi henüz eklenmedi.";
 "The keyboard is added and ready." = "Klavye eklendi ve hazır.";

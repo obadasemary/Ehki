@@ -28,8 +28,15 @@ struct SettingsPage: View {
             SectionTitle("Look")
             LookSettings(settings: settings)
             SectionTitle("Listeners")
-            ListenerChoice(title: "In the Ehki app", selection: $settings.listener, later: AppSettings.laterListeners)
-            ListenerChoice(title: "In the keyboard", selection: $settings.keyboardListener, later: [])
+            Rows {
+                Text("In the Ehki app").fontWeight(.semibold)
+                TinyASRRow(isChosen: model.listener == .tinyASR) { settings.listener = .tinyASR }
+                if let download = model.cohereDownload { CohereRow(model: model, download: download) }
+            }
+            Rows {
+                Text("In the keyboard").fontWeight(.semibold)
+                TinyASRRow(isChosen: settings.keyboardListener == .tinyASR) { settings.keyboardListener = .tinyASR }
+            }
             if let iCloud = model.iCloud {
                 SectionTitle(Text(verbatim: "iCloud"))
                 ICloudSettings(model: model, iCloud: iCloud)
@@ -39,37 +46,6 @@ struct SettingsPage: View {
             SectionTitle("About")
             About(model: model)
         }
-    }
-}
-
-private struct ListenerChoice: View {
-    let title: LocalizedStringKey
-    @Binding var selection: Listener
-    let later: [Listener]
-
-    var body: some View {
-        Rows {
-            Text(title).fontWeight(.semibold)
-            ForEach(AppSettings.listeners, id: \.self) { listener in
-                Button { selection = listener } label: { row(listener, isLater: false) }
-                    .buttonStyle(.plain).accessibilityAddTraits(selection == listener ? .isSelected : [])
-            }
-            ForEach(later, id: \.self) { row($0, isLater: true).opacity(0.6) }
-        }
-    }
-
-    private func row(_ listener: Listener, isLater: Bool) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: listener.name)
-                Text(isLater ? "Later. It is big, and will be downloaded only when you ask." : "Fast, and inside Ehki. It works without the internet.")
-                    .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !isLater, selection == listener { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -186,7 +186,7 @@ Settings on the phone offers the same kind of choice as the Mac, with the time a
 | From the keyboard, iPad | TinyASR | Cohere 2B, while an Ehki session is on |
 | From the keyboard, iPhone | TinyASR | Cohere 2B while a session is on, marked slow, only if the last iPhone test passes |
 
-- A device that cannot run a listener does not show it. Cohere 2B has run only on the two trial devices so far.
+- A device that cannot run a listener does not show it. Cohere 2B has run only on the two trial devices so far. In the app it is offered on iPads with the same graphics family as those two (Apple 9 or newer) and about 8 GB of memory, and hidden everywhere else.
 - If Cohere is chosen for the keyboard and no session is on, the keyboard uses TinyASR and says so.
 - QwenCleo is not offered: it needs a helper program, which iOS does not allow.
 - Nano and Apple's listener may join later, if they pass the Egyptian speech test.

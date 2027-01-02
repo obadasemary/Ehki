@@ -97,6 +97,14 @@ public actor ModelStore {
         self.freeSpace = freeSpace
     }
 
+    public nonisolated func keepOutOfBackups() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var folder = folder
+        try folder.setResourceValues(values)
+    }
+
     public nonisolated func location(of file: ModelFile, in package: ModelPackage) -> URL {
         home(of: package).appending(path: file.name)
     }
