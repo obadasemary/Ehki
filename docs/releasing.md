@@ -26,6 +26,14 @@ For the maintainer. Nobody else can sign Ehki or its updates.
 
    Last, **Deploy Schema Changes…** to Production. It should list one new type, `Item`, and no indexes. Released copies use Production only, and a deployed type cannot be taken back.
 
+## Try iCloud for real
+
+The tests use a made-up iCloud. After changing anything in `Sources/EhkiSync`, also run this with the iCloud profile. It sends 300 made-up dictations to your own iCloud in zones of their own, brings them back on an empty copy, deletes one, and then deletes its zones. It takes about a minute and does not touch Ehki's zones.
+
+```
+tools/icloud-trial/run.sh <file>.provisionprofile
+```
+
 ## Try it first
 
 ```

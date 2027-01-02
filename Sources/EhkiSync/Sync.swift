@@ -285,13 +285,17 @@ public actor Sync: CloudListener {
         }
         queuedFetches = fetching
         let before = running
-        let task = Task {
+        let task = Task.detached { [self] in
             await before?.value
-            queued = nil
-            await run(fetching: queuedFetches)
+            await runQueued()
         }
         (queued, running) = (task, task)
         await task.value
+    }
+
+    private func runQueued() async {
+        queued = nil
+        await run(fetching: queuedFetches)
     }
 
     private func run(fetching: Bool) async {

@@ -1,7 +1,7 @@
 import Foundation
 
 public struct Numbers: Equatable, Sendable {
-    public enum Period: CaseIterable, Sendable {
+    public enum Period: String, CaseIterable, Sendable {
         case today
         case sevenDays
         case thirtyDays

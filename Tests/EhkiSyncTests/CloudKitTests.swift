@@ -59,6 +59,23 @@ struct CloudKitTests {
         #expect(CloudKitCloud.item(record) == nil)
     }
 
+    @Test func onlyTheZonesTurnedOnAreTaken() throws {
+        let ours = try CloudKitCloud.record(CloudID(.history, "dictation-1"), Data("text".utf8), tag: nil, files: .temporaryDirectory)
+        let newer = CKRecord(recordType: "Item", recordID: CKRecord.ID(recordName: "one", zoneID: CKRecordZone.ID(zoneName: "Later")))
+        #expect(CloudKitCloud.wanted([newer, ours], in: [.history, .shared]) == [ours])
+        #expect(CloudKitCloud.wanted([newer, ours], in: [.meetings]).isEmpty)
+    }
+
+    @Test func onlyRefusedRecordsAreSentAgainAtOnce() {
+        func error(_ parts: [CKError.Code]) -> CKError {
+            let errors = Dictionary(uniqueKeysWithValues: parts.enumerated().map { (CKRecord.ID(recordName: "\($0)") as AnyHashable, CKError($1) as Error) })
+            return CKError(_nsError: NSError(domain: CKErrorDomain, code: CKError.Code.partialFailure.rawValue, userInfo: [CKPartialErrorsByItemIDKey: errors]))
+        }
+        #expect(CloudKitCloud.wereOnlyRefused(error([.serverRecordChanged, .serverRecordChanged])))
+        #expect(!CloudKitCloud.wereOnlyRefused(error([.serverRecordChanged, .quotaExceeded])))
+        #expect(!CloudKitCloud.wereOnlyRefused(error([])) && !CloudKitCloud.wereOnlyRefused(CKError(.serverRecordChanged)))
+    }
+
     @Test func aLostZoneTellsWhy() {
         func error(_ code: CKError.Code, _ info: [String: Any] = [:]) -> CKError { CKError(_nsError: NSError(domain: CKErrorDomain, code: code.rawValue, userInfo: info)) }
         #expect(CloudKitCloud.loss(error(.zoneNotFound)) == .deleted)

@@ -17,7 +17,7 @@ struct NumbersPage: View {
     private var offered: [Numbers.Period] { Numbers.Period.offered(with: limit) }
     private var tallies: [Tally] { model.iCloud?.tallies(onlyHere: model.navigation.countsOnlyThisMac) ?? history.tallies }
     private var hasOtherDevices: Bool { isShared && model.iCloud?.totals?.hasOtherDevices == true }
-    private var period: Numbers.Period { offered.contains(model.navigation.period) ? model.navigation.period : offered.last ?? .thirtyDays }
+    private var period: Numbers.Period { offered.contains(model.settings.numbersPeriod) ? model.settings.numbersPeriod : offered.last ?? .thirtyDays }
 
     var body: some View {
         let tallies = tallies
@@ -41,7 +41,7 @@ struct NumbersPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in history.refresh() }
     }
 
-    private var chosenPeriod: Binding<Numbers.Period> { Binding(get: { period }, set: { model.navigation.period = $0 }) }
+    private var chosenPeriod: Binding<Numbers.Period> { Binding(get: { period }, set: { model.settings.numbersPeriod = $0 }) }
 
     private var periodMenu: some View {
         Picker("Period", selection: chosenPeriod) {

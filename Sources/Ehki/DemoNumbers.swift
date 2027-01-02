@@ -40,7 +40,7 @@ extension Demo {
         let model = AppModel(place: place)
         model.settings.finishedSetup = true
         model.navigation.go(to: .numbers)
-        model.navigation.period = period
+        model.settings.numbersPeriod = period
         return model
     }
 

@@ -54,9 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if await Moving().start() { return NSApp.terminate(nil) }
             hasStarted = true
             model.start()
+            if model.iCloud != nil { NSApp.registerForRemoteNotifications() }
             if !isQuiet, model.windows.main == nil { model.windows.show(model) }
         }
     }
+
+    func application(_: NSApplication, didReceiveRemoteNotification _: [String: Any]) { model.iCloud?.lookAgain(evenIfJustLooked: true) }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         model.windows.show(model)

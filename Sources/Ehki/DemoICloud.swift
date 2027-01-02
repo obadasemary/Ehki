@@ -92,7 +92,7 @@ extension Demo {
             again.navigation.meeting = again.meetings.all.first?.id
             await save(MainView(model: again), width: 860, height: 760, to: folder.appending(path: "meeting-restored-\(suffix).png"), prepare: again)
             again.navigation.go(to: .numbers)
-            again.navigation.period = .thirtyDays
+            again.settings.numbersPeriod = .thirtyDays
             await save(MainView(model: again), width: 860, height: 1_240, to: folder.appending(path: "numbers-\(suffix).png"), prepare: again)
         }
     }

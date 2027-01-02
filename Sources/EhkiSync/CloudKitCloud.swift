@@ -40,7 +40,9 @@ public actor CloudKitCloud: Cloud {
         tags = [:]
         missedFile = false
         let saved = state.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
-        engine = CKSyncEngine(.init(database: database, stateSerialization: saved, delegate: self))
+        var choices = CKSyncEngine.Configuration(database: database, stateSerialization: saved, delegate: self)
+        choices.automaticallySync = false
+        engine = CKSyncEngine(choices)
         watching = Task { [weak listener] in
             for await _ in NotificationCenter.default.notifications(named: .CKAccountChanged).map({ _ in () }) {
                 await listener?.handle(.accountChanged)
@@ -76,13 +78,22 @@ public actor CloudKitCloud: Cloud {
     public func fetch() async throws {
         guard let engine else { throw Unfinished() }
         failed = false
-        try await engine.fetchChanges(.init(scope: scope))
+        try await engine.fetchChanges()
         guard !failed, !missedFile, self.engine === engine else { throw Unfinished() }
     }
 
     public func send() async throws {
         guard let engine else { throw Unfinished() }
-        try await engine.sendChanges()
+        do {
+            try await engine.sendChanges()
+        } catch let error as CKError where Self.wereOnlyRefused(error) {
+            try await engine.sendChanges()
+        }
+    }
+
+    static func wereOnlyRefused(_ error: CKError) -> Bool {
+        guard error.code == .partialFailure, let parts = error.partialErrorsByItemID?.values, !parts.isEmpty else { return false }
+        return parts.allSatisfy { ($0 as? CKError)?.code == .serverRecordChanged }
     }
 
     public func erase(_ zone: CloudZone) async throws {
@@ -92,15 +103,15 @@ public actor CloudKitCloud: Cloud {
         } catch let error as CKError where [.zoneNotFound, .userDeletedZone].contains(error.code) {}
     }
 
-    private var scope: CKSyncEngine.FetchChangesOptions.Scope {
-        .allExcluding(CloudZone.allCases.filter { !zones.contains($0) }.map(Self.zoneID))
-    }
-
     private static func zoneID(_ zone: CloudZone) -> CKRecordZone.ID { CKRecordZone.ID(zoneName: zone.rawValue) }
     private static func recordID(_ id: CloudID) -> CKRecord.ID { CKRecord.ID(recordName: id.name, zoneID: zoneID(id.zone)) }
 
     private static func cloudID(_ id: CKRecord.ID) -> CloudID? {
         CloudZone(rawValue: id.zoneID.zoneName).map { CloudID($0, id.recordName) }
+    }
+
+    static func wanted(_ records: [CKRecord], in zones: Set<CloudZone>) -> [CKRecord] {
+        records.filter { record in cloudID(record.recordID).map { zones.contains($0.zone) } ?? false }
     }
 
     static func item(_ record: CKRecord) -> CloudItem? {
@@ -149,10 +160,6 @@ public actor CloudKitCloud: Cloud {
 }
 
 extension CloudKitCloud: CKSyncEngineDelegate {
-    public func nextFetchChangesOptions(_: CKSyncEngine.FetchChangesContext, syncEngine _: CKSyncEngine) -> CKSyncEngine.FetchChangesOptions {
-        .init(scope: scope)
-    }
-
     public func nextRecordZoneChangeBatch(
         _ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
@@ -179,20 +186,22 @@ extension CloudKitCloud: CKSyncEngineDelegate {
         case .stateUpdate(let update):
             guard !missedFile else { return }
             if let data = try? JSONEncoder().encode(update.stateSerialization) { await listener.handle(.state(data)) }
-        case .accountChange: await listener.handle(.accountChanged)
+        case .accountChange(let change):
+            if case .signIn = change.changeType { return }
+            await listener.handle(.accountChanged)
         case .fetchedDatabaseChanges(let changes):
             for deletion in changes.deletions {
-                guard let zone = CloudZone(rawValue: deletion.zoneID.zoneName) else { continue }
+                guard let zone = CloudZone(rawValue: deletion.zoneID.zoneName), zones.contains(zone) else { continue }
                 await listener.handle(.lost(zone, deletion.reason == .encryptedDataReset ? .keysReset : .deleted))
             }
         case .fetchedRecordZoneChanges(let changes):
-            let records = changes.modifications.map(\.record)
+            let records = Self.wanted(changes.modifications.map(\.record), in: zones)
             for record in records { remember(record) }
             for deletion in changes.deletions { tags[deletion.recordID] = nil }
             let items = records.compactMap(Self.item)
             if items.count < records.count { missedFile = true }
             if !items.isEmpty { await listener.handle(.fetched(items)) }
-            let gone = changes.deletions.compactMap { Self.cloudID($0.recordID) }
+            let gone = changes.deletions.compactMap { Self.cloudID($0.recordID) }.filter { zones.contains($0.zone) }
             if !gone.isEmpty { await listener.handle(.removed(gone)) }
         case .didFetchRecordZoneChanges(let end): await fetched(end, listener)
         case .sentRecordZoneChanges(let sent): await finish(sent, listener)
@@ -201,8 +210,8 @@ extension CloudKitCloud: CKSyncEngineDelegate {
     }
 
     private func fetched(_ end: CKSyncEngine.Event.DidFetchRecordZoneChanges, _ listener: any CloudListener) async {
-        guard let error = end.error else { return }
-        if let zone = CloudZone(rawValue: end.zoneID.zoneName), let loss = Self.loss(error) {
+        guard let error = end.error, let zone = CloudZone(rawValue: end.zoneID.zoneName), zones.contains(zone) else { return }
+        if let loss = Self.loss(error) {
             await tell(listener, zone, loss)
         } else {
             failed = true

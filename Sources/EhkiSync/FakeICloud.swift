@@ -56,6 +56,8 @@ public final class FakeICloud: Sendable {
 public actor FakeCloud: Cloud {
     public enum Moment: Sendable { case beforeStoring, beforeToken, afterSaving }
 
+    @TaskLocal private static var isTelling = false
+
     private let server: FakeICloud
     private var who: CloudAccount
     private var listener: (any CloudListener)?
@@ -109,7 +111,12 @@ public actor FakeCloud: Cloud {
         self.removals += removals.filter { !self.removals.contains($0) }
     }
 
+    private func tell(_ event: CloudEvent) async {
+        await Self.$isTelling.withValue(true) { await listener?.handle(event) }
+    }
+
     public func fetch() async throws {
+        precondition(!Self.isTelling, "CKSyncEngine stops the app when it is called from its own callback")
         guard !isOffline, !isDead else { throw FakeICloud.Offline() }
         let (start, isNew, zones) = (token ?? 0, token == nil, zones)
         let (found, gone, losses, number) = server.inside.withLock { inside in
@@ -127,21 +134,22 @@ public actor FakeCloud: Cloud {
             let losses = inside.losses.filter { $0.number > start && !isNew && zones.contains($0.zone) && inside.zones[$0.zone] == nil }
             return (found, gone, losses, inside.number)
         }
-        for loss in losses { await listener?.handle(.lost(loss.zone, loss.loss)) }
+        for loss in losses { await tell(.lost(loss.zone, loss.loss)) }
         for start in stride(from: 0, to: found.count, by: batch) {
             if dies(.beforeStoring) { throw FakeICloud.Offline() }
             let part = found[start..<min(start + batch, found.count)]
             for (item, tag) in part { tags[item.id] = tag }
-            await listener?.handle(.fetched(part.map(\.0)))
+            await tell(.fetched(part.map(\.0)))
         }
         let kept = gone.filter { id in !losses.contains { $0.zone == id.zone } }
-        if !kept.isEmpty { await listener?.handle(.removed(kept)) }
+        if !kept.isEmpty { await tell(.removed(kept)) }
         if dies(.beforeToken) { throw FakeICloud.Offline() }
         token = number
-        await listener?.handle(.state(Data(String(number).utf8)))
+        await tell(.state(Data(String(number).utf8)))
     }
 
     public func send() async throws {
+        precondition(!Self.isTelling, "CKSyncEngine stops the app when it is called from its own callback")
         guard !isOffline, !isDead else { throw FakeICloud.Offline() }
         sends += 1
         while !saves.isEmpty || !removals.isEmpty {
@@ -154,7 +162,7 @@ public actor FakeCloud: Cloud {
             var lost = Set<CloudZone>()
             var isFull = false
             for id in part {
-                guard let content = await listener?.content(of: id) else { continue }
+                guard let content = await Self.$isTelling.withValue(true, operation: { await listener?.content(of: id) }) else { continue }
                 let tag = tags[id]
                 let answer: (refused: Data??, tag: Int?, isLost: Bool, isFull: Bool) = server.inside.withLock { inside in
                     guard inside.zones[id.zone] != nil else { return (nil, nil, true, false) }
@@ -183,14 +191,14 @@ public actor FakeCloud: Cloud {
                 }
             }
             if dies(.afterSaving) { throw FakeICloud.Offline() }
-            for zone in lost { await listener?.handle(.lost(zone, .deleted)) }
-            if !saved.isEmpty { await listener?.handle(.saved(saved)) }
-            if !out.isEmpty { await listener?.handle(.cleared(out)) }
+            for zone in lost { await tell(.lost(zone, .deleted)) }
+            if !saved.isEmpty { await tell(.saved(saved)) }
+            if !out.isEmpty { await tell(.cleared(out)) }
             if isFull {
-                await listener?.handle(.full)
+                await tell(.full)
                 return
             }
-            if !refused.isEmpty { await listener?.handle(.refused(refused)) }
+            if !refused.isEmpty { await tell(.refused(refused)) }
         }
     }
 

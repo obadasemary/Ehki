@@ -74,6 +74,7 @@ final class AppSettings {
     var lightOrDark: LightOrDark { didSet { keep("lightOrDark", .text(lightOrDark.rawValue)) } }
     var choseLook: Bool { didSet { defaults.set(choseLook, forKey: "choseLook") } }
     var answeredICloud: Bool { didSet { defaults.set(answeredICloud, forKey: "answeredICloud") } }
+    var numbersPeriod: Numbers.Period { didSet { defaults.set(numbersPeriod.rawValue, forKey: "numbersPeriod") } }
     var hidesFromDock: Bool { didSet { defaults.set(hidesFromDock, forKey: "hidesFromDock") } }
     var finishedSetup: Bool { didSet { defaults.set(finishedSetup, forKey: "finishedSetup") } }
 
@@ -99,6 +100,7 @@ final class AppSettings {
         lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .system
         choseLook = defaults.bool(forKey: "choseLook")
         answeredICloud = defaults.bool(forKey: "answeredICloud")
+        numbersPeriod = defaults.string(forKey: "numbersPeriod").flatMap(Numbers.Period.init) ?? .sevenDays
         hidesFromDock = defaults.bool(forKey: "hidesFromDock")
         finishedSetup = defaults.bool(forKey: "finishedSetup")
     }

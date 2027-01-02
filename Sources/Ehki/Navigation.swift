@@ -45,7 +45,6 @@ final class Navigation {
     var wantsListeners = false
     var wantsTranslation = false
     var countsOnlyThisMac = false
-    var period = Numbers.Period.sevenDays
 
     func go(to page: Page) {
         self.page = page

@@ -1,5 +1,6 @@
 @testable import Ehki
 import EhkiCore
+import EhkiLibrary
 import Foundation
 import Testing
 
@@ -25,6 +26,14 @@ final class StoredChoicesTests {
     private func copies() throws -> Set<String> {
         Set(try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent != "words.json" }.map { try String(contentsOf: $0, encoding: .utf8) })
+    }
+
+    @Test func theNumbersOpenOnThePeriodChosenLast() {
+        #expect(AppSettings(defaults: defaults).numbersPeriod == .sevenDays)
+        for period in Numbers.Period.allCases {
+            AppSettings(defaults: defaults).numbersPeriod = period
+            #expect(AppSettings(defaults: defaults).numbersPeriod == period)
+        }
     }
 
     @Test func everyDamagedWordsFileIsKept() throws {
