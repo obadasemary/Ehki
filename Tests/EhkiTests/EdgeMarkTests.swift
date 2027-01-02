@@ -122,7 +122,28 @@ final class EdgeMarkTests {
         #expect(EdgeMarkChoice(defaults: UserDefaults(suiteName: suite)!).spot == model.settings.edgeMark.spot)
     }
 
+    @Test func itStaysOpenUnderAStillPointerAndClosesWhenItLeaves() async throws {
+        for edge in ScreenEdge.allCases {
+            model.settings.edgeMark.spot = EdgeSpot(edge: edge, screen: "a")
+            await until { mark.look.edge == edge }
+            pointer = switch edge {
+            case .left: CGPoint(x: far.minX, y: far.midY)
+            case .right: CGPoint(x: far.maxX, y: far.midY)
+            case .bottom: CGPoint(x: far.midX, y: far.minY)
+            }
+            let surface = try #require(mark.panel.contentView as? EdgeMarkSurface)
+            surface.onPointing?(true)
+            surface.onPointing?(false)
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(mark.look.isPointedAt && mark.label.isVisible)
+            pointer = CGPoint(x: far.midX, y: far.midY)
+            await until { !mark.look.isPointedAt }
+            #expect(!mark.label.isVisible)
+        }
+    }
+
     @Test func pointingShowsTheKeysUntilItListens() async {
+        pointer = CGPoint(x: far.minX + 2, y: far.midY)
         mark.point(true)
         #expect(mark.look.isPointedAt && mark.label.isVisible)
         model.toggleFromMenu()

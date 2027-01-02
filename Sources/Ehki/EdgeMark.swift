@@ -15,6 +15,7 @@ final class EdgeMarkController {
     private var pressed: CGPoint?
     private var dragged: EdgeSpot?
     private(set) var isPointedAt = false
+    private var following: Task<Void, Never>?
 
     init(
         model: AppModel, pointer: @escaping () -> CGPoint = { NSEvent.mouseLocation },
@@ -25,7 +26,7 @@ final class EdgeMarkController {
         readScreens = screens
         label.ignoresMouseEvents = true
         let surface = EdgeMarkSurface(content: EdgeMarkView(look: look) { [unowned model] in model.level }.themed(model.settings, isAlwaysDark: true))
-        surface.onPointing = { [weak self] in self?.point($0) }
+        surface.onPointing = { [weak self] in self?.pointerCrossed(isEntering: $0) }
         surface.onPress = { [weak self] in self?.press() }
         surface.onDrag = { [weak self] in self?.drag() }
         surface.onRelease = { [weak self] in self?.release() }
@@ -58,7 +59,7 @@ final class EdgeMarkController {
     func screensChanged() {
         screens = readScreens()
         update()
-        point(panel.isVisible && target.contains(pointer()))
+        point(panel.isVisible && isUnderPointer)
     }
 
     var state: EdgeMarkState {
@@ -75,6 +76,7 @@ final class EdgeMarkController {
         let spot = dragged ?? choice.spot
         guard choice.isShown, let screen = EdgeScreen.holding(spot, among: screens) else {
             isPointedAt = false
+            following?.cancel()
             panel.orderOut(nil)
             label.orderOut(nil)
             return
@@ -114,11 +116,31 @@ final class EdgeMarkController {
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
+    private var isUnderPointer: Bool { target.insetBy(dx: -1, dy: -1).contains(pointer()) }
+
+    private func pointerCrossed(isEntering: Bool) {
+        point(isEntering || isUnderPointer)
+    }
+
     func point(_ isPointedAt: Bool) {
         guard pressed == nil, self.isPointedAt != isPointedAt else { return }
         self.isPointedAt = isPointedAt
         if isPointedAt { screens = readScreens() }
         update()
+        followPointer()
+    }
+
+    private func followPointer() {
+        following?.cancel()
+        following = nil
+        guard isPointedAt else { return }
+        following = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled, let self else { return }
+                if !isUnderPointer { point(false) }
+            }
+        }
     }
 
     private func press() {
@@ -141,11 +163,12 @@ final class EdgeMarkController {
         if let dragged {
             self.dragged = nil
             model.settings.edgeMark.spot = dragged
-        } else if target.contains(pointer()) {
+        } else if isUnderPointer {
             click()
         }
-        isPointedAt = target.contains(pointer())
+        isPointedAt = isUnderPointer
         update()
+        followPointer()
     }
 
     func click() {
