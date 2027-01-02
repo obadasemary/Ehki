@@ -37,8 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel(place: .real)
     #endif
     private var hasStarted = false
+    private let menuBarSide = MenuBarSide()
 
     func applicationDidFinishLaunching(_: Notification) {
+        menuBarSide.keep(NSApp)
         #if DEBUG
         if Demo.isOn {
             hasStarted = true
