@@ -9,7 +9,7 @@ Each time covers two passes, one with the language left open and one in Arabic, 
 | Question | iPhone | iPad |
 |---|---|---|
 | Cohere 2B in the app | **Go** | **Go** |
-| The keyboard hands sound to Cohere in the background | **Open.** Too slow for the 2 s target even if it survives | **Go, on the processor only and with limits** |
+| The keyboard hands sound to Cohere in the background | **Survives at a normal pace, on the processor only, but too slow.** 4.8 to 10.1 for 10 seconds of speech with one pass; the plan's stop line is 4 | **Go, on the processor only and with limits** |
 
 ## In front
 
@@ -37,7 +37,7 @@ Twenty dictations of 10 seconds in a row on the graphics chip stayed level: abou
 
 Another app was in front, and the trial kept itself awake by playing silence mixed with other sound.
 
-- **The graphics chip is refused on both.** Every run failed at once with `kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`, including a model loaded while in the background. Checked on the iPad: the same loaded model stays broken after the app returns to the front, and works after a reload, which takes 0.1.
+- **The graphics chip is refused on both.** Every run failed at once with `kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`, including a model loaded while in the background. On both, the same loaded model stays broken after the app returns to the front, and works after a reload, which takes 0.1. On the iPhone, 10 seconds of speech then took 1.4 on the graphics chip.
 - **The processor works, at nearly the same speed on the iPad.**
 
 | Speech, processor only, in the background | iPhone | iPad |
@@ -49,7 +49,16 @@ Another app was in front, and the trial kept itself awake by playing silence mix
 
 - **Listening without a break gets the app closed.** It was closed twice on the iPhone and once on the iPad, after 46 to 117 seconds in the background. The system reports name the rule: more than 80% processor use over 60 seconds.
 - **At a normal speaking pace the iPad passed.** Speak 10 seconds, listen once, 8 times; speak 10 seconds, listen twice, 8 times; speak 30 seconds, listen twice, 4 times. All 20 finished in two separate runs of 6 minutes each, with steady times and no heat. When the silence stopped, the app froze within 2 seconds, so it really was living in the background.
-- **On the iPhone this pace is not tested yet.** At the times above it would be busy about half the time, which is under the 80% rule, but one dictation of 10 seconds would take about 10 seconds, or 4 to 6 with one pass.
+- **At the same pace the iPhone finished all 20 too,** in one run of 9 minutes, with no closure and no new system report. It was charging, at 70% battery when it started.
+
+| iPhone, processor only, at a normal pace | Runs | First | Last | Shortest to longest |
+|---|---|---|---|---|
+| 10 s, one pass in Arabic | 8 | 4.8 | 5.6 | 4.8 to 10.1 |
+| 10 s, two passes | 8 | 10.8 | 9.2 | 7.1 to 10.8 |
+| 30 s, two passes | 4 | 28.0 | 28.6 | 28.0 to 38.2 |
+
+- **Heat on the iPhone:** "nominal" at the start, "fair" after 80 seconds, "serious" from 155 seconds to the end. The times moved up and down but did not keep growing.
+- **Memory on the iPhone:** highest 175 with 10-second clips and 331 with 30-second clips, of 3376. The system sent three memory warnings in the first 100 seconds and did not close the app.
 
 ## Words against the Mac
 
@@ -65,13 +74,13 @@ The same words as the Mac in every completed run: both devices, graphics chip an
 
 ## Not proven
 
-- The iPhone at a normal speaking pace in the background, and its return to the front. `cohere-run.sh` is ready for both.
+- The iPhone's paced background run more than once, off the charger, or for longer than 9 minutes.
 - A real microphone session. Silence playback needs no permission and uses almost no processor. A microphone session has to begin in front, shows the orange dot, can be interrupted by calls, and shares the processor with recording. The first trial showed that a 5-minute microphone session survives in the background, with TinyASR.
 - The hand-over itself from the keyboard to Cohere, real voices, and noise.
 - A heavy app in front, a locked screen, low battery, or older devices.
 - A first load after a restart. The file had just been copied, so part of it was probably still in memory.
 - How the system counts processor use. The app's own count is several times higher than the one in the system reports, so the safe pace comes from tests, not from a formula.
-- Heat. The iPhone was already warm when it started, and twenty back-to-back dictations on the processor were never completed, because the system closes the app first.
+- Heat. The iPhone was already warm when the runs in front started, and twenty back-to-back dictations on the processor were never completed, because the system closes the app first.
 
 ## Found on the way
 
