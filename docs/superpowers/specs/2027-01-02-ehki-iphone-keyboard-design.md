@@ -8,6 +8,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 
 - **iPhone and iPad**, as one app with its keyboard. The research below was done for iPhone only.
 - **Accounts are for sync only**, with no Ehki sign-in for now. Apple through iCloud comes first, Google after it. See [#34](https://github.com/obadasemary/Ehki/issues/34).
+- **Speaking inside the keyboard is the main way.** Try every public way to keep it working before sending anyone to the app. The order is in [Keeping it in the keyboard](#keeping-it-in-the-keyboard).
 
 **What iPad adds to the plan:** wide and floating keyboard layouts, the app beside another app on screen, and an iPad in the phase 0 test. Keyboard memory, the web page route and the app session are all unchecked on iPad.
 
@@ -15,7 +16,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 
 1. **The keyboard can record in place, but only through a side door.** Apple still gives keyboards no microphone. Since 19 November 2026, apps get it through a hidden web page inside the keyboard. Apple has not promised to keep this working.
 2. **Memory is the riskiest question, not recording.** The [trial](../../../tools/phone-trial/results.md) answered it: TinyASR fits in the keyboard. An iPad has plenty of room; an iPhone has about 49 MB to spare, so the keyboard must keep only one listener.
-3. **Build two ways to speak.** The *app session* (Ehki listens, the keyboard types) is the base, because it does not need the side door and can run TinyASR. *Speak in place* (the keyboard does everything) becomes the normal way if a good enough listener fits.
+3. **Build two ways to speak.** *Speak in place* (the keyboard does everything) is the main way, now that TinyASR fits. The *app session* (Ehki listens, the keyboard types) ships with it from the first version, because it does not need the side door.
 4. **The keyboard also needs real typing keys.** App Review does not allow a keyboard that is only a microphone button.
 5. **Share words by file first, then by iCloud.** Use the person's private iCloud database. Ehki seals history with its own key before sending it. History stays off until they turn it on.
 6. **Most of the Swift code can be shared.** Core and Library already compile for iPhone.
@@ -108,6 +109,20 @@ Normal use: tap the microphone, wait for the buzz, speak, tap the checkmark. If 
 ### Recording in the background
 
 An app with background audio can continue after the person leaves if recording began while it was open. Calls can interrupt it, and closing the app ends it. Starting from the Action Button or Control Center is possible through [AudioRecordingIntent](https://developer.apple.com/documentation/appintents/audiorecordingintent), which requires a Live Activity.
+
+### Keeping it in the keyboard
+
+The keyboard tries these in order. In the first three the person stays where they are typing.
+
+| Step | What happens | State |
+|---|---|---|
+| 1 | The hidden web page records | Started 52 of 52 times on each trial device |
+| 2 | If it fails, the keyboard rebuilds the page and tries again by itself | To build and test |
+| 3 | If it still fails and an Ehki session is on, Ehki records while the keyboard shows the same buttons | Worked once on each device after 5 minutes |
+| 4 | If no session is on, the person starts one from the Action Button or Control Center, without opening Ehki | To test |
+| 5 | Last: "Open Ehki, then come back" | To build |
+
+One more test: ask for the microphone directly from the keyboard, without the web page. Apple says it is not available, so we expect a refusal, but it is cheap to check on each new iOS version. Private calls stay out: they would get the app refused.
 
 ### App Review risk
 
