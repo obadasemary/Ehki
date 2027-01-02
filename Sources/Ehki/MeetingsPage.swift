@@ -299,18 +299,19 @@ struct NotesAccountSetting: View {
                         ForEach(choices) { Text(verbatim: $0.id.name).tag(TranslatorID?.some($0.id)) }
                     }
                 }
-                if let id = meetings.notesAccount?.id { NotesPrivacy(id: id) }
+                if let id = meetings.notesAccount?.id { NotesPrivacy(model: model, id: id) }
             }
         }
     }
 }
 
 struct NotesPrivacy: View {
+    let model: AppModel
     let id: TranslatorID
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(id.isOnThisMac ? "Nothing leaves this Mac." : "After each new meeting, the text of its transcript goes to \(id.name) through your account. The sound never does.")
+            Text(id.isOnThisMac ? model.notesStayHere : "After each new meeting, the text of its transcript goes to \(id.name) through your account. The sound never does.")
                 .foregroundStyle(Palette.dim)
             if [.antigravity, .geminiKey].contains(id) {
                 Text("On a free Google account or key, Google may use the text and people may read it. Do not use it for a work meeting.").foregroundStyle(Palette.warning)

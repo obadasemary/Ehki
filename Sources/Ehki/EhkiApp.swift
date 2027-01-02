@@ -32,9 +32,9 @@ struct EhkiApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
-    let model = Demo.isOn ? Demo.makeModel() : AppModel()
+    let model = Demo.isOn ? Demo.makeModel() : AppModel(place: .real)
     #else
-    let model = AppModel()
+    let model = AppModel(place: .real)
     #endif
     private var hasStarted = false
 

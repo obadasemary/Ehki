@@ -39,6 +39,7 @@ struct MeetingPage: View {
                     if tab == .notes { MeetingNotesView(model: model, meeting: meeting, open: open) } else { transcript }
                 }
             }
+            .onChange(of: meeting.title) { _, new in if !isNaming { title = new } }
             .onChange(of: opened, initial: true) { _, line in
                 guard let line else { return }
                 DispatchQueue.main.async { scroll.scrollTo("line \(line)", anchor: .center) }
@@ -79,7 +80,14 @@ struct MeetingPage: View {
                 meetings.delete(meeting.id)
             }
         } message: {
-            if let writer = meeting.notes?.writer, writer != TranslatorID.gemma.name {
+            if model.iCloud?.sharesMeetings == true {
+                let rest = Text("Its transcript and notes are deleted from this Mac, your iCloud and your other devices, with its sound. They cannot be brought back.")
+                if let writer = meeting.notes?.writer, writer != TranslatorID.gemma.name {
+                    rest + Text(verbatim: " ") + Text("The text already sent to \(writer) follows its own rules.")
+                } else {
+                    rest
+                }
+            } else if let writer = meeting.notes?.writer, writer != TranslatorID.gemma.name {
                 Text("Its sound, transcript and notes are deleted from this Mac and cannot be brought back. The text already sent to \(writer) follows its own rules.")
             } else {
                 Text("Its sound, transcript and notes are deleted from this Mac and cannot be brought back.")
@@ -97,7 +105,7 @@ struct MeetingPage: View {
 
     private var details: Text {
         let when = Text(meeting.started, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute()) + Text(verbatim: " · \(meeting.length.clock)")
-        guard meeting.isAudioKept else { return when + Text(verbatim: " · ") + Text("Sound deleted") }
+        guard meeting.isAudioKept else { return when + Text(verbatim: " · ") + Text(meeting.isSoundElsewhere == true ? "Its sound is not on this Mac" : "Sound deleted") }
         guard let end = meetings.audioEnds(for: meeting) else { return when }
         return when + Text(verbatim: " · ") + Text("Sound is deleted on \(end.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale)))")
     }
@@ -261,7 +269,7 @@ private struct MeetingNotesView: View {
         if let account = meetings.notesAccount {
             VStack(alignment: .leading, spacing: 10) {
                 Text("This meeting has no notes yet.")
-                Text(account.id.isOnThisMac ? "Nothing leaves this Mac." : "The text of this transcript goes to \(account.id.name) through your account. The sound never does.")
+                Text(account.id.isOnThisMac ? model.notesStayHere : "The text of this transcript goes to \(account.id.name) through your account. The sound never does.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                 Button("Write notes with \(account.id.name)") { meetings.writeNotes(of: meeting.id) }.buttonStyle(.ehkiMain)
             }
@@ -341,5 +349,11 @@ private struct MeetingNotesView: View {
             .help(Text(verbatim: line.text))
             .accessibilityLabel("Open the line at \(line.start.clock)")
         }
+    }
+}
+
+extension AppModel {
+    var notesStayHere: LocalizedStringKey {
+        iCloud?.sharesMeetings == true ? "The notes are written on this Mac. Their only copy elsewhere is the one in your iCloud." : "Nothing leaves this Mac."
     }
 }

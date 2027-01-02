@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-TEAM="${TEAM:-}" PROFILE="${PROFILE:-}" VERSION="${VERSION:-}" DRY_RUN="${DRY_RUN:-}" TIMESTAMP="${TIMESTAMP:-}"
+TEAM="${TEAM:-}" PROFILE="${PROFILE:-}" VERSION="${VERSION:-}" ICLOUD="${ICLOUD:-}" DRY_RUN="${DRY_RUN:-}" TIMESTAMP="${TIMESTAMP:-}"
 REPO=https://github.com/obadasemary/Ehki
 APP=build/Ehki.app
 TOOLS=.build/artifacts/sparkle/Sparkle/bin
@@ -24,6 +24,8 @@ step "Checking"
 [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]] || stop "Give the signing team: TEAM=<team ID>"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "Give the version: VERSION=1.2.3"
 [ -n "$DRY_RUN" ] || [ -n "$PROFILE" ] || stop "Give the notary profile: PROFILE=<keychain profile>, or try DRY_RUN=1"
+[ -n "$ICLOUD" ] || stop "Give the iCloud profile: ICLOUD=<file>.provisionprofile, or ICLOUD=none for a release without iCloud"
+[ "$ICLOUD" = none ] || [ -f "$ICLOUD" ] || stop "No iCloud profile at $ICLOUD"
 [ -z "$(git status --porcelain)" ] || stop "There are uncommitted changes. Commit them or set them aside first."
 [ "$(git rev-parse --is-shallow-repository)" = false ] || stop "This is a shallow copy, so the build number would be wrong. Run git fetch --unshallow."
 [ -n "$DRY_RUN" ] || [ "$(git branch --show-current)" = main ] || stop "Release from main."
@@ -52,11 +54,13 @@ echo "Ehki $VERSION ($BUILD), from $(git rev-parse --short HEAD)"
 step "Building"
 STAMP=none
 [ -n "$DRY_RUN" ] && [ -z "$TIMESTAMP" ] || STAMP=http://timestamp.apple.com/ts01
-EHKI_IDENTITY="$IDS" EHKI_VERSION="$VERSION" EHKI_BUILD="$BUILD" EHKI_TIMESTAMP="$STAMP" ./scripts/app.sh
+CLOUD="$ICLOUD"; [ "$CLOUD" != none ] || CLOUD=
+EHKI_ICLOUD_PROFILE="$CLOUD" EHKI_TEAM="$TEAM" EHKI_IDENTITY="$IDS" EHKI_VERSION="$VERSION" EHKI_BUILD="$BUILD" EHKI_TIMESTAMP="$STAMP" ./scripts/app.sh
 [ -z "$(git status --porcelain)" ] || stop "The build changed files in the repository."
 
 step "Checking every program inside"
 if [ "$STAMP" = none ]; then ./scripts/check-signing.sh "$APP" "$TEAM"; else ./scripts/check-signing.sh "$APP" "$TEAM" timestamp; fi
+/usr/bin/python3 -B scripts/check_icloud.py "$APP" "$TEAM"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
 if [ -n "$DRY_RUN" ]; then
@@ -73,10 +77,7 @@ fi
 
 step "Making the download"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
-CHECK="$(mktemp -d)"; trap 'rm -rf "$CHECK"' EXIT
-ditto -x -k "$ZIP" "$CHECK"
-codesign --verify --deep --strict "$CHECK/Ehki.app"
-[ -n "$DRY_RUN" ] || xcrun stapler validate "$CHECK/Ehki.app"
+if [ -n "$DRY_RUN" ]; then ./scripts/check-download.sh "$ZIP" "$TEAM"; else ./scripts/check-download.sh "$ZIP" "$TEAM" stapled; fi
 ls -lh "$ZIP" | awk '{ print $9, $5 }'
 
 step "Making the disk image"
@@ -89,6 +90,7 @@ if [ -z "$DRY_RUN" ]; then
   spctl --assess --type open --context context:primary-signature --verbose "$DMG"
 fi
 hdiutil verify -quiet "$DMG"
+if [ -n "$DRY_RUN" ]; then ./scripts/check-download.sh "$DMG" "$TEAM"; else ./scripts/check-download.sh "$DMG" "$TEAM" stapled; fi
 ls -lh "$DMG" | awk '{ print $9, $5 }'
 
 step "Signing the update"

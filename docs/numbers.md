@@ -2,6 +2,8 @@
 
 Everything is counted on the Mac, from the history you keep. Ehki stores no total, streak or score anywhere, so a number can only come from dictations you can still see in History. Nothing is sent.
 
+With **Words, settings and numbers** turned on under [iCloud](icloud.md), the totals of each day are also kept in your own iCloud. They stay when older history runs out, and include your other devices. Apps and hours still come only from the history on this Mac.
+
 ## What is saved
 
 Each encrypted record can hold two more values: how long the recording was, and how long you waited for the text. Both are optional.

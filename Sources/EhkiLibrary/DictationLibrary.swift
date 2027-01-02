@@ -12,10 +12,11 @@ public struct Dictation: Identifiable, Equatable, Sendable {
     public let listener: Listener
     public let speakingTime: TimeInterval?
     public let waitingTime: TimeInterval?
+    public let origin: Origin?
 
     public init(
         id: UUID = UUID(), date: Date = .now, text: String, heard: String, spoken: String? = nil, appName: String?, appBundleID: String?,
-        listener: Listener, speakingTime: TimeInterval? = nil, waitingTime: TimeInterval? = nil
+        listener: Listener, speakingTime: TimeInterval? = nil, waitingTime: TimeInterval? = nil, origin: Origin? = nil
     ) {
         self.id = id
         self.date = date
@@ -27,9 +28,20 @@ public struct Dictation: Identifiable, Equatable, Sendable {
         self.listener = listener
         self.speakingTime = speakingTime.flatMap(Self.usable)
         self.waitingTime = waitingTime.flatMap(Self.usable)
+        self.origin = origin
     }
 
     private static func usable(_ time: TimeInterval) -> TimeInterval? { time.isFinite && time >= 0 ? time : nil }
+}
+
+public struct Origin: Codable, Hashable, Sendable {
+    public let device: String
+    public let day: String
+
+    public init(device: String, day: String) {
+        self.device = device
+        self.day = day
+    }
 }
 
 public enum HistoryLimit: String, CaseIterable, Sendable {
@@ -59,6 +71,7 @@ public enum HistoryLimit: String, CaseIterable, Sendable {
 public protocol DictationLibrary: Sendable {
     func add(_ dictation: Dictation) async throws
     func update(_ dictation: Dictation) async throws
+    func keep(_ dictations: [Dictation]) async throws
     func delete(_ ids: Set<Dictation.ID>) async throws
     func deleteAll() async throws
     func dictations(matching search: String, before date: Date?, limit: Int) async throws -> [Dictation]
@@ -68,6 +81,16 @@ public protocol DictationLibrary: Sendable {
 }
 
 extension DictationLibrary {
+    public func keep(_ dictations: [Dictation]) async throws {
+        for dictation in dictations {
+            do {
+                try await update(dictation)
+            } catch LibraryError.notFound {
+                try await add(dictation)
+            }
+        }
+    }
+
     public func tallies() async throws -> [Tally] {
         try await dictations(matching: "", before: nil, limit: .max).map(Tally.init)
     }

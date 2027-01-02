@@ -14,12 +14,29 @@ For the maintainer. Nobody else can sign Ehki or its updates.
 3. **[uv](https://docs.astral.sh/uv)**, which runs the tool that lays out the disk image.
 4. **The update key** in the Keychain. It was made once with Sparkle's `generate_keys`, under the account `io.github.obadasemary.ehki`. Keep a copy somewhere safe outside this repository: without it, people who have Ehki can never be updated.
 
+5. **iCloud**, only if the release should have it. Without these steps, release with `ICLOUD=none`, and Ehki shows no iCloud at all.
+
+   In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), for your team:
+
+   1. Identifiers → **+** → iCloud Containers: `iCloud.io.github.obadasemary.ehki`. A container can never be deleted or renamed.
+   2. Identifiers → App IDs → `io.github.obadasemary.ehki`, explicit, for macOS. Make it if it is not there. Turn on **iCloud** with CloudKit and choose that container, and turn on **Push Notifications**.
+   3. Profiles → **+** → Distribution → **Developer ID**, for the Mac: this App ID, and the same Developer ID Application certificate the release is signed with. Name it `Ehki Developer ID iCloud`, download it, and keep it outside this repository.
+
+   Then give the container its one record type. Make a management token in the [CloudKit Console](https://icloud.developer.apple.com), run these, and paste the token when asked:
+
+   ```
+   xcrun cktool save-token --type management
+   xcrun cktool import-schema --team-id <team ID> --container-id iCloud.io.github.obadasemary.ehki --environment development --validate --file Resources/CloudKit.ckdb
+   ```
+
+   Last, in the console: the container → **Deploy Schema Changes…** to Production. Released copies use Production only, and a deployed type cannot be taken back.
+
 ## Try it first
 
 ```
 make engines
 make test
-make release TEAM=<team ID> VERSION=0.1.0 DRY_RUN=1
+make release TEAM=<team ID> VERSION=0.1.0 ICLOUD=none DRY_RUN=1
 ```
 
 The dry run builds, signs, checks every program inside, makes the download, signs the update and writes its entry, all in `build/release-dry-run`. It does not send the app to Apple or publish anything. macOS may ask once to let Sparkle's tools use the update key. They must answer within a minute, or the script stops.
@@ -33,8 +50,10 @@ Add `TIMESTAMP=1` to also get Apple's date on each signature, as a real release 
 3. Build it and have Apple check it. This sends the app to Apple and waits, usually a few minutes:
 
    ```
-   make release TEAM=<team ID> PROFILE=<profile> VERSION=0.1.0
+   make release TEAM=<team ID> PROFILE=<profile> VERSION=0.1.0 ICLOUD=<file>.provisionprofile
    ```
+
+   The script stops if the rights in the app and the profile do not match, or if the profile is for another team, certificate or app, or ends within a year. macOS would refuse to open such a copy. It checks the built app, and again the app inside the zip and inside the disk image, with `scripts/check-download.sh`.
 
    The build number is the number of commits, so it always grows.
 4. Open `build/release/Ehki-0.1.0.dmg` on a Mac that never had Ehki. Drag Ehki to Applications and open it: it should ask for the language and the look. Dictate once. Opened straight from the disk image, it should move itself to Applications.

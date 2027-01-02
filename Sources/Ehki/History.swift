@@ -1,5 +1,6 @@
 import EhkiCore
 import EhkiLibrary
+import EhkiSync
 import Foundation
 import Observation
 import Security
@@ -19,8 +20,8 @@ final class History {
         enum Kind {
             case add(Dictation)
             case update(Dictation)
-            case delete(Dictation.ID)
-            case deleteAll
+            case delete(Dictation)
+            case deleteAll(everywhere: Bool)
             case limit(HistoryLimit)
         }
 
@@ -29,8 +30,7 @@ final class History {
 
         var dictation: Dictation.ID? {
             switch kind {
-            case let .add(dictation), let .update(dictation): dictation.id
-            case let .delete(id): id
+            case let .add(dictation), let .update(dictation), let .delete(dictation): dictation.id
             case .deleteAll, .limit: nil
             }
         }
@@ -54,6 +54,8 @@ final class History {
     private(set) var limit: HistoryLimit
     private(set) var search = ""
 
+    @ObservationIgnored var sync: Sync?
+    @ObservationIgnored var onAdd: ((Dictation) -> Void)?
     private let open: @Sendable () throws -> any DictationLibrary
     private let setAside: @Sendable () throws -> Void
     private let now: () -> Date
@@ -95,6 +97,7 @@ final class History {
 
     func add(_ dictation: Dictation) {
         guard limit != .off else { return }
+        onAdd?(dictation)
         change(.add(dictation))
     }
 
@@ -104,12 +107,12 @@ final class History {
 
     func delete(_ dictation: Dictation) {
         unsaved.removeAll { $0.dictation == dictation.id }
-        change(.delete(dictation.id))
+        change(.delete(dictation))
     }
 
-    func deleteAll() {
+    func deleteAll(everywhere: Bool = false) {
         unsaved.removeAll { !$0.isLimit }
-        change(.deleteAll)
+        change(.deleteAll(everywhere: everywhere))
     }
 
     func apply(_ limit: HistoryLimit) {
@@ -162,7 +165,11 @@ final class History {
         unsaved.append(Change(kind: kind))
         inLine { history in
             if history.library == nil {
-                if case .deleteAll = kind, history.problem == .lostKey { return await history.setAsideAndReopen() }
+                if case let .deleteAll(everywhere) = kind, history.problem == .lostKey {
+                    await history.sync?.willDeleteAll(everywhere: everywhere)
+                    history.tellSync()
+                    return await history.setAsideAndReopen()
+                }
                 guard history.opensByItself else { return }
                 return await history.reopen()
             }
@@ -215,14 +222,23 @@ final class History {
     private func save() async {
         guard let library else { return }
         var failed = Set<Dictation.ID>()
+        let hadChanges = unsaved.contains { !$0.isLimit }
+        defer { if hadChanges { tellSync() } }
         for change in unsaved where unsaved.contains(where: { $0.id == change.id }) {
             if let dictation = change.dictation, failed.contains(dictation) { continue }
             do {
                 switch change.kind {
                 case let .add(dictation): try await library.add(dictation)
-                case let .update(dictation): try await library.update(dictation)
-                case let .delete(id): try await library.delete([id])
-                case .deleteAll: try await library.deleteAll()
+                case let .update(dictation):
+                    await sync?.willUpdate(dictation)
+                    try await library.update(dictation)
+                case let .delete(dictation):
+                    await sync?.willDelete(dictation.id)
+                    try await library.delete([dictation.id])
+                    await sync?.deleted([dictation])
+                case let .deleteAll(everywhere):
+                    await sync?.willDeleteAll(everywhere: everywhere)
+                    try await library.deleteAll()
                 case let .limit(limit): try await library.apply(limit)
                 }
                 unsaved.removeAll { $0.id == change.id }
@@ -237,7 +253,25 @@ final class History {
         if problem == .cannotSave, unsaved.isEmpty { problem = nil }
     }
 
-    private func withFixes(_ dictations: [Dictation]) -> [Dictation] {
+    private func tellSync() {
+        guard let sync else { return }
+        Task { await sync.changed() }
+    }
+
+    func inLibrary<Result: Sendable>(_ work: @escaping @MainActor (any DictationLibrary) async throws -> Result) async throws -> Result {
+        try await withCheckedThrowingContinuation { answer in
+            inLine { history in
+                guard let library = history.library else { return answer.resume(throwing: LibraryError.notFound) }
+                do {
+                    answer.resume(returning: try await work(library))
+                } catch {
+                    answer.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    func withFixes(_ dictations: [Dictation]) -> [Dictation] {
         var fixes: [Dictation.ID: Dictation] = [:]
         for case let .update(dictation) in unsaved.map(\.kind) { fixes[dictation.id] = dictation }
         return dictations.map { fixes[$0.id] ?? $0 }

@@ -44,6 +44,7 @@ final class Navigation {
     var meeting: UUID?
     var wantsListeners = false
     var wantsTranslation = false
+    var countsOnlyThisMac = false
     var period = Numbers.Period.sevenDays
 
     func go(to page: Page) {

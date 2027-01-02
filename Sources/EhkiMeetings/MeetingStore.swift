@@ -112,6 +112,8 @@ public actor MeetingStore {
         try files.remove(files(of: id).folder)
     }
 
+    public nonisolated func hasAudio(of id: Meeting.ID) -> Bool { FileManager.default.fileExists(atPath: files(of: id).audio.path) }
+
     public func deleteAudio(of id: Meeting.ID) throws {
         try files.remove(files(of: id).audio)
     }

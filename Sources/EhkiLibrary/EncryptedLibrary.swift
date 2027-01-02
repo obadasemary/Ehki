@@ -57,6 +57,15 @@ public actor EncryptedLibrary: DictationLibrary {
         try save(dictation, in: entries)
     }
 
+    public func keep(_ dictations: [Dictation]) async throws {
+        var kept = Dictionary(try current().map { ($0.dictation.id, $0) }) { first, _ in first }
+        defer { loaded = kept.values.sorted { $0.dictation.date > $1.dictation.date } }
+        for dictation in dictations where limit != .off || kept[dictation.id] != nil {
+            try files.write(SealedDictation.seal(dictation, key: key), to: files.dictation(dictation.id))
+            kept[dictation.id] = Entry(dictation)
+        }
+    }
+
     public func delete(_ ids: Set<Dictation.ID>) async throws {
         try remove(ids, from: current())
     }

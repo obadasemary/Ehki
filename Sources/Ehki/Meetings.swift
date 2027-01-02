@@ -2,6 +2,7 @@ import AppKit
 import EhkiCore
 import EhkiEngines
 import EhkiMeetings
+import EhkiSync
 import Observation
 
 @MainActor
@@ -47,6 +48,7 @@ final class Meetings {
     var notesWriter: TranslatorID? { didSet { place.defaults.set(notesWriter?.rawValue, forKey: "notesAccount") } }
 
     @ObservationIgnored private unowned let model: AppModel
+    @ObservationIgnored var sync: Sync?
     private let place: Place
     private let sound: any CaptureSource
     private let rules = MeetingRules.trial
@@ -59,6 +61,7 @@ final class Meetings {
     private var writer: Task<Void, Never>?
     private var notes: [Meeting.ID: Task<Void, Never>] = [:]
     private var looks = 0
+    @ObservationIgnored private var stamped: [UUID: (meeting: Meeting, stamp: MeetingStamp)] = [:]
     private var isDictating = false
     private var isQuitting = false
     private var activity: (any NSObjectProtocol)?
@@ -117,6 +120,7 @@ final class Meetings {
         }
         hasLoaded = true
         await recover()
+        if let sync { Task { await sync.refresh() } }
         removeOldAudio()
         writeNext()
     }
@@ -144,13 +148,18 @@ final class Meetings {
     }
 
     private func keep(_ meeting: Meeting) async {
+        let text = MeetingCopy(meeting)
+        var isNews = text != nil
         if let index = all.firstIndex(where: { $0.id == meeting.id }) {
+            isNews = text != nil && text != MeetingCopy(all[index])
             all[index] = meeting
         } else {
             all.insert(meeting, at: 0)
         }
+        if isNews { await sync?.willUpdateMeeting(meeting.id) }
+        defer { if isNews, let sync { Task { await sync.changed() } } }
         do {
-            try await store?.save(meeting)
+            try await store?.save(self.meeting(meeting.id) ?? meeting)
             if problem == .cannotSave { problem = nil }
         } catch {
             problem = .cannotSave
@@ -478,15 +487,21 @@ extension Meetings {
 
     func delete(_ id: Meeting.ID) {
         guard id != current?.id else { return }
-        notes[id]?.cancel()
-        if writing?.id == id { writer?.cancel() }
-        all.removeAll { $0.id == id }
+        takeAway(id)
         Task {
+            await sync?.willDeleteMeeting(id)
+            defer { if let sync { Task { await sync.changed() } } }
             do { try await store?.delete(id) } catch {
                 problem = .cannotSave
                 await open()
             }
         }
+    }
+
+    private func takeAway(_ id: Meeting.ID) {
+        notes[id]?.cancel()
+        if writing?.id == id { writer?.cancel() }
+        all.removeAll { $0.id == id }
     }
 
     func deleteAudio(of id: Meeting.ID) {
@@ -535,3 +550,52 @@ extension AppLanguage {
         code == "ar" ? "Egyptian Arabic, in Arabic letters, with English terms kept in English" : Locale(identifier: "en").localizedString(forIdentifier: code) ?? "English"
     }
 }
+
+extension Meetings: SharedMeetings {
+    func stamps() async throws -> [UUID: MeetingStamp] {
+        guard store != nil else { throw MeetingsNotOpen() }
+        let (meetings, before) = (all, stamped)
+        let after = await Task.detached(priority: .utility) {
+            meetings.reduce(into: [UUID: (meeting: Meeting, stamp: MeetingStamp)]()) { found, meeting in
+                if let old = before[meeting.id], old.meeting == meeting { return found[meeting.id] = old }
+                found[meeting.id] = (meeting, MeetingStamp(started: meeting.started, print: MeetingCopy(meeting)?.data.map(MeetingStamp.print)))
+            }
+        }.value
+        stamped = after
+        return after.mapValues(\.stamp)
+    }
+
+    func text(of id: UUID) async -> Data? { meeting(id).flatMap(MeetingCopy.init)?.data }
+
+    func keep(_ text: Data, as id: UUID) async throws -> MeetingKept {
+        guard let store else { throw MeetingsNotOpen() }
+        guard let copy = MeetingCopy(text), copy.id == id else { return .unreadable }
+        let mine = meeting(id)
+        if let mine, mine.stage != .ready { return .busy }
+        let merged = copy.meeting(over: mine, hasAudio: mine == nil && store.hasAudio(of: id))
+        guard let print = MeetingCopy(merged)?.data.map(MeetingStamp.print) else { return .unreadable }
+        try await store.save(merged)
+        if let now = meeting(id) {
+            guard now == mine else {
+                try await store.save(now)
+                return .busy
+            }
+            all.removeAll { $0.id == id }
+        } else if mine != nil {
+            return .busy
+        }
+        all.insert(merged, at: all.firstIndex { $0.started < merged.started } ?? all.endIndex)
+        if mine == nil, unreadable > 0 { unreadable = try await store.all().unreadable }
+        return .kept(print: print)
+    }
+
+    func drop(_ ids: Set<UUID>) async throws {
+        guard let store else { throw MeetingsNotOpen() }
+        for id in ids {
+            takeAway(id)
+            try await store.delete(id)
+        }
+    }
+}
+
+private struct MeetingsNotOpen: Error {}

@@ -69,6 +69,7 @@ public struct Meeting: Codable, Equatable, Identifiable, Sendable {
     public var progress = Progress()
     public var readyAt: Date?
     public var isAudioKept = true
+    public var isSoundElsewhere: Bool?
     public var notesAccount: String?
     public var notes: MeetingNotes?
 

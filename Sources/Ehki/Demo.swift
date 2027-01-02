@@ -166,6 +166,8 @@ enum Demo {
                 }
             } else if ProcessInfo.processInfo.environment["EHKI_MEETINGS"] != nil {
                 await shootMeetings(into: URL(filePath: output))
+            } else if ProcessInfo.processInfo.environment["EHKI_ICLOUD"] != nil {
+                await shootICloud(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_NUMBERS"] != nil {
                 await shootNumbers(into: URL(filePath: output))
             } else {

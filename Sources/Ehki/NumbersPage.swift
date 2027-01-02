@@ -12,22 +12,28 @@ struct NumbersPage: View {
     }
 
     private var history: History { model.history }
-    private var offered: [Numbers.Period] { Numbers.Period.offered(with: history.limit) }
+    private var isShared: Bool { model.iCloud?.sharesNumbers == true }
+    private var limit: HistoryLimit { isShared && history.limit != .off ? .forever : history.limit }
+    private var offered: [Numbers.Period] { Numbers.Period.offered(with: limit) }
+    private var tallies: [Tally] { model.iCloud?.tallies(onlyHere: model.navigation.countsOnlyThisMac) ?? history.tallies }
+    private var hasOtherDevices: Bool { isShared && model.iCloud?.totals?.hasOtherDevices == true }
     private var period: Numbers.Period { offered.contains(model.navigation.period) ? model.navigation.period : offered.last ?? .thirtyDays }
 
     var body: some View {
+        let tallies = tallies
         PageView(title: "Numbers") {
-            if isNarrow, !history.tallies.isEmpty { periodMenu }
+            if isNarrow, !tallies.isEmpty { periodMenu }
         } content: {
-            if !isNarrow, !history.tallies.isEmpty { periods }
+            if !isNarrow, !tallies.isEmpty { periods }
+            if hasOtherDevices { devices }
             HistoryProblem(history: history)
-            if !history.tallies.isEmpty {
+            if !tallies.isEmpty {
                 if history.limit == .off {
                     Notice(text: Text("History is off, so new dictations are not counted. These numbers come from what was kept before.")) {
                         Button("Settings…") { model.navigation.go(to: .settings) }
                     }
                 }
-                content(Numbers(history.tallies, period: period, limit: history.limit, now: history.countedAt, calendar: .current))
+                content(Numbers(tallies, period: period, limit: limit, now: history.countedAt, calendar: .current))
             } else if history.hasLoaded, history.problem == nil {
                 nothing
             }
@@ -42,6 +48,13 @@ struct NumbersPage: View {
             ForEach(offered, id: \.self) { Text($0.title).tag($0) }
         }
         .labelsHidden().fixedSize().pickerStyle(.menu)
+    }
+
+    private var devices: some View {
+        Segments(
+            title: "Counted from", selection: Binding(get: { model.navigation.countsOnlyThisMac }, set: { model.navigation.countsOnlyThisMac = $0 }),
+            choices: [(false, Text("All devices")), (true, Text("This Mac"))]
+        )
     }
 
     private var periods: some View {
@@ -83,7 +96,7 @@ struct NumbersPage: View {
         }
         let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
-            if numbers.dictations > 0 {
+            if !numbers.apps.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle(title("Words by app", numbers))
                     AppsCard(numbers: numbers)
@@ -101,7 +114,11 @@ struct NumbersPage: View {
             if numbers.dictations > 0, numbers.measured == nil {
                 Text("Time saved and speaking speed are measured from new dictations only.")
             }
-            Text("Counted on this Mac, from the history you keep. What you delete is no longer counted. Nothing is sent.")
+            if isShared {
+                Text("The totals of each day are kept in your iCloud, so they stay when older history is removed. Apps and hours are counted only from the history on this Mac.")
+            } else {
+                Text("Counted on this Mac, from the history you keep. What you delete is no longer counted. Nothing is sent.")
+            }
         }
         .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 2)
@@ -452,7 +469,7 @@ extension Date {
 }
 
 extension Int {
-    fileprivate var plain: String { formatted(.number.locale(AppLanguage.locale)) }
+    var plain: String { formatted(.number.locale(AppLanguage.locale)) }
     fileprivate var percent: String { formatted(.percent.locale(AppLanguage.locale)) }
     fileprivate var days: String { Duration.seconds(self * 86_400).formatted(.units(allowed: [.days], width: .wide).locale(AppLanguage.locale)) }
     fileprivate var longTime: String {

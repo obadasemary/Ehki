@@ -19,10 +19,12 @@ struct Place {
     var listensToKeys = true
     var showsEdgeMark = true
     var looksForUpdates: Bool { listensToKeys && Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil }
+    static var real: Place { Place(iCloud: ICloudParts.ofThisApp()) }
     var openLibrary: @Sendable () throws -> any DictationLibrary = {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }
     var setLibraryAside: @Sendable () throws -> Void = { try EncryptedLibrary.setAside() }
+    var iCloud: ICloudParts?
     var openMeetings: (@Sendable () throws -> MeetingStore)?
     var meetingSound: (any CaptureSource)?
     var meetingListener: (any MeetingListener)?

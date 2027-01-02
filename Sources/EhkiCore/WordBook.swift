@@ -1,7 +1,7 @@
 import Foundation
 
 extension [Word] {
-    public mutating func remember(_ written: String, heard: [String]) {
+    public mutating func remember(_ written: String, heard: [String], as newID: UUID = UUID()) {
         let written = written.trimmingCharacters(in: .whitespacesAndNewlines)
         var heard = heard.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.uniqueSpellings()
         guard !written.isEmpty, !heard.isEmpty else { return }
@@ -9,7 +9,7 @@ extension [Word] {
         for index in indices {
             self[index].heard.removeAll { taken.contains(Word.spellingKey($0)) }
         }
-        var id = UUID()
+        var id = newID
         if let index = firstIndex(where: { $0.written.lowercased() == written.lowercased() }) {
             id = self[index].id
             heard = self[index].heard + heard
@@ -22,7 +22,7 @@ extension [Word] {
     public mutating func replace(_ word: Word) {
         let position = firstIndex { $0.id == word.id } ?? 0
         removeAll { $0.id == word.id }
-        remember(word.written, heard: word.heard)
+        remember(word.written, heard: word.heard, as: word.id)
         guard let saved = first, position > 0, position < count else { return }
         removeFirst()
         insert(saved, at: position)

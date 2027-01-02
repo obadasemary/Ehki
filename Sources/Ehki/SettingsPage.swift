@@ -18,6 +18,10 @@ struct SettingsPage: View {
                 ReadySettings(model: model)
                 SectionTitle("Translate")
                 TranslationSettings(model: model).id("translation")
+                if let iCloud = model.iCloud {
+                    SectionTitle(Text(verbatim: "iCloud"))
+                    ICloudSettings(model: model, iCloud: iCloud)
+                }
                 SectionTitle("Privacy and storage")
                 PrivacySettings(model: model)
                 SectionTitle("About")
@@ -149,7 +153,9 @@ private struct PrivacySettings: View {
         Rows {
             Setting(
                 title: "Keep history",
-                detail: "Only text, encrypted, on this Mac. Text written in a password field is never kept."
+                detail: sharesHistory
+                    ? "Only text, encrypted, on this Mac and in your iCloud. Text written in a password field is never kept."
+                    : "Only text, encrypted, on this Mac. Text written in a password field is never kept."
             ) {
                 Picker("Keep history", selection: Binding(get: { model.settings.historyLimit }, set: { choose($0) })) {
                     Text("Until I delete it").tag(HistoryLimit.forever)
@@ -175,12 +181,21 @@ private struct PrivacySettings: View {
             ) { EmptyView() }
             Button("Delete all history…") { isDeleting = true }.buttonStyle(.ehkiDanger)
                 .confirmationDialog("Delete all history?", isPresented: $isDeleting) {
-                    Button("Delete all history", role: .destructive) { model.history.deleteAll() }
+                    if sharesHistory {
+                        Button("Delete from this Mac only", role: .destructive) { model.history.deleteAll() }
+                        Button("Delete everywhere", role: .destructive) { model.history.deleteAll(everywhere: true) }
+                    } else {
+                        Button("Delete all history", role: .destructive) { model.history.deleteAll() }
+                    }
                 } message: {
-                    Text("Every saved dictation is deleted from this Mac, and so is any older history that was moved aside. Your words stay. It cannot be undone.")
+                    Text(sharesHistory
+                        ? "Everywhere means this Mac, your iCloud, and your other devices that share the history. Your words stay. It cannot be undone."
+                        : "Every saved dictation is deleted from this Mac, and so is any older history that was moved aside. Your words stay. It cannot be undone.")
                 }
         }
     }
+
+    private var sharesHistory: Bool { model.iCloud?.sharesHistory == true }
 
     private func choose(_ limit: HistoryLimit) {
         guard limit.mayDelete(after: model.settings.historyLimit) else {
@@ -239,6 +254,10 @@ struct About: View {
                     Text("Ehki").fontWeight(.semibold)
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .foregroundStyle(Palette.dim)
+                }
+                if model.iCloud?.isOn == true {
+                    Text("What you turned on under iCloud is also kept in your own iCloud. Nobody who makes Ehki can see it.")
+                        .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
                 }
                 Text("Your voice never leaves this Mac. The network is used to download models, to check for updates and, only if you turn on Write in English, to send text to the translator you chose, unless it works on this Mac.")
                     .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)

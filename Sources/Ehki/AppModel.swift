@@ -20,6 +20,7 @@ final class AppModel {
     let settings: AppSettings
     let words: WordStore
     let history: History
+    let iCloud: ICloud?
     let microphoneCheck: MicrophoneCheck
     let navigation = Navigation()
     let windows = Windows()
@@ -76,6 +77,9 @@ final class AppModel {
         microphoneCheck = MicrophoneCheck(makeRecorder: place.makeMeter)
         translation = Translation(ways: place.translators, defaults: place.defaults, open: place.openPage)
         words = WordStore(file: support.appending(path: "words.json"))
+        iCloud = place.iCloud.map { [words, settings, history] in
+            ICloud(parts: $0, folder: support.appending(path: "Sync"), words: words, settings: settings, history: history)
+        }
         store = ModelStore(folder: support.appending(path: "Models"))
         self.tinyASR = tinyASR ?? TinyASREngine(models: Bundle.main.resourceURL!.appending(path: "TinyASR"))
         let package = ModelPackage.qwenCleo
@@ -102,6 +106,7 @@ final class AppModel {
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
         firstRun = FirstRun(model: self)
         meetings = Meetings(model: self)
+        iCloud?.share(meetings)
         windows.onShow = { [weak self] in self.map { $0.place.showTheme($0.settings.theme) } }
         windows.onClose = { [weak self] in self?.firstRun.windowClosed() }
         keys = KeyMonitor(choices: settings.speakingKeys, isPressed: isPressed) { [weak self] key, time in
@@ -138,6 +143,7 @@ final class AppModel {
     func start() {
         followTheme()
         history.start()
+        if let iCloud { Task { await iCloud.start() } }
         Task { await translation.start() }
         Task { await meetings.start() }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
@@ -145,8 +151,14 @@ final class AppModel {
         }
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.keys.checkHeldKey() }
+                MainActor.assumeIsolated {
+                    self?.keys.checkHeldKey()
+                    self?.iCloud?.lookAgain()
+                }
             }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.iCloud?.lookAgain() }
         }
         pill.start()
         meetingPill.start()
@@ -177,11 +189,13 @@ final class AppModel {
     func startNewDay() {
         history.apply(settings.historyLimit)
         meetings.removeOldAudio()
+        iCloud?.lookAgain(evenIfJustLooked: true)
     }
 
     func keepHistory(_ limit: HistoryLimit) {
         settings.historyLimit = limit
         history.apply(limit)
+        iCloud?.limitChanged()
     }
 
     func remember(_ written: String, heard: [String]) {
@@ -192,7 +206,7 @@ final class AppModel {
         history.add(Dictation(
             date: written.date, text: written.text, heard: written.heard, spoken: written.spoken, appName: written.appName,
             appBundleID: written.appBundleID, listener: written.listener, speakingTime: written.speakingTime,
-            waitingTime: written.waitingTime
+            waitingTime: written.waitingTime, origin: iCloud?.origin(of: written.date)
         ))
     }
 
@@ -431,6 +445,7 @@ final class AppModel {
         session.cancel()
         await inserter.waitUntilDone()
         await history.waitUntilDone()
+        await iCloud?.finish()
         await meetings.finishBeforeQuitting()
         await qwenCleo.server.stop()
         await cohere.helper.stop()

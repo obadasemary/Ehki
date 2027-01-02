@@ -39,7 +39,8 @@ struct HistoryPage: View {
         .confirmationDialog("Delete this dictation?", isPresented: isDeleting, presenting: deleting) { dictation in
             Button("Delete", role: .destructive) { model.history.delete(dictation) }
         } message: { _ in
-            Text("It cannot be brought back.")
+            Text(model.iCloud?.sharesHistory == true
+                ? "It is deleted from your iCloud and your other devices too, and cannot be brought back." : "It cannot be brought back.")
         }
     }
 
@@ -118,7 +119,9 @@ struct HistoryPage: View {
         } else if model.history.hasLoaded, model.history.problem == nil, model.history.limit != .off {
             EmptyMessage(
                 symbol: "clock", title: Text("What you say will be here"),
-                detail: Text("Only the text and how long it took are kept, on this Mac. The sound of a dictation is never saved.")
+                detail: Text(model.iCloud?.sharesHistory == true
+                    ? "Only the text and how long it took are kept, on this Mac and in your iCloud. The sound of a dictation is never saved."
+                    : "Only the text and how long it took are kept, on this Mac. The sound of a dictation is never saved.")
             )
         }
     }

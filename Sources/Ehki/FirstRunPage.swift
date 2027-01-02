@@ -11,6 +11,8 @@ struct FirstRunPage: View {
             LanguageStep(model: model)
         } else if firstRun.isChoosingLook {
             ThemeStep(model: model)
+        } else if firstRun.isChoosingICloud, let iCloud = model.iCloud {
+            ICloudStep(model: model, iCloud: iCloud)
         } else {
             steps
         }

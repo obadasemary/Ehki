@@ -26,6 +26,9 @@ final class FirstRun {
         isFresh && (wantsLanguage || !model.settings.choseLanguage)
     }
     var isChoosingLook: Bool { isFresh && !isChoosingLanguage && !model.settings.choseLook }
+    var isChoosingICloud: Bool {
+        isFresh && model.iCloud != nil && !isChoosingLanguage && !isChoosingLook && !model.settings.answeredICloud
+    }
     private var isFresh: Bool { !model.settings.finishedSetup && !isReplaying && !hasArrived }
     var step: FirstRunFlow.Step { isReplaying ? .look : flow.step }
     var canGoOn: Bool { flow.canGoOn(canListen: model.canListen, canType: model.canType) }
@@ -98,6 +101,10 @@ final class FirstRun {
     }
 
     func chooseLook() { model.settings.choseLook = true }
+
+    func chooseLookAgain() { model.settings.choseLook = false }
+
+    func answerICloud() { model.settings.answeredICloud = true }
 
     func chooseLanguageAgain() { wantsLanguage = true }
 

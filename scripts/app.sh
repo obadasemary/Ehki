@@ -14,6 +14,11 @@ if [ -z "$ID" ]; then
   echo "No Developer ID certificate for team $TEAM: signing for this Mac only. Permissions reset on every build." >&2
   ID=-
 fi
+ICLOUD="${EHKI_ICLOUD_PROFILE:-}"
+if [ -n "$ICLOUD" ]; then
+  [ -f "$ICLOUD" ] || { echo "No iCloud profile at $ICLOUD" >&2; exit 1; }
+  [ "$ID" != - ] || { echo "iCloud needs a Developer ID certificate for team $TEAM." >&2; exit 1; }
+fi
 OPTIONS=(--force)
 [ "$ID" = - ] || OPTIONS+=(--options runtime)
 
@@ -60,6 +65,13 @@ sign "$C/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
 sign "$C/Frameworks/Sparkle.framework/Versions/B/Updater.app"
 sign "$C/Frameworks/Sparkle.framework"
 sign "$TILE"
-sign --entitlements Resources/Ehki.entitlements "$APP"
+RIGHTS=Resources/Ehki.entitlements
+if [ -n "$ICLOUD" ]; then
+  RIGHTS=build/Ehki.iCloud.entitlements
+  sed -e "s/\$(TEAM)/$TEAM/g" -e "s/\$(BUNDLE)/$(plutil -extract CFBundleIdentifier raw "$C/Info.plist")/g" Resources/Ehki.iCloud.entitlements > "$RIGHTS"
+  cp "$ICLOUD" "$C/embedded.provisionprofile"
+  xattr -c "$C/embedded.provisionprofile"
+fi
+sign --entitlements "$RIGHTS" "$APP"
 codesign --verify --deep --strict "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Identifier"

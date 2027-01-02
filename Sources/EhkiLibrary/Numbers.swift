@@ -103,29 +103,30 @@ public struct Numbers: Equatable, Sendable {
         let start = period.days.map { calendar.day($0 - 1, before: today) } ?? min(oldest, today)
         let end = period == .all ? max(tomorrow, tallies.last.map { calendar.nextDay(calendar.dayStart($0.date)) } ?? tomorrow) : tomorrow
         let counted = tallies.filter { $0.date >= start && $0.date < end }
-        let isEnough = counted.count >= Self.enoughForChart
+        let hourly = counted.filter { !$0.isWholeDay }
+        let isEnough = counted.reduce(0) { $0 + $1.dictations } >= Self.enoughForChart
 
         self.period = period
         self.start = start
         words = counted.reduce(0) { $0 + $1.words }
-        dictations = counted.count
+        dictations = counted.reduce(0) { $0 + $1.dictations }
         arabicLetters = counted.reduce(0) { $0 + $1.arabicLetters }
         englishLetters = counted.reduce(0) { $0 + $1.englishLetters }
         apps = Self.apps(counted)
         barUnit = Self.unit(for: period, from: start, to: end, calendar)
-        bars = Self.bars(counted, unit: barUnit, from: start, to: end, calendar)
+        bars = Self.bars(barUnit == .hour ? hourly : counted, unit: barUnit, from: start, to: end, calendar)
         busiestWeekday = isEnough && period != .today ? Self.busiest(counted) { calendar.component(.weekday, from: $0) } : nil
-        busiestHour = isEnough ? Self.busiest(counted) { calendar.component(.hour, from: $0) } : nil
+        busiestHour = isEnough ? Self.busiest(hourly) { calendar.component(.hour, from: $0) } : nil
         measured = Self.measured(counted, since: tallies.first { $0.speakingTime != nil && $0.waitingTime != nil }?.date)
         streak = Self.streak(tallies, limit: limit, today: today, calendar)
     }
 
     private static func apps(_ tallies: [Tally]) -> [App] {
         var found: [String: (name: String?, words: Int, dictations: Int)] = [:]
-        for tally in tallies {
+        for tally in tallies where !tally.isWholeDay {
             let before = found[tally.appBundleID ?? tally.appName ?? ""]
             found[tally.appBundleID ?? tally.appName ?? ""] = (
-                tally.appName ?? before?.name, (before?.words ?? 0) + tally.words, (before?.dictations ?? 0) + 1
+                tally.appName ?? before?.name, (before?.words ?? 0) + tally.words, (before?.dictations ?? 0) + tally.dictations
             )
         }
         return found.values.map { App(name: $0.name, words: $0.words, dictations: $0.dictations) }
@@ -153,7 +154,7 @@ public struct Numbers: Equatable, Sendable {
             var bar = Bar(start: start, end: following > start ? following : end)
             while next < tallies.endIndex, tallies[next].date < bar.end {
                 bar.words += tallies[next].words
-                bar.dictations += 1
+                bar.dictations += tallies[next].dictations
                 next += 1
             }
             bars.append(bar)
@@ -172,7 +173,7 @@ public struct Numbers: Equatable, Sendable {
         var (dictations, words, speaking, waiting) = (0, 0, 0.0, 0.0)
         for tally in tallies {
             guard let spoke = tally.speakingTime, let waited = tally.waitingTime else { continue }
-            dictations += 1
+            dictations += tally.measuredDictations
             words += tally.spokenWords
             speaking += spoke
             waiting += waited

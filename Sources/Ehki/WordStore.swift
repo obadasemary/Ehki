@@ -10,7 +10,15 @@ final class WordStore {
     private(set) var wasDamaged = false
     private var needsCopy = false
 
-    var words: [Word] { didSet { save() } }
+    @ObservationIgnored var onChange: (([Word], [Word]) -> Void)?
+    @ObservationIgnored private var isTaking = false
+
+    var words: [Word] {
+        didSet {
+            if !isTaking { onChange?(oldValue, words) }
+            save()
+        }
+    }
 
     init(file: URL) {
         self.file = file
@@ -24,6 +32,13 @@ final class WordStore {
             needsCopy = true
             try? keepCopy()
         }
+    }
+
+    func take(_ shared: [Word]) {
+        guard shared != words else { return }
+        isTaking = true
+        words = shared
+        isTaking = false
     }
 
     private func keepCopy() throws {
