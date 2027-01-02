@@ -49,7 +49,7 @@ extension Demo {
                     ForEach(states.indices, id: \.self) { states[$0].frame(height: 76) }
                 }
                 .padding(20).frame(width: 1240).frame(maxHeight: .infinity).background(Palette.page)
-                for theme in wanted.contains("all") ? ThemeName.allCases : [.nabra] {
+                for theme in wanted.contains("all") ? ThemeName.allCases : [.standard] {
                     Demo.theme = theme.rawValue
                     let height = Double((states.count + 1) / 2) * 84 + 50
                     await save(sheet, width: 1240, height: height, to: folder.appending(path: "pills-\(theme)-\(suffix).png"))

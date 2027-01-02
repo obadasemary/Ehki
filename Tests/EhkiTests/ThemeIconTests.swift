@@ -72,15 +72,15 @@ struct ThemeIconTests {
         place.showTheme = { shown.append($0) }
         let model = AppModel(place: place)
         model.followTheme()
-        #expect(shown == [.nabra])
-        for theme in [ThemeName.sand, .ink, .nabra] {
+        #expect(shown == [.sand])
+        for theme in [ThemeName.nabra, .ink, .sand] {
             model.settings.theme = theme
             for _ in 0..<100 where shown.last != theme { try await Task.sleep(for: .milliseconds(10)) }
             #expect(shown.last == theme)
         }
         model.settings.lightOrDark = .dark
         try await Task.sleep(for: .milliseconds(50))
-        #expect(shown == [.nabra, .sand, .ink, .nabra])
+        #expect(shown == [.sand, .nabra, .ink, .sand])
         model.windows.onShow?()
         #expect(shown.count == 5)
     }
@@ -92,12 +92,12 @@ struct ThemeIconTests {
                 return try #require(NSBitmapImageRep(cgImage: found).colorAt(x: found.width / 2, y: found.height / 6)?.usingColorSpace(.sRGB))
             }
         }
-        defer { ThemeIcon.show(.nabra) }
+        defer { ThemeIcon.show(.sand) }
         for _ in 0..<2 {
-            ThemeIcon.show(.sand)
-            #expect(try colors().allSatisfy { $0.redComponent > 0.85 && $0.blueComponent < 0.85 })
             ThemeIcon.show(.nabra)
             #expect(try colors().allSatisfy { $0.redComponent < 0.3 && $0.blueComponent > $0.redComponent })
+            ThemeIcon.show(.sand)
+            #expect(try colors().allSatisfy { $0.redComponent > 0.85 && $0.blueComponent < 0.85 })
         }
     }
 
@@ -145,20 +145,20 @@ struct ThemeIconTests {
         }
         plugIn.setDockTile(tile)
         #expect(tile.contentView == nil)
-        for name in [ThemeName.sand, .solarized, .hibiscus, .ink, .nabra] {
+        for name in [ThemeName.nabra, .solarized, .hibiscus, .ink, .sand] {
             try await choose(name.rawValue)
             #expect(try shows(name), "\(name)")
         }
-        try await choose("sand")
+        try await choose("nabra")
         try FileManager.default.removeItem(at: pictures.appending(path: "ink.png"))
         try await choose("ink", draws: false)
-        #expect(try shows(.sand))
+        #expect(try shows(.nabra))
         try await choose("../../gone")
-        #expect(try shows(.nabra))
-        plugIn.setDockTile(nil)
-        try await choose("sand", draws: false)
-        #expect(try shows(.nabra))
-        plugIn.setDockTile(tile)
         #expect(try shows(.sand))
+        plugIn.setDockTile(nil)
+        try await choose("nabra", draws: false)
+        #expect(try shows(.sand))
+        plugIn.setDockTile(tile)
+        #expect(try shows(.nabra))
     }
 }

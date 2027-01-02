@@ -47,8 +47,8 @@ extension Color {
 }
 
 extension EnvironmentValues {
-    @Entry var theme = Theme.named(.nabra)
-    @Entry var themeName = ThemeName.nabra
+    @Entry var theme = Theme.named(.standard)
+    @Entry var themeName = ThemeName.standard
 
     var themeColors: ThemeColors { theme.colors(colorScheme) }
 }

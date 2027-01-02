@@ -1,11 +1,13 @@
 import AppKit
 
 enum ThemeName: String, CaseIterable {
-    case nabra
     case sand
+    case nabra
     case solarized
     case hibiscus
     case ink
+
+    static let standard = sand
 }
 
 struct ThemeIcon: Equatable {
@@ -34,10 +36,10 @@ struct ThemeIcon: Equatable {
 
     @MainActor
     static func show(_ name: ThemeName) {
-        if name != .nabra || !pictures.isEmpty {
+        if name != .standard || !pictures.isEmpty {
             let picture = pictures[name] ?? named(name).picture()
             pictures[name] = picture
-            NSApplication.shared.applicationIconImage = name == .nabra ? nil : picture
+            NSApplication.shared.applicationIconImage = name == .standard ? nil : picture
             NSImage(named: NSImage.applicationIconName)?.setName(nil)
             picture.setName(NSImage.applicationIconName)
         }

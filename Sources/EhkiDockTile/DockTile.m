@@ -27,12 +27,12 @@
     CFStringRef app = (__bridge CFStringRef)self.app;
     CFPreferencesSynchronize(app, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
     id theme = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("theme"), app, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
-    return [@[@"sand", @"solarized", @"hibiscus", @"ink"] containsObject:theme ?: @""] ? theme : @"nabra";
+    return [@[@"nabra", @"solarized", @"hibiscus", @"ink"] containsObject:theme ?: @""] ? theme : @"sand";
 }
 
 - (void)refresh {
     NSString *theme = self.theme;
-    if ([theme isEqualToString:_shown ?: @"nabra"]) return;
+    if ([theme isEqualToString:_shown ?: @"sand"]) return;
     NSURL *file = [[NSBundle bundleForClass:self.class] URLForResource:theme withExtension:@"png"];
     NSImage *picture = file ? [[NSImage alloc] initWithContentsOfURL:file] : nil;
     if (!picture) return;

@@ -75,6 +75,7 @@ enum Demo {
         suites.append(suite)
         let defaults = UserDefaults(suiteName: suite)!
         defaults.set(theme, forKey: "theme")
+        if ProcessInfo.processInfo.environment["EHKI_SHOTS"] != nil { defaults.set(LightOrDark.system.rawValue, forKey: "lightOrDark") }
         let place = Place(
             folder: URL(filePath: folder!).appending(path: UUID().uuidString), defaults: defaults, listensToKeys: false,
             showsEdgeMark: ProcessInfo.processInfo.environment["EHKI_SHOTS"] == nil,

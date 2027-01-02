@@ -96,8 +96,8 @@ final class AppSettings {
         keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
         choseLanguage = defaults.string(forKey: "interfaceLanguage") != nil
-        theme = defaults.string(forKey: "theme").flatMap(ThemeName.init) ?? .nabra
-        lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .system
+        theme = defaults.string(forKey: "theme").flatMap(ThemeName.init) ?? .standard
+        lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .light
         choseLook = defaults.bool(forKey: "choseLook")
         answeredICloud = defaults.bool(forKey: "answeredICloud")
         numbersPeriod = defaults.string(forKey: "numbersPeriod").flatMap(Numbers.Period.init) ?? .sevenDays

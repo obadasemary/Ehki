@@ -22,9 +22,9 @@ for scale in [1, 2] {
     )!.retagging(with: .sRGB)!
     bitmap.size = size
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-    NSGradient(starting: color(0xF6F8FC), ending: color(0xE3E9FD))!.draw(in: CGRect(origin: .zero, size: size), angle: -90)
-    write("اسحب احكي على Applications", size: 22, weight: .bold, color: color(0x171B2E), y: 332)
-    write("Drag Ehki to Applications", size: 15, weight: .medium, color: color(0x566079), y: 306)
+    NSGradient(starting: color(0xFFFCF6), ending: color(0xF7E1CB))!.draw(in: CGRect(origin: .zero, size: size), angle: -90)
+    write("اسحب احكي على Applications", size: 22, weight: .bold, color: color(0x33231A), y: 332)
+    write("Drag Ehki to Applications", size: 15, weight: .medium, color: color(0x70594A), y: 306)
     let arrow = NSBezierPath()
     arrow.move(to: CGPoint(x: 258, y: 205))
     arrow.line(to: CGPoint(x: 340, y: 205))
@@ -34,7 +34,7 @@ for scale in [1, 2] {
     arrow.lineWidth = 7
     arrow.lineCapStyle = .round
     arrow.lineJoinStyle = .round
-    color(0x4B6BE8).setStroke()
+    color(0xB8572B).setStroke()
     arrow.stroke()
     NSGraphicsContext.current?.flushGraphics()
     try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appending(path: scale == 1 ? "background.png" : "background@2x.png"))

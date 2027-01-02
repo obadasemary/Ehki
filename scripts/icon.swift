@@ -8,7 +8,7 @@ struct Icon {
         try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
         for size in [16, 32, 128, 256, 512] {
             for scale in [1, 2] {
-                try write(.nabra, size * scale, to: set.appending(path: "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"))
+                try write(.standard, size * scale, to: set.appending(path: "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"))
             }
         }
         let themes = folder.appending(path: "themes")

@@ -70,12 +70,12 @@ struct ThemeTests {
     @Test func aColourFollowsTheThemeAndTheMac() {
         var environment = EnvironmentValues()
         environment.colorScheme = .light
-        #expect(Palette.page.resolve(in: environment) == Color(hex: 0xF6F8FC))
+        #expect(Palette.page.resolve(in: environment) == Color(hex: 0xFAF3E7))
         environment.colorScheme = .dark
-        #expect(Palette.page.resolve(in: environment) == Color(hex: 0x0F1526))
-        environment.theme = .named(.sand)
         #expect(Palette.page.resolve(in: environment) == Color(hex: 0x211812))
         #expect(Palette.line.resolve(in: environment) == Color(hex: 0x4B392C))
+        environment.theme = .named(.nabra)
+        #expect(Palette.page.resolve(in: environment) == Color(hex: 0x0F1526))
     }
 
     @Test func theChosenLookIsKept() {
@@ -83,12 +83,12 @@ struct ThemeTests {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AppSettings(defaults: defaults)
-        #expect((settings.theme, settings.lightOrDark) == (.nabra, .system))
+        #expect((settings.theme, settings.lightOrDark) == (.sand, .light))
         (settings.theme, settings.lightOrDark) = (.hibiscus, .dark)
         let later = AppSettings(defaults: defaults)
         #expect((later.theme, later.lightOrDark) == (.hibiscus, .dark))
         defaults.set("gone", forKey: "theme")
-        #expect(AppSettings(defaults: defaults).theme == .nabra)
+        #expect(AppSettings(defaults: defaults).theme == .sand)
     }
 
     @Test func theWindowFollowsTheChoiceAndThenTheMacAgain() async throws {

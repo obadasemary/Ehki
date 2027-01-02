@@ -61,6 +61,6 @@ struct AppIcon: View {
     @Environment(\.themeName) private var theme
 
     var body: some View {
-        Image(nsImage: ThemeIcon.named(isBuiltIn ? .nabra : theme).picture(size)).accessibilityHidden(true)
+        Image(nsImage: ThemeIcon.named(isBuiltIn ? .standard : theme).picture(size)).accessibilityHidden(true)
     }
 }
