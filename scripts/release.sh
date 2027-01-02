@@ -7,10 +7,18 @@ APP=build/Ehki.app
 TOOLS=.build/artifacts/sparkle/Sparkle/bin
 OUT=build/release; [ -z "$DRY_RUN" ] || OUT=build/release-dry-run
 ZIP="$OUT/Ehki-$VERSION.zip"
+DMG="$OUT/Ehki-$VERSION.dmg"
 
 stop() { echo "$1" >&2; exit 1; }
 step() { printf '\n== %s\n' "$1"; }
 limited() { perl -e 'alarm 60; exec @ARGV or die' "$@"; }
+
+notarize() {
+  xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait --output-format json > "$OUT/notary.json" || { cat "$OUT/notary.json" >&2; stop "Notarizing failed."; }
+  [ "$(plutil -extract status raw "$OUT/notary.json")" != Accepted ] || return 0
+  xcrun notarytool log "$(plutil -extract id raw "$OUT/notary.json")" --keychain-profile "$PROFILE" >&2
+  stop "Apple did not accept it."
+}
 
 step "Checking"
 [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]] || stop "Give the signing team: TEAM=<team ID>"
@@ -34,6 +42,7 @@ PY
 IDS="$(security find-identity -v -p codesigning | sed -n 's/^ *[0-9]*) \([0-9A-F]\{40\}\) "Developer ID Application: .*('"$TEAM"')"$/\1/p' | sort -u)"
 [ "$(grep -c . <<< "$IDS")" = 1 ] || stop "Expected one Developer ID Application certificate for team $TEAM."
 [ -n "$DRY_RUN" ] || xcrun notarytool history --keychain-profile "$PROFILE" > /dev/null || stop "The notary profile $PROFILE does not work."
+command -v uv > /dev/null || stop "Making the disk image needs uv: https://docs.astral.sh/uv"
 [ -x "$TOOLS/generate_keys" ] || swift package resolve
 ACCOUNT="$(plutil -extract CFBundleIdentifier raw Resources/Info.plist)"
 KEY="$(limited "$TOOLS/generate_keys" --account "$ACCOUNT" -p)" || stop "The update key could not be read from the Keychain."
@@ -55,11 +64,7 @@ if [ -n "$DRY_RUN" ]; then
 else
   step "Notarizing"
   ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT/to-notarize.zip"
-  xcrun notarytool submit "$OUT/to-notarize.zip" --keychain-profile "$PROFILE" --wait --output-format json > "$OUT/notary.json" || { cat "$OUT/notary.json" >&2; stop "Notarizing failed."; }
-  if [ "$(plutil -extract status raw "$OUT/notary.json")" != Accepted ]; then
-    xcrun notarytool log "$(plutil -extract id raw "$OUT/notary.json")" --keychain-profile "$PROFILE" >&2
-    stop "Apple did not accept it."
-  fi
+  notarize "$OUT/to-notarize.zip"
   rm "$OUT/to-notarize.zip"
   xcrun stapler staple "$APP"
   xcrun stapler validate "$APP"
@@ -73,6 +78,18 @@ ditto -x -k "$ZIP" "$CHECK"
 codesign --verify --deep --strict "$CHECK/Ehki.app"
 [ -n "$DRY_RUN" ] || xcrun stapler validate "$CHECK/Ehki.app"
 ls -lh "$ZIP" | awk '{ print $9, $5 }'
+
+step "Making the disk image"
+./scripts/dmg.sh "$APP" "$DMG"
+if [ "$STAMP" = none ]; then codesign --force --sign "$IDS" --timestamp=none "$DMG"; else codesign --force --sign "$IDS" --timestamp="$STAMP" "$DMG"; fi
+if [ -z "$DRY_RUN" ]; then
+  notarize "$DMG"
+  xcrun stapler staple "$DMG"
+  xcrun stapler validate "$DMG"
+  spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+fi
+hdiutil verify -quiet "$DMG"
+ls -lh "$DMG" | awk '{ print $9, $5 }'
 
 step "Signing the update"
 SIGNATURE="$(limited "$TOOLS/sign_update" --account "$ACCOUNT" -p "$ZIP")" || stop "The update could not be signed."

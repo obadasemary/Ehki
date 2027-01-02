@@ -11,7 +11,8 @@ For the maintainer. Nobody else can sign Ehki or its updates.
    xcrun notarytool store-credentials <profile> --apple-id <your Apple ID> --team-id <team ID>
    ```
 
-3. **The update key** in the Keychain. It was made once with Sparkle's `generate_keys`, under the account `io.github.obadasemary.ehki`. Keep a copy somewhere safe outside this repository: without it, people who have Ehki can never be updated.
+3. **[uv](https://docs.astral.sh/uv)**, which runs the tool that lays out the disk image.
+4. **The update key** in the Keychain. It was made once with Sparkle's `generate_keys`, under the account `io.github.obadasemary.ehki`. Keep a copy somewhere safe outside this repository: without it, people who have Ehki can never be updated.
 
 ## Try it first
 
@@ -36,7 +37,9 @@ Add `TIMESTAMP=1` to also get Apple's date on each signature, as a real release 
    ```
 
    The build number is the number of commits, so it always grows.
-4. Open `build/release/Ehki-0.1.0.zip` on a Mac that never had Ehki. Open it where it landed: it should move itself to Applications, then ask for the language and the look. Dictate once.
+4. Open `build/release/Ehki-0.1.0.dmg` on a Mac that never had Ehki. Drag Ehki to Applications and open it: it should ask for the language and the look. Dictate once. Opened straight from the disk image, it should move itself to Applications.
+
+People download the `.dmg`. The `.zip` is what installed copies use to update themselves.
 
 ## Publish
 
@@ -47,13 +50,15 @@ Do these in order. People's copies read `appcast.xml` from `main`, so the downlo
    ```
    git tag v0.1.0
    git push origin v0.1.0
-   gh release create v0.1.0 build/release/Ehki-0.1.0.zip --verify-tag --title "Ehki 0.1.0" --notes-file <notes>
+   gh release create v0.1.0 build/release/Ehki-0.1.0.dmg build/release/Ehki-0.1.0.zip --verify-tag --title "Ehki 0.1.0" --notes-file <notes>
    ```
 
-2. Download it again from the release page and check that it is the same file:
+2. Download both again from the release page and check that they are the same files:
 
    ```
-   curl -fsSL https://github.com/obadasemary/Ehki/releases/download/v0.1.0/Ehki-0.1.0.zip | cmp - build/release/Ehki-0.1.0.zip
+   for file in Ehki-0.1.0.dmg Ehki-0.1.0.zip; do
+     curl -fsSL https://github.com/obadasemary/Ehki/releases/download/v0.1.0/$file | cmp - build/release/$file
+   done
    ```
 
 3. Copy `build/release/appcast.xml` over `appcast.xml`, commit it and push. Ehki starts offering the update within a day.

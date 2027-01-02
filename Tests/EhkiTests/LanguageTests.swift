@@ -36,6 +36,17 @@ struct LanguageTests {
         #expect(Set(folders) == Set(InterfaceLanguage.shipped.map(\.rawValue)))
     }
 
+    @Test func oneLanguageIsSuggested() {
+        func suggested(_ running: String, _ mac: [String], first: Bool = true) -> InterfaceLanguage {
+            .suggested(running: running, onTheMac: mac, isFirstTime: first)
+        }
+        #expect(suggested("en", ["en-US", "ar-US"]) == .arabic)
+        #expect(suggested("en", ["en-US"]) == .english)
+        #expect(suggested("de", ["de-DE", "en-US"]) == .german)
+        #expect(suggested("en", ["en-US", "ar-US"], first: false) == .english)
+        #expect(suggested("xx", ["arn"]) == .english)
+    }
+
     @Test func theDockShowsEhkiOnlyWhileItsWindowIsOpenAndAllowed() {
         #expect(Windows.policy(hidesFromDock: false, isOpen: true) == .regular)
         #expect(Windows.policy(hidesFromDock: true, isOpen: true) == .accessory)

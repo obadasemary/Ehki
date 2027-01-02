@@ -1,0 +1,17 @@
+app = defines["app"]
+format = "ULFO"
+filesystem = "HFS+"
+files = [app]
+symlinks = {"Applications": "/Applications"}
+icon = defines["icon"]
+background = defines["background"]
+window_rect = ((240, 240), (600, 400))
+icon_locations = {"Ehki.app": (150, 195), "Applications": (450, 195)}
+icon_size = 112
+text_size = 13
+default_view = "icon-view"
+show_status_bar = False
+show_tab_view = False
+show_toolbar = False
+show_pathbar = False
+show_sidebar = False
