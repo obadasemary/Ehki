@@ -22,14 +22,9 @@ For the maintainer. Nobody else can sign Ehki or its updates.
    2. Identifiers → App IDs → `com.SamuraiStudios.Ehki`, explicit, for macOS. Make it if it is not there. Turn on **iCloud** with CloudKit and choose that container, and turn on **Push Notifications**.
    3. Profiles → **+** → Distribution → **Developer ID**, for the Mac: this App ID, and the same Developer ID Application certificate the release is signed with. Name it `Ehki Developer ID iCloud`, download it, and keep it outside this repository.
 
-   Then give the container its one record type. Make a management token in the [CloudKit Console](https://icloud.developer.apple.com), run these, and paste the token when asked:
+   Then give the container its one record type. In the [CloudKit Console](https://icloud.developer.apple.com), open the container in Development → **Import Schema…** and choose `Resources/CloudKit.ckdb`. It should say **Validation Passed**.
 
-   ```
-   xcrun cktool save-token --type management
-   xcrun cktool import-schema --team-id <team ID> --container-id iCloud.com.SamuraiStudios.Ehki --environment development --validate --file Resources/CloudKit.ckdb
-   ```
-
-   Last, in the console: the container → **Deploy Schema Changes…** to Production. Released copies use Production only, and a deployed type cannot be taken back.
+   Last, **Deploy Schema Changes…** to Production. It should list one new type, `Item`, and no indexes. Released copies use Production only, and a deployed type cannot be taken back.
 
 ## Try it first
 
