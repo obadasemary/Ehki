@@ -44,7 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
-        model.start()
+        let isQuiet = Launch.isByLogin(NSAppleEventManager.shared().currentAppleEvent)
+        Task {
+            guard await Launch.takeOver(from: Launch.otherCopies()) else { return NSApp.terminate(nil) }
+            model.start()
+            if !isQuiet, model.windows.main == nil { model.windows.show(model) }
+        }
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
