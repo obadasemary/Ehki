@@ -9,6 +9,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 - **iPhone and iPad**, as one app with its keyboard. The research below was done for iPhone only.
 - **Accounts are for sync only**, with no Ehki sign-in for now. Apple through iCloud comes first, Google after it. See [#34](https://github.com/obadasemary/Ehki/issues/34).
 - **Speaking inside the keyboard is the main way.** Try every public way to keep it working before sending anyone to the app. The order is in [Keeping it in the keyboard](#keeping-it-in-the-keyboard).
+- **The person chooses the listener, as on the Mac.** See [Choosing a listener](#choosing-a-listener).
 
 **What iPad adds to the plan:** wide and floating keyboard layouts, the app beside another app on screen, and an iPad in the phase 0 test. Keyboard memory, the web page route and the app session are all unchecked on iPad.
 
@@ -175,7 +176,20 @@ Ehki's own check scored conversational lines kept, out of 100: Cohere 2B 92, Nan
 | Apple's listener | Phones with iOS 26 |
 | Any listener in the keyboard | iPhone 16 and 17 have the best chance ([177 MB reported](https://github.com/FluidInference/FluidAudio/issues/1179)). Older ones are unknown |
 
-**Choice:** TinyASR in the app first. In the keyboard, test TinyASR, Nano and Apple's listener, and use one only if it passes both the memory and the Egyptian speech tests.
+### Choosing a listener
+
+Settings on the phone offers the same kind of choice as the Mac, with the time and the download size written beside each one. There are two choices, because the keyboard has less room than the app.
+
+| Where | Starts with | Can also choose |
+|---|---|---|
+| In the app | TinyASR, ready at once | Cohere 2B, a 2.35 GB download |
+| From the keyboard, iPad | TinyASR | Cohere 2B, while an Ehki session is on |
+| From the keyboard, iPhone | TinyASR | Cohere 2B while a session is on, marked slow, only if the last iPhone test passes |
+
+- A device that cannot run a listener does not show it. Cohere 2B has run only on the two trial devices so far.
+- If Cohere is chosen for the keyboard and no session is on, the keyboard uses TinyASR and says so.
+- QwenCleo is not offered: it needs a helper program, which iOS does not allow.
+- Nano and Apple's listener may join later, if they pass the Egyptian speech test.
 
 ## 5. Sharing data without our own server
 
