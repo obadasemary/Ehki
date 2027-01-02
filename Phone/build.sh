@@ -5,7 +5,8 @@ WHERE="${1:-simulator}"
 case "$WHERE" in
   simulator) PLACE="generic/platform=iOS Simulator"; FOLDER=iphonesimulator CONFIG="${CONFIG:-Debug}" ;;
   device) PLACE="generic/platform=iOS"; FOLDER=iphoneos CONFIG="${CONFIG:-Release}" ;;
-  *) echo "Use simulator or device." >&2; exit 1 ;;
+  archive) PLACE="generic/platform=iOS"; CONFIG=Release ;;
+  *) echo "Use simulator, device or archive." >&2; exit 1 ;;
 esac
 if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode-27.3.app ]; then export DEVELOPER_DIR=/Applications/Xcode-27.3.app/Contents/Developer; fi
 OUT="$PWD/../build/phone"
@@ -19,5 +20,11 @@ if [ ! -f App/Assets.xcassets/AppIcon.appiconset/icon.png ]; then
   "$OUT/icon" App/Assets.xcassets/AppIcon.appiconset/icon.png
 fi
 /usr/bin/python3 -B project.py
+if [ "$WHERE" = archive ]; then
+  ARCHIVE="${EHKI_ARCHIVE:-$OUT/Ehki.xcarchive}"
+  xcodebuild archive -project Ehki.xcodeproj -scheme Ehki -configuration "$CONFIG" -destination "$PLACE" -derivedDataPath "$OUT/derived" -archivePath "$ARCHIVE" -quiet
+  echo "Archived $ARCHIVE"
+  exit
+fi
 xcodebuild -project Ehki.xcodeproj -scheme Ehki -configuration "$CONFIG" -destination "$PLACE" -derivedDataPath "$OUT/derived" -quiet build
 echo "Built build/phone/derived/Build/Products/$CONFIG-$FOLDER/Ehki.app"
