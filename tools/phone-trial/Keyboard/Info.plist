@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key><string>Ehki Trial</string>
+	<key>CFBundleExecutable</key><string>EhkiTrialKeyboard</string>
+	<key>CFBundleIdentifier</key><string>io.github.obadasemary.ehki.trial.keyboard</string>
+	<key>CFBundleName</key><string>EhkiTrialKeyboard</string>
+	<key>CFBundlePackageType</key><string>XPC!</string>
+	<key>CFBundleShortVersionString</key><string>0.1</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>NSMicrophoneUsageDescription</key><string>Ehki Trial listens only after you tap a button. It keeps numbers, not sound or text.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>Ehki Trial tests speech recognition on this device.</string>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>IsASCIICapable</key><false/>
+			<key>PrefersRightToLeft</key><true/>
+			<key>PrimaryLanguage</key><string>arz</string>
+			<key>RequestsOpenAccess</key><true/>
+		</dict>
+		<key>NSExtensionPointIdentifier</key><string>com.apple.keyboard-service</string>
+		<key>NSExtensionPrincipalClass</key><string>KeyboardViewController</string>
+	</dict>
+</dict>
+</plist>

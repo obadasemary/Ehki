@@ -14,7 +14,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 ## 1. Decisions first
 
 1. **The keyboard can record in place, but only through a side door.** Apple still gives keyboards no microphone. Since 19 November 2026, apps get it through a hidden web page inside the keyboard. Apple has not promised to keep this working.
-2. **Memory is the riskiest question, not recording.** TinyASR probably does not fit in a keyboard as it is today. Test that first.
+2. **Memory is the riskiest question, not recording.** The [trial](../../../tools/phone-trial/results.md) answered it: TinyASR fits in the keyboard. An iPad has plenty of room; an iPhone has about 49 MB to spare, so the keyboard must keep only one listener.
 3. **Build two ways to speak.** The *app session* (Ehki listens, the keyboard types) is the base, because it does not need the side door and can run TinyASR. *Speak in place* (the keyboard does everything) becomes the normal way if a good enough listener fits.
 4. **The keyboard also needs real typing keys.** App Review does not allow a keyboard that is only a microphone button.
 5. **Share words by file first, then by iCloud.** Use the person's private iCloud database. Ehki seals history with its own key before sending it. History stays off until they turn it on.
@@ -234,6 +234,8 @@ One app and one keyboard with one button. This needs temporary Apple identifiers
 | Does the app session last 5 minutes in the background and then listen? | Yes, 10 of 10 | It is stopped by iOS |
 
 Test TinyASR Arabic first, without live text, then Apple's listener. Try Nano only if a version with a usable licence exists. Results between Go and Stop go to Obada.
+
+**Result, 2 January 2027, on an iPhone 15 Pro Max and an iPad Pro 11 (M4):** go for both ways. Recording started 52 of 52 times on each device, and text came in under 2 seconds. Open points: the app session worked after 5 minutes, but was tried once on each device and not ten times; 60 seconds of live speech in the keyboard, older devices, and TinyASR on Ehki's own Egyptian check are untested. One closure in the first build was not seen again after a fix. Numbers: [results](../../../tools/phone-trial/results.md).
 
 **If nothing fits:** build Way B only. **If the app session fails:** stop and rethink, because there would be no safe base.
 
