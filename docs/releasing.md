@@ -12,21 +12,21 @@ For the maintainer. Nobody else can sign Ehki or its updates.
    ```
 
 3. **[uv](https://docs.astral.sh/uv)**, which runs the tool that lays out the disk image.
-4. **The update key** in the Keychain. It was made once with Sparkle's `generate_keys`, under the account `io.github.obadasemary.ehki`. Keep a copy somewhere safe outside this repository: without it, people who have Ehki can never be updated.
+4. **The update key** in the Keychain. It was made once with Sparkle's `generate_keys`, under the account `io.github.obadasemary.ehki`, Ehki's first name. Keep a copy somewhere safe outside this repository: without it, people who have Ehki can never be updated.
 
 5. **iCloud**, only if the release should have it. Without these steps, release with `ICLOUD=none`, and Ehki shows no iCloud at all.
 
    In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), for your team:
 
-   1. Identifiers → **+** → iCloud Containers: `iCloud.io.github.obadasemary.ehki`. A container can never be deleted or renamed.
-   2. Identifiers → App IDs → `io.github.obadasemary.ehki`, explicit, for macOS. Make it if it is not there. Turn on **iCloud** with CloudKit and choose that container, and turn on **Push Notifications**.
+   1. Identifiers → **+** → iCloud Containers: `iCloud.com.SamuraiStudios.Ehki`. A container can never be deleted or renamed.
+   2. Identifiers → App IDs → `com.SamuraiStudios.Ehki`, explicit, for macOS. Make it if it is not there. Turn on **iCloud** with CloudKit and choose that container, and turn on **Push Notifications**.
    3. Profiles → **+** → Distribution → **Developer ID**, for the Mac: this App ID, and the same Developer ID Application certificate the release is signed with. Name it `Ehki Developer ID iCloud`, download it, and keep it outside this repository.
 
    Then give the container its one record type. Make a management token in the [CloudKit Console](https://icloud.developer.apple.com), run these, and paste the token when asked:
 
    ```
    xcrun cktool save-token --type management
-   xcrun cktool import-schema --team-id <team ID> --container-id iCloud.io.github.obadasemary.ehki --environment development --validate --file Resources/CloudKit.ckdb
+   xcrun cktool import-schema --team-id <team ID> --container-id iCloud.com.SamuraiStudios.Ehki --environment development --validate --file Resources/CloudKit.ckdb
    ```
 
    Last, in the console: the container → **Deploy Schema Changes…** to Production. Released copies use Production only, and a deployed type cannot be taken back.

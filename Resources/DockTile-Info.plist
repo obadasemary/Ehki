@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>io.github.obadasemary.ehki.dock-tile</string>
+	<key>CFBundleIdentifier</key><string>com.SamuraiStudios.Ehki.dock-tile</string>
 	<key>CFBundleName</key><string>EhkiDockTile</string>
 	<key>CFBundleExecutable</key><string>EhkiDockTile</string>
 	<key>CFBundlePackageType</key><string>BNDL</string>
@@ -10,6 +10,6 @@
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>NSPrincipalClass</key><string>EhkiDockTile</string>
-	<key>EhkiApp</key><string>io.github.obadasemary.ehki</string>
+	<key>EhkiApp</key><string>com.SamuraiStudios.Ehki</string>
 </dict>
 </plist>

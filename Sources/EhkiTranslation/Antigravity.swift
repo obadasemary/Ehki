@@ -20,7 +20,7 @@ public actor Antigravity: ProgramTranslationService, AnsweringService {
         let message: Message
     }
 
-    public static let standardFolder = URL.temporaryDirectory.appending(path: "io.github.obadasemary.ehki/antigravity")
+    public static let standardFolder = URL.temporaryDirectory.appending(path: "com.SamuraiStudios.Ehki/antigravity")
     static let agent = "ehki-translator"
     private static let program = "agy"
 

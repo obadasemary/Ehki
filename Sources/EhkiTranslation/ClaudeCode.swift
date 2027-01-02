@@ -39,7 +39,7 @@ public struct ClaudeCode: ProgramTranslationService, AnsweringService {
     }
 
     public static let usage = URL(string: "https://claude.ai/settings/usage")!
-    public static let standardFolder = URL.temporaryDirectory.appending(path: "io.github.obadasemary.ehki/claude")
+    public static let standardFolder = URL.temporaryDirectory.appending(path: "com.SamuraiStudios.Ehki/claude")
     private static let program = "claude"
     private static let efforts: [TranslationEffort] = [.low, .medium, .high, .xhigh, .max]
     private static let environment = [

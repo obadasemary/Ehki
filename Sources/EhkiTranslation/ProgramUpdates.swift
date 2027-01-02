@@ -89,7 +89,7 @@ public struct ProgramAddresses: Sendable {
 public struct ProgramUpdater: ProgramUpdating {
     private struct Release: Decodable { let version: String }
 
-    public static let standardFolder = URL.temporaryDirectory.appending(path: "io.github.obadasemary.ehki/updates")
+    public static let standardFolder = URL.temporaryDirectory.appending(path: "com.SamuraiStudios.Ehki/updates")
 
     private let kind: ProgramKind
     private let runner: any ProgramRunner

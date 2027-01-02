@@ -48,7 +48,7 @@ IDS="$(security find-identity -v -p codesigning | sed -n 's/^ *[0-9]*) \([0-9A-F
 [ -n "$DRY_RUN" ] || xcrun notarytool history --keychain-profile "$PROFILE" > /dev/null || stop "The notary profile $PROFILE does not work."
 command -v uv > /dev/null || stop "Making the disk image needs uv: https://docs.astral.sh/uv"
 [ -x "$TOOLS/generate_keys" ] || swift package resolve
-ACCOUNT="$(plutil -extract CFBundleIdentifier raw Resources/Info.plist)"
+ACCOUNT=io.github.obadasemary.ehki
 KEY="$(limited "$TOOLS/generate_keys" --account "$ACCOUNT" -p)" || stop "The update key could not be read from the Keychain."
 [ "$KEY" = "$(plutil -extract SUPublicEDKey raw Resources/Info.plist)" ] || stop "The update key in the Keychain is not the one Ehki trusts."
 echo "Ehki $VERSION ($BUILD), from $(git rev-parse --short HEAD)"

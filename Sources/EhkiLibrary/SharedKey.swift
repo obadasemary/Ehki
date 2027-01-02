@@ -49,7 +49,7 @@ public protocol SharedKeys: Sendable {
 
 public struct KeychainSharedKeys: SharedKeys {
     private let group: String
-    private static let service = "io.github.obadasemary.ehki.shared-history"
+    private static let service = "com.SamuraiStudios.Ehki.shared-history"
 
     public init(group: String) { self.group = group }
 
