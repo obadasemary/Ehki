@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import EhkiEngines
 import Foundation
@@ -140,3 +141,4 @@ public struct Gemma: DownloadedTranslationService, AnsweringService {
         return choice
     }
 }
+#endif

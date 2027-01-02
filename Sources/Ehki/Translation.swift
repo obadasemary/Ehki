@@ -1,6 +1,9 @@
+#if os(macOS)
 import AppKit
+#endif
 import EhkiCore
 import EhkiTranslation
+import Foundation
 import Observation
 
 @MainActor
@@ -42,8 +45,12 @@ final class Translation {
         chosenID = id
     }
 
-    func cancelConnecting() {
-        for account in accounts { account.cancelConnecting() }
+    func cancelConnecting(because problem: SignInProblem? = nil) {
+        for account in accounts { account.cancelConnecting(because: problem) }
+    }
+
+    func cameBack() async {
+        for account in accounts { await account.cameBack() }
     }
 
     func stop() async {
@@ -76,6 +83,7 @@ private struct Translator: Translating {
     func translate(_ text: String) async throws -> String { try await translation.translate(text, by: account) }
 }
 
+#if os(macOS)
 extension TranslatorID {
     var usagePage: URL? {
         switch self {
@@ -110,3 +118,4 @@ extension AppModel {
         if let page = id.usagePage { NSWorkspace.shared.open(page) }
     }
 }
+#endif

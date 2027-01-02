@@ -50,6 +50,28 @@ final class TranslationSettingsTests {
         #expect(translation.chatGPT.model?.id == "first")
     }
 
+    @Test func theSignInPageIsClosedWhateverHappens() async {
+        for problem in [nil, SignInProblem.declined] {
+            let translation = translation(DemoTranslation(problem: problem))
+            var ends = 0
+            translation.chatGPT.onSignInEnd = { ends += 1 }
+            translation.chatGPT.connect()
+            await translation.chatGPT.waitUntilDone()
+            #expect(ends == 1)
+        }
+    }
+
+    @Test func aPageThatCannotOpenSaysSoAndAClosedOneDoesNot() async {
+        for problem in [nil, SignInProblem.failed] {
+            let translation = translation(DemoTranslation(problem: CancellationError()))
+            translation.chatGPT.connect()
+            translation.cancelConnecting(because: problem)
+            await translation.chatGPT.waitUntilDone()
+            #expect(translation.chatGPT.state == .disconnected)
+            #expect(translation.chatGPT.trouble == problem.map { .signIn($0) })
+        }
+    }
+
     @Test func theChosenModelIsUsedAndRemembered() async throws {
         let service = DemoTranslation()
         let translation = await connected(service)

@@ -1,6 +1,6 @@
-import AppKit
 import EhkiCore
 import EhkiTranslation
+import Foundation
 import Observation
 import SwiftUI
 
@@ -111,6 +111,7 @@ final class ToolUpdate {
     private func key(_ key: Key) -> String { "\(name).update.\(key.rawValue)" }
 }
 
+#if os(macOS)
 struct ToolUpdateRow: View {
     let account: TranslationAccount
     let update: ToolUpdate
@@ -152,3 +153,4 @@ struct ToolUpdateRow: View {
         }
     }
 }
+#endif

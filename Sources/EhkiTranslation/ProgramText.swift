@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 
@@ -52,3 +53,4 @@ struct ProgramFolder: Sendable {
         return folder
     }
 }
+#endif

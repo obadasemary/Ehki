@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 import Synchronization
@@ -290,3 +291,4 @@ private final class AntigravityAnswer: Sendable {
         if let result = event.result { state.result = result }
     }
 }
+#endif

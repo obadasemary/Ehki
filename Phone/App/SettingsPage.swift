@@ -23,6 +23,8 @@ struct SettingsPage: View {
                     }
                 }
             }
+            SectionTitle("Translate")
+            TranslationSettings(model: model)
             SectionTitle("Keyboard")
             KeyboardState(model: model)
             SectionTitle("Look")

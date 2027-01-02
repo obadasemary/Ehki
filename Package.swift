@@ -7,7 +7,7 @@ let package = Package(
     name: "Ehki",
     platforms: [.macOS(.v15), .iOS("26.0")],
     products: [
-        .library(name: "EhkiForPhone", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard", "EhkiLibrary", "EhkiSync", "EhkiTranscriber"]),
+        .library(name: "EhkiForPhone", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard", "EhkiLibrary", "EhkiSync", "EhkiTranscriber", "EhkiTranslation"]),
         .library(name: "EhkiForKeyboard", targets: ["EhkiCore", "EhkiEngines", "EhkiKeyboard"]),
     ],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.2")],

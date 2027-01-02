@@ -11,8 +11,9 @@ BUNDLE = "com.SamuraiStudios.Ehki"
 
 LOOK = ["InterfaceLanguage", "MarkShape", "ThemeColors", "ThemeName", "ThemeTable"]
 APP = [
-    "DictationRow", "DownloadTroubleText", "FiveBars", "FixPage", "History", "HistoryPage", "HistoryProblem", "ICloud", "ICloudSettings", "LanguageStep", "LevelCanvas",
-    "LookSettings", "MarkView", "NumbersPage", "PrivacySettings", "Segments", "SharedSettings", "Theme", "Themes", "WordStore", "WordsPage",
+    "DictationRow", "DownloadTroubleText", "FiveBars", "FixPage", "History", "HistoryPage", "HistoryProblem", "ICloud", "ICloudSettings",
+    "LanguageStep", "LevelCanvas", "LookSettings", "MarkView", "ModelUpdate", "NumbersPage", "PrivacySettings", "Segments", "SharedSettings", "Theme",
+    "Themes", "ToolUpdate", "Translation", "TranslationAccount", "TranslationWords", "WordStore", "WordsPage",
 ]
 
 

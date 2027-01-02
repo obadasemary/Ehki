@@ -6,6 +6,7 @@ import EhkiKeyboard
 import EhkiLibrary
 import EhkiSync
 import EhkiTranscriber
+import EhkiTranslation
 import Foundation
 import Metal
 import Observation
@@ -24,6 +25,8 @@ struct PhonePlace {
     var makeRecorder: () -> any PhoneRecording = { PhoneRecorder() }
     var makeStore: (URL) -> ModelStore = { ModelStore(folder: $0) }
     var canRunCohere: @MainActor () -> Bool = { PhonePlace.isLikeTheTestedTablet }
+    var chatGPT = ChatGPTAddresses.real
+    var signInSecret: any SecretStore = KeychainSecret()
     var canListen: () -> Bool? = {
         switch AVAudioApplication.shared.recordPermission {
         case .granted: true
@@ -63,6 +66,7 @@ final class AppModel {
     let words: WordStore
     let history: History
     let navigation = Navigation()
+    let translation: Translation
     private(set) var iCloud: ICloud?
     private(set) var firstRun: FirstRun!
     @ObservationIgnored private(set) var session: DictationSession!
@@ -100,13 +104,14 @@ final class AppModel {
             cohere = nil
             cohereDownload = nil
         }
+        translation = Translation.onThisPhone(place)
         iCloud = place.iCloud.map { ICloud(parts: $0, folder: place.folder, words: words, settings: settings, history: history) }
         firstRun = FirstRun(model: self)
         session = DictationSession(
             recorder: recorder, tinyASR: TinyASREngine(models: Self.models), large: cohere.map { [.cohere: $0] } ?? [:], inserter: KeptHere(),
             patience: .seconds(15)
         ) { [unowned self] in
-            DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup())
+            DictationOptions(listener: listener, language: settings.language, cleanup: currentCleanup(), translator: translation.translator)
         }
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] in self?.phaseChanged($0) }
@@ -135,6 +140,7 @@ final class AppModel {
         history.start()
         shareWithKeyboard()
         Task { await iCloud?.start() }
+        Task { await translation.startOnThisPhone(place) }
     }
 
     func check() {
@@ -149,6 +155,7 @@ final class AppModel {
         check()
         takeFromKeyboard()
         iCloud?.lookAgain()
+        Task { await translation.cameBack() }
     }
 
     func wentAway() {
@@ -164,6 +171,7 @@ final class AppModel {
             await session.waitUntilDone()
             await history.waitUntilDone()
             await iCloud?.waitUntilDone()
+            await translation.waitUntilSignedIn()
             app.endBackgroundTask(id)
         }
     }
@@ -268,7 +276,7 @@ final class AppModel {
 
     private func save(_ written: WrittenDictation) {
         history.add(Dictation(
-            date: written.date, text: written.text, heard: written.heard, appName: nil, appBundleID: nil, listener: written.listener,
+            date: written.date, text: written.text, heard: written.heard, spoken: written.spoken, appName: nil, appBundleID: nil, listener: written.listener,
             speakingTime: written.speakingTime, waitingTime: written.waitingTime, origin: iCloud?.origin(of: written.date)
         ))
     }

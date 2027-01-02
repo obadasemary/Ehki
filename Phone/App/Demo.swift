@@ -4,6 +4,7 @@ import EhkiCore
 import EhkiKeyboard
 import EhkiLibrary
 import EhkiSync
+import EhkiTranslation
 import Foundation
 
 @MainActor
@@ -39,6 +40,13 @@ enum Demo {
         place.setLibraryAside = {}
         place.canListen = { screen == "first-microphone" ? nil : true }
         place.hasKeyboard = { !isFirst }
+        if let server = wanted["EHKI_OPENAI"] {
+            place.chatGPT = ChatGPTAddresses(issuer: server, api: server + "/v1")
+            place.signInSecret = KeychainSecret(service: "io.github.obadasemary.ehki.demo", label: "Ehki demo sign-in")
+        } else {
+            place.chatGPT = .nowhere
+            place.signInSecret = MemorySecret()
+        }
         place.iCloud = ICloudParts(cloud: FakeCloud(FakeICloud(), account: .ready("demo")), keys: FakeSharedKeys(), sharesKeychain: { true })
         if let cohere = wanted["EHKI_COHERE"] { DemoCohere.fill(&place, cohere) }
         let model = AppModel(place: place)

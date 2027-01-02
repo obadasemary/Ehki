@@ -18,6 +18,7 @@ struct HomePage: View {
             Result(model: model)
             Rows {
                 Setting(title: "Language you speak") { LanguagePicker(settings: model.settings) }
+                Setting(title: "Write", detail: model.translation.writesEnglish && model.translation.chosen.isReady ? "Using ChatGPT plan" : nil) { WritePicker(model: model) }
             }
             SectionTitle("Today")
             today
@@ -107,6 +108,7 @@ private struct Result: View {
             switch outcome {
             case let .written(_, usedBackup):
                 if usedBackup { Notice(fallback) }
+                TranslationNotice(model: model)
                 if let text = model.session.lastText { written(text) }
             case .noSpeech: Notice(Text("No speech heard"))
             case .microphoneFailed: Notice(Text("The microphone did not start"))
@@ -156,7 +158,7 @@ struct SpeakBar: View {
                 Button("Cancel") { session.cancel() }.buttonStyle(SpeakStyle(isMain: false))
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Writing…")
+                    Text(session.isTranslating ? "\(model.translation.namedInPill) is translating…" : "Writing…")
                 }
                 .frame(maxWidth: .infinity)
             default:

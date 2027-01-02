@@ -51,6 +51,8 @@ public actor ChatGPT: BrowserTranslationService, AnsweringService {
     private var saved: SavedAccount?
     private var refreshing: Task<String, any Error>?
     private var pausedUntil = Date.distantPast
+    private var listener: CallbackListener?
+    private var isCheckingListener = false
 
     public init(
         addresses: ChatGPTAddresses = .real, secret: any SecretStore = KeychainSecret(), configuration: URLSessionConfiguration = .ephemeral,
@@ -87,6 +89,13 @@ public actor ChatGPT: BrowserTranslationService, AnsweringService {
         }
     }
 
+    public func cameBack() async {
+        guard let listener, !isCheckingListener else { return }
+        isCheckingListener = true
+        defer { isCheckingListener = false }
+        await listener.listenAgainIfNeeded()
+    }
+
     private func signIn(
         asAnother: Bool, page: CallbackPage, open: @escaping @Sendable (URL) async -> Void
     ) async throws -> String {
@@ -95,6 +104,7 @@ public actor ChatGPT: BrowserTranslationService, AnsweringService {
         try keep(account)
         let attempt = SignIn(registration: account.registration, hostID: account.hostID, addresses: addresses)
         let listener = try await CallbackListener.start(state: attempt.state, page: page, preferred: port)
+        self.listener = listener
         let patience = Task { [signInLimit] in
             try await Task.sleep(for: signInLimit)
             listener.stop()
@@ -102,6 +112,7 @@ public actor ChatGPT: BrowserTranslationService, AnsweringService {
         defer {
             patience.cancel()
             listener.stop()
+            if self.listener === listener { self.listener = nil }
         }
         await open(attempt.page(redirect: listener.address))
         guard let answer = await listener.waitForAnswer() else {

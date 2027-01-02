@@ -46,6 +46,12 @@ To check it on a real iPad, make the clips with `tools/phone-trial/clips.sh`, bu
 | `Config` | Info and entitlements files |
 | `../Sources/EhkiKeyboard` | The keyboard's rules: typing, listening, trying again, and the folder both share |
 
+## Writing in English
+
+The app, never the keyboard, can send the text of a dictation to ChatGPT and write the English. It is off until the person connects their own plan in Settings. The sign-in is the one the Mac uses, from `Sources/EhkiTranslation`: the page opens in `ASWebAuthenticationSession`, and its answer comes back to a small listener inside the app at `http://127.0.0.1`. iOS can take that port away while the app is in the background, so the app checks it, and opens the same port again, when it comes back. The sign-in is kept in the app's own Keychain group, on that device only.
+
+`EHKI_OPENAI=<address>` makes a demo screen use a local stand-in for OpenAI's pages.
+
 ## How the keyboard and the app share
 
 The app writes a small copy of your words and choices to the app group, and the keyboard reads it. What you dictate with the keyboard waits there, sealed with a key, until you open Ehki. Then it moves to the history and the waiting copy is deleted. Only the app talks to iCloud.

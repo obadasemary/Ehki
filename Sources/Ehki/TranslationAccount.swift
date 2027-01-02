@@ -1,6 +1,9 @@
+#if os(macOS)
 import AppKit
+#endif
 import EhkiCore
 import EhkiTranslation
+import Foundation
 import Observation
 
 @MainActor
@@ -39,7 +42,9 @@ final class TranslationAccount: Identifiable {
     private let defaults: UserDefaults
     private let open: @Sendable (URL) async -> Void
     private var connecting: Task<Void, Never>?
+    private var stoppedBecause: SignInProblem?
     @ObservationIgnored var onChange: (TranslationAccount) -> Void = { _ in }
+    @ObservationIgnored var onSignInEnd: () -> Void = {}
 
     init(
         _ id: TranslatorID, way: TranslationWay, updater: (any ProgramUpdating)? = nil, defaults: UserDefaults,
@@ -126,6 +131,7 @@ final class TranslationAccount: Identifiable {
     private func connect(_ work: @escaping @Sendable () async throws -> String) {
         guard connecting == nil, !isConnected, state != .disconnecting else { return }
         trouble = nil
+        stoppedBecause = nil
         state = .connecting
         connecting = Task {
             do {
@@ -137,11 +143,15 @@ final class TranslationAccount: Identifiable {
                     defaults.set(true, forKey: key("hasConnected"))
                 }
                 onChange(self)
+                onSignInEnd()
+                #if os(macOS)
                 if isBrowserAccount { NSApp?.activate() }
+                #endif
                 await loadModels()
             } catch {
                 state = .disconnected
-                if let problem = error as? SignInProblem { trouble = .signIn(problem) }
+                onSignInEnd()
+                if let problem = error as? SignInProblem ?? stoppedBecause { trouble = .signIn(problem) }
                 if isDownload {
                     await checkDownload()
                     trouble = DownloadTrouble(error).map(Trouble.download)
@@ -151,8 +161,14 @@ final class TranslationAccount: Identifiable {
         }
     }
 
-    func cancelConnecting() {
+    func cancelConnecting(because problem: SignInProblem? = nil) {
+        stoppedBecause = problem
         connecting?.cancel()
+    }
+
+    func cameBack() async {
+        guard state == .connecting, case let .browser(service) = way else { return }
+        await service.cameBack()
     }
 
     var isBrowserAccount: Bool { if case .browser = way { true } else { false } }
@@ -225,10 +241,12 @@ final class TranslationAccount: Identifiable {
         toolUpdate?.start { [weak self] in await self?.loadModels() }
     }
 
+    #if os(macOS)
     func openClaudeApp() {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") else { return }
         Task { [open] in await open(app) }
     }
+    #endif
 
     func waitUntilDone() async {
         await connecting?.value

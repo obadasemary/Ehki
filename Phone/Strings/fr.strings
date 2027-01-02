@@ -69,3 +69,5 @@
 "Open Ehki and allow the microphone, then come back." = "Ouvrez Ehki, autorisez le micro, puis revenez.";
 "Open Ehki, then come back." = "Ouvrez Ehki, puis revenez.";
 "Click the word that is wrong. Hold Shift to choose several." = "Touchez le mot incorrect. Pour en choisir plusieurs, touchez aussi les mots voisins.";
+"The sign-in was removed from this Mac, but OpenAI did not confirm it. You can also disconnect Ehki in ChatGPT’s settings." = "La connexion a été supprimée de cet appareil, mais OpenAI ne l’a pas confirmé. Vous pouvez aussi déconnecter Ehki dans les réglages de ChatGPT.";
+"When this is on, the text of what you dictate in the Ehki app goes to OpenAI through your ChatGPT account, and Ehki asks OpenAI not to store it. Your voice is never sent. The keyboard always writes as spoken." = "Quand cette option est activée, le texte de ce que vous dictez dans l’app Ehki est envoyé à OpenAI avec votre compte ChatGPT, et Ehki demande à OpenAI de ne pas le conserver. Votre voix n’est jamais envoyée. Le clavier écrit toujours comme prononcé.";

@@ -252,3 +252,61 @@ private struct BrokenSecret: SecretStore {
     func write(_: Data) throws { throw KeychainFailure(status: errSecInteractionNotAllowed) }
     func delete() throws { throw KeychainFailure(status: errSecInteractionNotAllowed) }
 }
+
+extension SignInTests {
+    private func listener(_ port: UInt16 = 0) async throws -> CallbackListener {
+        try await CallbackListener.start(state: "s", page: CallbackPage(title: "", detail: ""), preferred: port)
+    }
+
+    @Test func aPortThatWasTakenAwayIsOpenedAgain() async throws {
+        let listener = try await listener()
+        let address = listener.address
+        #expect(await listener.isAnswering())
+        listener.listener.withLock { $0?.cancel() }
+        while await listener.isAnswering() { try await Task.sleep(for: .milliseconds(10)) }
+        await listener.listenAgainIfNeeded()
+        #expect(listener.address == address)
+        async let answer = listener.waitForAnswer()
+        _ = try await URLSession.shared.data(from: URL(string: address + "?state=s&code=c")!)
+        #expect(await answer?["code"] == "c")
+        listener.stop()
+    }
+
+    @Test func aPortThatStillWorksIsLeftAlone() async throws {
+        let listener = try await listener()
+        let before = listener.listener.withLock { $0.map(ObjectIdentifier.init) }
+        await listener.listenAgainIfNeeded()
+        #expect(listener.listener.withLock { $0.map(ObjectIdentifier.init) } == before)
+        listener.stop()
+        await listener.listenAgainIfNeeded()
+        #expect(listener.listener.withLock { $0 == nil })
+    }
+
+    @Test func aPortThatCannotBeOpenedAgainEndsTheWait() async throws {
+        let listener = try await listener()
+        listener.listener.withLock { $0?.cancel() }
+        while await listener.isAnswering() { try await Task.sleep(for: .milliseconds(10)) }
+        let taker = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(taker) }
+        var place = sockaddr_in()
+        place.sin_family = sa_family_t(AF_INET)
+        place.sin_port = listener.port.bigEndian
+        place.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var reuse: Int32 = 1
+        setsockopt(taker, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
+        let bound = withUnsafePointer(to: &place) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(taker, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        #expect(bound == 0)
+        await listener.listenAgainIfNeeded()
+        #expect(await listener.waitForAnswer() == nil)
+    }
+
+    @Test func comingBackInTheMiddleDoesNotDisturbTheSignIn() async throws {
+        let account = chatGPT()
+        await account.cameBack()
+        async let email = connect(account)
+        await account.cameBack()
+        #expect(try await email == "someone@example.com")
+    }
+}

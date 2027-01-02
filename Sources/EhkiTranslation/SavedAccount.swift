@@ -55,7 +55,12 @@ public struct KeychainSecret: SecretStore {
     public func write(_ data: Data) throws {
         let status = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
         guard status == errSecItemNotFound else { return try check(status) }
-        try check(SecItemAdd(query.merging([kSecAttrLabel: label, kSecValueData: data]) { $1 } as CFDictionary, nil))
+        var item = query.merging([kSecAttrLabel: label, kSecValueData: data]) { $1 }
+        #if !os(macOS)
+        item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        item[kSecAttrSynchronizable] = false
+        #endif
+        try check(SecItemAdd(item as CFDictionary, nil))
     }
 
     public func delete() throws {

@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 
@@ -136,3 +137,4 @@ public struct ClaudeCode: ProgramTranslationService, AnsweringService {
 
     private static func shown(_ program: URL) -> String { (program.path as NSString).abbreviatingWithTildeInPath }
 }
+#endif

@@ -8,7 +8,7 @@ final class CallbackListener: Sendable {
     private static let longestRequest = 32_768
 
     let port: UInt16
-    private let listener: NWListener
+    let listener: Mutex<NWListener?>
     private let state: String
     private let page: String
     private let queue = DispatchQueue(label: "app.ehki.sign-in")
@@ -27,9 +27,24 @@ final class CallbackListener: Sendable {
     }
 
     private init(state: String, page: CallbackPage, port: UInt16) async throws {
+        let (listener, found, arrivals) = try await Self.open(port, on: queue)
+        self.port = found
+        self.listener = Mutex(listener)
+        self.state = state
+        self.page = Self.html(page)
+        (answers, answer) = AsyncStream.makeStream()
+        serve(arrivals)
+    }
+
+    private static func open(
+        _ port: UInt16, again: Bool = false, on queue: DispatchQueue
+    ) async throws -> (NWListener, UInt16, AsyncStream<NWConnection>) {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!)
+        parameters.allowLocalEndpointReuse = again
+        #if os(macOS)
         parameters.acceptLocalOnly = true
+        #endif
         let listener = try NWListener(using: parameters)
         let (opened, opening) = AsyncStream.makeStream(of: UInt16?.self)
         listener.stateUpdateHandler = { [weak listener] state in
@@ -46,16 +61,40 @@ final class CallbackListener: Sendable {
             listener.cancel()
             throw SignInProblem.failed
         }
-        self.port = found
-        self.listener = listener
-        self.state = state
-        self.page = Self.html(page)
-        (answers, answer) = AsyncStream.makeStream()
-        serve(arrivals)
+        return (listener, found, arrivals)
+    }
+
+    func listenAgainIfNeeded() async {
+        guard listener.withLock({ $0 != nil }), await !isAnswering() else { return }
+        listener.withLock { $0?.cancel() }
+        guard let (new, _, arrivals) = try? await Self.open(port, again: true, on: queue) else { return stop() }
+        let isWanted = listener.withLock { listener in
+            guard listener != nil else { return false }
+            listener = new
+            return true
+        }
+        if isWanted { serve(arrivals) } else { new.cancel() }
+    }
+
+    func isAnswering() async -> Bool {
+        let connection = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+        let (results, result) = AsyncStream.makeStream(of: Bool.self)
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready: result.yield(true)
+            case .failed, .waiting, .cancelled: result.yield(false)
+            default: break
+            }
+        }
+        connection.start(queue: queue)
+        queue.asyncAfter(deadline: .now() + 1) { result.yield(false) }
+        defer { connection.cancel() }
+        return await results.first { _ in true } ?? false
     }
 
     private func serve(_ arrivals: AsyncStream<NWConnection>) {
         serving.withLock {
+            $0?.cancel()
             $0 = Task { for await connection in arrivals { serve(connection) } }
         }
     }
@@ -65,7 +104,10 @@ final class CallbackListener: Sendable {
     }
 
     func stop() {
-        listener.cancel()
+        listener.withLock { listener in
+            listener?.cancel()
+            listener = nil
+        }
         serving.withLock { $0?.cancel() }
         answer.finish()
         connections.withLock { open in

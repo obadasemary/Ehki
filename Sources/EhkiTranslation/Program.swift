@@ -1,3 +1,4 @@
+#if os(macOS)
 import EhkiCore
 import Foundation
 import Synchronization
@@ -198,3 +199,4 @@ private final class Running: Sendable {
         }
     }
 }
+#endif

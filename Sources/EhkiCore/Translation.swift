@@ -97,6 +97,11 @@ extension TranslationService {
 
 public protocol BrowserTranslationService: TranslationService {
     func connect(asAnother: Bool, page: CallbackPage, open: @escaping @Sendable (URL) async -> Void) async throws -> String
+    func cameBack() async
+}
+
+extension BrowserTranslationService {
+    public func cameBack() async {}
 }
 
 public protocol KeyTranslationService: TranslationService {

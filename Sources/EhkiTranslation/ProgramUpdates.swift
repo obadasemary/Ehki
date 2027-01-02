@@ -56,6 +56,7 @@ public protocol ProgramUpdating: Sendable {
     func update(_ program: InstalledProgram) async throws -> ProgramVersion
 }
 
+#if os(macOS)
 public struct ProgramKind: Sendable {
     let name: String
     let casks: Set<String>
@@ -205,3 +206,4 @@ public struct ProgramUpdater: ProgramUpdating {
 
     private func canRun(_ file: URL) -> Bool { FileManager.default.isExecutableFile(atPath: file.path) }
 }
+#endif
