@@ -18,7 +18,7 @@ struct EhkiApp: App {
         MenuBarExtra {
             MenuContent(model: delegate.model)
         } label: {
-            MenuBarLabel(session: delegate.model.session)
+            MenuBarLabel(session: delegate.model.session, isMeeting: delegate.model.meetings.isRecording)
         }
         .commands {
             CommandGroup(replacing: .newItem) {}

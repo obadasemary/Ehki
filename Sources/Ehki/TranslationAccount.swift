@@ -224,9 +224,18 @@ final class TranslationAccount: Identifiable {
     }
 
     func translate(_ text: String) async throws -> String {
+        try await ask { [service] in try await service.translate(text, with: $0) }
+    }
+
+    func answer(_ question: AIQuestion) async throws -> String {
+        guard let service = service as? any AnsweringService else { throw TranslationProblem.failed }
+        return try await ask { try await service.answer(question, with: $0) }
+    }
+
+    private func ask(_ work: @Sendable (TranslationModel) async throws -> String) async throws -> String {
         do {
             let chosen = if let model { model } else { try await chooseFromAccount() }
-            return try await service.translate(text, with: chosen.thinking(wantedEffort))
+            return try await work(chosen.thinking(wantedEffort))
         } catch TranslationProblem.signedOut {
             if isConnected { state = .disconnected }
             throw TranslationProblem.signedOut

@@ -1,1 +1,2 @@
-"NSMicrophoneUsageDescription" = "Ehki hört nur zu, wenn du es startest, um zu schreiben, was du sagst, oder das Mikrofon zu testen. Deine Stimme bleibt auf diesem Mac.";
+"NSMicrophoneUsageDescription" = "Ehki hört nur zu, wenn du es startest, um zu schreiben, was du sagst, eine Besprechung aufzunehmen oder das Mikrofon zu testen. Deine Stimme bleibt auf diesem Mac.";
+"NSAudioCaptureUsageDescription" = "Wenn du eine Besprechung aufnimmst, nimmt Ehki auch den Ton dieses Mac auf, damit die anderen in der Mitschrift stehen. Er bleibt auf diesem Mac.";

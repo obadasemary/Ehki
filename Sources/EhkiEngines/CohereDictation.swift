@@ -44,7 +44,7 @@ public struct CohereDictation: SpeechEngine {
         CohereEngine.withoutOtherAlphabets(text).count != text.split(whereSeparator: \.isWhitespace).joined(separator: " ").count
     }
 
-    static func isStuck(_ text: String) -> Bool {
+    public static func isStuck(_ text: String) -> Bool {
         let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }
         return (1...longestPhrase).contains { length in
             var same = 0

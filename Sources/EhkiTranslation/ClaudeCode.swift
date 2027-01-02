@@ -1,7 +1,7 @@
 import EhkiCore
 import Foundation
 
-public struct ClaudeCode: ProgramTranslationService {
+public struct ClaudeCode: ProgramTranslationService, AnsweringService {
     private struct Answer: Decodable {
         let is_error: Bool
         let result: String?
@@ -104,13 +104,23 @@ public struct ClaudeCode: ProgramTranslationService {
     }
 
     public func translate(_ text: String, with model: TranslationModel) async throws -> String {
+        try await ask(TranslationRequest.instructions, ProgramText.question(text), model, limit: .seconds(120))
+    }
+
+    public var longestQuestion: Int { AIQuestion.longestOnline }
+
+    public func answer(_ question: AIQuestion, with model: TranslationModel) async throws -> String {
+        try await ask(question.instructions, ProgramText.safe(question.text), model, limit: .seconds(300))
+    }
+
+    private func ask(_ instructions: String, _ input: String, _ model: TranslationModel, limit: Duration) async throws -> String {
         guard let program = runner.find(Self.program) else { throw TranslationProblem.signedOut }
         let arguments = [
-            "-p", "--model", model.id, "--system-prompt", TranslationRequest.instructions, "--tools", "", "--strict-mcp-config", "--safe-mode",
+            "-p", "--model", model.id, "--system-prompt", instructions, "--tools", "", "--strict-mcp-config", "--safe-mode",
             "--disable-slash-commands", "--no-session-persistence", "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--output-format", "json",
         ] + (model.effort.map { ["--effort", $0.rawValue] } ?? [])
-        let answer = try await run(program, arguments, input: ProgramText.question(text), limit: .seconds(120))
+        let answer = try await run(program, arguments, input: input, limit: limit)
         guard let said = Answer(answer.output) else { throw ProgramText.problem(answer) }
         guard answer.status == 0, !said.is_error, let english = said.result else { throw ProgramText.problem(said.result ?? "") }
         return ProgramText.answer(english)

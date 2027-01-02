@@ -96,9 +96,9 @@ private enum ClaudeAPI {
         }
     }
 
-    static func question(_ text: String, _ model: TranslationModel) throws -> Data {
+    static func question(_ instructions: String, _ text: String, _ model: TranslationModel) throws -> Data {
         try JSONEncoder().encode(Question(
-            model: model.id, system: TranslationRequest.instructions, messages: [.init(content: text)],
+            model: model.id, system: instructions, messages: [.init(content: text)],
             output_config: model.effort.map { .init(effort: $0.rawValue) }
         ))
     }

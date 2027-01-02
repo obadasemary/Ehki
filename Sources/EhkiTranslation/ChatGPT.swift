@@ -1,7 +1,7 @@
 import EhkiCore
 import Foundation
 
-public actor ChatGPT: BrowserTranslationService {
+public actor ChatGPT: BrowserTranslationService, AnsweringService {
     private struct TokenReply: Decodable {
         let access_token: String
         let refresh_token: String?
@@ -195,13 +195,22 @@ public actor ChatGPT: BrowserTranslationService {
     }
 
     public func translate(_ text: String, with model: TranslationModel) async throws -> String {
+        try await answer(to: TranslationRequest(text: text, model: model))
+    }
+
+    public nonisolated var longestQuestion: Int { AIQuestion.longestOnline }
+
+    public func answer(_ question: AIQuestion, with model: TranslationModel) async throws -> String {
+        try await answer(to: TranslationRequest(question, model: model))
+    }
+
+    private func answer(to request: TranslationRequest) async throws -> String {
         guard now() >= pausedUntil else { throw TranslationProblem.overLimit }
         do {
             return try await translating {
-                var (status, answer) = try await self.ask(TranslationRequest(text: text, model: model))
-                if status == 400, model.effort != nil {
-                    let plain = TranslationModel(id: model.id, name: model.name)
-                    (status, answer) = try await self.ask(TranslationRequest(text: text, model: plain))
+                var (status, answer) = try await self.ask(request)
+                if status == 400, request.model.effort != nil {
+                    (status, answer) = try await self.ask(request.plain())
                 }
                 guard status == 200 else { throw WebError(status: status, data: answer.data).problem }
                 return try answer.result()

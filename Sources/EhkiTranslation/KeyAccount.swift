@@ -8,14 +8,14 @@ public struct TranslationAPI: Sendable {
     let modelsURL: URL
     let models: @Sendable (Data) throws -> [TranslationModel]
     let translateURL: URL
-    let question: @Sendable (_ text: String, _ model: TranslationModel) throws -> Data
+    let question: @Sendable (_ instructions: String, _ text: String, _ model: TranslationModel) throws -> Data
     let answer: @Sendable (Data) throws -> String
     let problem: @Sendable (_ status: Int, _ data: Data) -> TranslationProblem
 
     public var secret: KeychainSecret { KeychainSecret(service: secretService, label: secretLabel) }
 }
 
-public actor KeyAccount: KeyTranslationService {
+public actor KeyAccount: KeyTranslationService, AnsweringService {
     private let api: TranslationAPI
     private let secret: any SecretStore
     private let web: Web
@@ -67,11 +67,22 @@ public actor KeyAccount: KeyTranslationService {
     }
 
     public func translate(_ text: String, with model: TranslationModel) async throws -> String {
+        try await TranslationRequest.unwrapped(ask(TranslationRequest.instructions, TranslationRequest.wrapped(text), model))
+    }
+
+    public nonisolated var longestQuestion: Int { AIQuestion.longestOnline }
+
+    public func answer(_ question: AIQuestion, with model: TranslationModel) async throws -> String {
+        try await ask(question.instructions, question.text, model, patience: 300)
+    }
+
+    private func ask(_ instructions: String, _ text: String, _ model: TranslationModel, patience: TimeInterval? = nil) async throws -> String {
         var request = try request(api.translateURL, key: savedKey())
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try api.question(TranslationRequest.wrapped(text), model)
-        return try await TranslationRequest.unwrapped(api.answer(send(request)))
+        request.httpBody = try api.question(instructions, text, model)
+        if let patience { request.timeoutInterval = patience }
+        return try await api.answer(send(request))
     }
 
     private func models(with key: String) async throws -> [TranslationModel] {

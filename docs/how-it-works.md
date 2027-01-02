@@ -5,7 +5,7 @@ your key → microphone → listener → cleanup → (English, if you turned it 
 ```
 
 1. **Key.** Ehki watches for the keys you chose. Pressing another key while holding cancels, so Option still types special characters.
-2. **Microphone.** Sound is kept in memory only. Recording stops by itself after 5 minutes and keeps what was said.
+2. **Microphone.** The sound of a dictation is kept in memory only. Recording stops by itself after 5 minutes and keeps what was said.
 3. **Listener.** TinyASR always hears first. It decides whether anyone spoke, and its text is the backup if QwenCleo or Cohere 2B fails.
 4. **Cleanup.** Fixed rules, no AI: remove fillers such as "اممم", remove a small word repeated by accident, fix spaces, and apply the word list. ميرج becomes merge, and للميرج becomes للـ merge. Numbers joined by نقطة, دوت, point or dot become digits: ثمانية عشر نقطة ثلاثة نقطة واحد is written 18.3.1. Whole numbers from 11 up and clock times become digits too, in Arabic and English: تلتمية اتنين وتمانين is written 382, and الساعة عشرة إلا تلت is written الساعة 9:40. Small numbers stay as words, and so does anything that can be read two ways, such as مية or ألف alone, or digits said one by one. What you said is never rephrased here.
 5. **English, only if you turned it on.** Text with Arabic in it goes to the one translator you chose, with instructions to translate it and never to answer it. Ehki waits about 10 seconds, a little more for long text, and 10 more for Claude Code and Antigravity, which have to start first. Gemma 4 on this Mac also gets 10 more, and more again for long text. If it fails, the text is not sent to another translator. Any problem means the text from step 4 is written, and the pill says why. Esc stops it.
@@ -19,7 +19,7 @@ TinyASR runs inside Ehki. QwenCleo and Cohere 2B run in helper processes, so a c
 
 ## Where things are kept
 
-Everything is in `~/Library/Application Support/Ehki/`: your words, the downloaded models, and your history. History is encrypted with a key in your Keychain. If you connect ChatGPT, its sign-in is one item in your Keychain and nowhere else. An API key for Claude or Gemini is kept the same way. Downloaded models are checked against a fixed checksum before they are used.
+Everything is in `~/Library/Application Support/Ehki/`: your words, the downloaded models, your history and your meetings. History and meetings are encrypted with a key in your Keychain. If you connect ChatGPT, its sign-in is one item in your Keychain and nowhere else. An API key for Claude or Gemini is kept the same way. Downloaded models are checked against a fixed checksum before they are used.
 
 ## Connecting ChatGPT
 
@@ -51,6 +51,19 @@ It runs with the same `llama-server` as QwenCleo, in a process of its own. It st
 It gets the same instructions as the others, with thinking off. If a number written in digits is missing from the English, your own words are written instead. The check first rejected 2 of 48 good lines, so it was loosened; after that it rejected none of them, and none of 63 others. It is weak for numbers up to 12, because words such as "one" or "second" count as the number. It cannot catch a wrong number that you said as a word, or one that keeps the digit, such as 7:20 for "7 less a third" (6:40). [How it was chosen](research/2027-01-02-local-translation.md).
 
 Another one can be added with one more `TranslationService`.
+
+## Meetings
+
+This is a trial. Nothing starts by itself.
+
+```
+microphone + sound of the Mac → two encrypted files → pieces of up to 12 seconds → Cohere 2B → transcript → (notes, if you chose who writes them)
+```
+
+- **Recording.** Your microphone is one track and the sound of the Mac is the other, on one clock. Both are written about every second, so a crash loses little. Everything the Mac plays is recorded, not only the call. While you dictate, your track is silent.
+- **Transcript.** It is written after the meeting. A piece that may not be speech is kept and marked **Not sure**. Sound that was not written is shown as a gap. These two rules come from [one lecture test](research/2027-01-02-lecture-test.md) and are not proven on calls.
+- **Notes.** The model collects points first, and each must copy words from one line. Ehki drops a point whose words are not in that line. A date or a number must be in the copied words. A decision needs a later line that agrees. The owner of a task is a suggestion until you accept it. This lowers mistakes and does not remove them.
+- **Deleting.** The sound is deleted 7 days after the transcript is ready, or earlier if you ask. Time Machine skips the sound. Exported Markdown is not encrypted.
 
 ## Numbers
 

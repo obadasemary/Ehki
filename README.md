@@ -66,6 +66,7 @@ On 150 public clips of mixed speech, Cohere 2B got 22% of words wrong and TinyAS
 ## Privacy
 
 - The sound of a dictation is never saved to a file or sent. The last one stays in memory until the next, or 5 minutes, for Undo and Retry.
+- A meeting is recorded only when you start it. Its sound is saved on your Mac, encrypted and left out of Time Machine, and is deleted 7 days after the transcript is ready. It is never sent. Notes are off until you choose who writes them; then the text of the transcript goes to that account.
 - History keeps only text and how long it took, encrypted on your Mac. You can turn it off. Text written in a password field is never kept.
 - The network is used to download QwenCleo, Cohere 2B or Gemma 4 when you ask for it, and to check GitHub for a new version once a day. You can turn that check off.
 - If you connect ChatGPT and turn on **Write in English**, the text of each dictation that has Arabic in it is sent to OpenAI under your own account, and Ehki asks OpenAI not to store it. Sound is never sent, and neither is text for a password field. The sign-in is kept in your Keychain, and **Disconnect** removes it.
@@ -80,9 +81,15 @@ Listening always happens on your Mac; with the others, only the text goes out. I
 
 ChatGPT uses OpenAI's [ChatGPT plan usage for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change. It counts toward your plan's limits. You choose the model and how long it thinks. The lowest level is the default, because it is the fastest and uses the least.
 
+## Meetings (a trial)
+
+Ehki can record a call on your Mac, you and the others as two tracks, and write the full transcript with Cohere 2B after it ends. It can then write a summary, decisions, tasks and open questions, with Gemma 4 on your Mac or an account you choose. Each point opens the line it came from.
+
+It can miss short replies, can write a word nobody said, and is weakest when Arabic and English are mixed. Use headphones, and tell the others before you record. [How it works](docs/how-it-works.md#meetings).
+
 ## What is next
 
-Meetings, and more choices for translation. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
+Better meetings, and more choices for translation. Follow the [Roadmap](https://github.com/obadasemary/Ehki/issues/12).
 
 ## Licence and credits
 

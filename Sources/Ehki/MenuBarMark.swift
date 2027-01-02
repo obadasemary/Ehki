@@ -64,12 +64,14 @@ enum MenuBarMark {
 
 struct MenuBarLabel: View {
     let session: DictationSession
+    var isMeeting = false
     @SwiftUI.State private var step = 0
 
     var body: some View {
         let state = MenuBarMark.State(session.phase)
-        Image(nsImage: MenuBarMark.picture(state, step: step))
-            .accessibilityLabel("Ehki")
+        let picture = MenuBarMark.picture(state, step: step)
+        Image(nsImage: isMeeting ? MeetingMark.added(to: picture) : picture)
+            .accessibilityLabel(isMeeting ? "Ehki is recording a meeting" : "Ehki")
             .task(id: state) {
                 step = 0
                 guard state == .thinking else { return }

@@ -13,6 +13,7 @@ struct MainView: View {
     private var page: some View {
         switch model.navigation.page {
         case .home: HomePage(model: model)
+        case .meetings: MeetingsPage(model: model)
         case .history:
             if let dictation = model.navigation.fixing {
                 FixPage(model: model, dictation: dictation).id(dictation.id)

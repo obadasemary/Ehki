@@ -24,6 +24,8 @@ struct MenuContent: View {
         Button("Retry last dictation") { model.session.retry() }
             .disabled(!model.session.canRetry)
         Divider()
+        MeetingMenu(model: model)
+        Divider()
         Picker("Listener", selection: Binding(get: { model.listener }, set: { model.choose($0) })) {
             Text("TinyASR: fast, with punctuation").tag(Listener.tinyASR)
             Text(model.isInstalled(.qwenCleo) ? "QwenCleo: English words in English letters" : "QwenCleo: download…").tag(Listener.qwenCleo)

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-struct LibraryFiles: Sendable {
+package struct LibraryFiles: Sendable {
     static let version = 1
     static let itemExtension = "ehki"
     private static let temporaryExtension = "tmp"
@@ -12,7 +12,10 @@ struct LibraryFiles: Sendable {
         var limit: String?
     }
 
-    let folder: URL
+    package let folder: URL
+
+    package init(folder: URL) { self.folder = folder }
+
     var dictations: URL { folder.appending(path: "dictations", directoryHint: .isDirectory) }
     private var header: URL { folder.appending(path: "library.json", directoryHint: .notDirectory) }
 
@@ -57,7 +60,7 @@ struct LibraryFiles: Sendable {
         return false
     }
 
-    func contents(of folder: URL) throws -> [URL] {
+    package func contents(of folder: URL) throws -> [URL] {
         do {
             return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])
         } catch CocoaError.fileReadNoSuchFile {
@@ -65,7 +68,7 @@ struct LibraryFiles: Sendable {
         }
     }
 
-    func write(_ data: Data, to file: URL) throws {
+    package func write(_ data: Data, to file: URL) throws {
         let parent = file.deletingLastPathComponent()
         try createFolder(parent)
         let temporary = parent.appending(path: "\(UUID().uuidString).\(Self.temporaryExtension)", directoryHint: .notDirectory)
@@ -83,13 +86,13 @@ struct LibraryFiles: Sendable {
         }
     }
 
-    func remove(_ file: URL) throws {
+    package func remove(_ file: URL) throws {
         do {
             try FileManager.default.removeItem(at: file)
         } catch CocoaError.fileNoSuchFile {}
     }
 
-    func removeLeftovers(in folder: URL) throws {
+    package func removeLeftovers(in folder: URL) throws {
         for file in try contents(of: folder) where file.pathExtension == Self.temporaryExtension {
             try? remove(file)
         }
@@ -109,11 +112,11 @@ struct LibraryFiles: Sendable {
         try contents(of: dictations).contains { SealedDictation.open($0, key: key) != nil }
     }
 
-    private func createFolder(_ folder: URL) throws {
+    package func createFolder(_ folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     }
 
-    private static func keyCheck(_ key: SymmetricKey) -> Data {
+    package static func keyCheck(_ key: SymmetricKey) -> Data {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: key, info: Data("Ehki key check".utf8), outputByteCount: 32).withUnsafeBytes { Data($0) }
     }
 

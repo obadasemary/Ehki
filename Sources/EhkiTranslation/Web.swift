@@ -37,6 +37,7 @@ struct Web: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         request.httpBody = try body.data()
+        if let patience = body.patience { request.timeoutInterval = patience }
         let (bytes, response) = try await session.bytes(for: request)
         defer { bytes.task.cancel() }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0

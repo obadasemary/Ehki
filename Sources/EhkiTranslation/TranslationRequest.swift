@@ -40,8 +40,29 @@ struct TranslationRequest: Sendable {
     \(opening)اعمل merge للـ PR بعد ما الـ tests تعدي\(closing) becomes: Merge the PR after the tests pass.
     """
 
-    let text: String
-    let model: TranslationModel
+    let instructions: String
+    let input: String
+    private(set) var model: TranslationModel
+    var patience: TimeInterval?
+
+    init(text: String, model: TranslationModel) {
+        instructions = Self.instructions
+        input = Self.wrapped(text)
+        self.model = model
+    }
+
+    init(_ question: AIQuestion, model: TranslationModel) {
+        instructions = question.instructions
+        input = question.text
+        self.model = model
+        patience = 180
+    }
+
+    func plain() -> TranslationRequest {
+        var request = self
+        request.model = TranslationModel(id: model.id, name: model.name)
+        return request
+    }
 
     static func wrapped(_ text: String) -> String { opening + text + closing }
 
@@ -51,7 +72,7 @@ struct TranslationRequest: Sendable {
 
     func data() throws -> Data {
         try JSONEncoder().encode(Body(
-            model: model.id, instructions: Self.instructions, input: [.init(role: "user", content: Self.wrapped(text))],
+            model: model.id, instructions: instructions, input: [.init(role: "user", content: input)],
             reasoning: model.effort.map { .init(effort: $0.rawValue) }, store: false, stream: true
         ))
     }

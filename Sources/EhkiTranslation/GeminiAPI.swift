@@ -90,9 +90,9 @@ private enum GeminiAPI {
         return known + others
     }
 
-    static func question(_ text: String, _ model: TranslationModel) throws -> Data {
+    static func question(_ instructions: String, _ text: String, _ model: TranslationModel) throws -> Data {
         try JSONEncoder().encode(Question(
-            model: model.id, system_instruction: TranslationRequest.instructions, input: text,
+            model: model.id, system_instruction: instructions, input: text,
             generation_config: model.effort.map { .init(thinking_level: $0.rawValue) }
         ))
     }

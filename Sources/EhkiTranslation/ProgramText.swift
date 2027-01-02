@@ -14,8 +14,10 @@ enum ProgramText {
     private static let offline = ["unable to connect", "no internet", "can't reach", "network is unreachable", "no such host", "enotfound"]
 
     static func question(_ text: String) -> String {
-        TranslationRequest.wrapped(text.replacingOccurrences(of: "@", with: "@" + joiner))
+        TranslationRequest.wrapped(safe(text))
     }
+
+    static func safe(_ text: String) -> String { text.replacingOccurrences(of: "@", with: "@" + joiner) }
 
     static func answer(_ text: String) -> String {
         TranslationRequest.unwrapped(text.replacingOccurrences(of: joiner, with: ""))

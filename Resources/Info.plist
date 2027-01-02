@@ -18,6 +18,7 @@
 	<key>SUScheduledCheckInterval</key><integer>86400</integer>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSUIElement</key><true/>
-	<key>NSMicrophoneUsageDescription</key><string>Ehki listens only when you start it, to write what you say or to test the microphone. Your voice stays on this Mac.</string>
+	<key>NSMicrophoneUsageDescription</key><string>Ehki listens only when you start it, to write what you say, record a meeting or test the microphone. Your voice stays on this Mac.</string>
+	<key>NSAudioCaptureUsageDescription</key><string>When you record a meeting, Ehki also records the sound of this Mac, so the others are in the transcript. It stays on this Mac.</string>
 </dict>
 </plist>

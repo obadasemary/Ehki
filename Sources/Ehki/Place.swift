@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import EhkiCore
 import EhkiLibrary
+import EhkiMeetings
 import EhkiTranslation
 
 struct Microphone: Identifiable, Equatable {
@@ -22,6 +23,9 @@ struct Place {
         try EncryptedLibrary(folder: EncryptedLibrary.standardFolder, key: LibraryKey.load())
     }
     var setLibraryAside: @Sendable () throws -> Void = { try EncryptedLibrary.setAside() }
+    var openMeetings: (@Sendable () throws -> MeetingStore)?
+    var meetingSound: (any CaptureSource)?
+    var meetingListener: (any MeetingListener)?
     var memory = ProcessInfo.processInfo.physicalMemory
     var translationWays: [TranslatorID: TranslationWay]?
     var openPage: @Sendable (URL) async -> Void = { url in await MainActor.run { _ = NSWorkspace.shared.open(url) } }

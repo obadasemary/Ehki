@@ -178,6 +178,17 @@ final class AntigravityTests {
         #expect(!call.arguments.contains("-p") && !call.arguments.contains { $0.contains("historySize") })
     }
 
+    @Test func notesNeverTouchTheFolderOfADictation() async throws {
+        let runner = FakePrograms { _ in Self.events("Text") }
+        let agy = agy(runner)
+        _ = try await agy.translate("نص", with: model)
+        _ = try await agy.answer(AIQuestion(instructions: "Write notes", text: "نص", longestAnswer: 100), with: model)
+        let asked = runner.calls.map(\.call).filter { !$0.input.isEmpty }
+        #expect(Set(asked.map(\.folder.path)).count == 2)
+        let agents = try asked.map { try String(contentsOf: $0.folder.appending(path: ".agents/agents/ehki-translator.md"), encoding: .utf8) }
+        #expect(agents[0].contains(TranslationRequest.instructions) && agents[1].contains("Write notes"))
+    }
+
     @Test func itsOwnAgentHasNoToolsAndOnlyTranslates() {
         #expect(Antigravity.agentFile.contains("\nexcludeDefaultComponents: true\n"))
         #expect(Antigravity.agentFile.contains(TranslationRequest.instructions))

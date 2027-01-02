@@ -2,7 +2,7 @@ import EhkiCore
 import EhkiEngines
 import Foundation
 
-public struct Gemma: DownloadedTranslationService {
+public struct Gemma: DownloadedTranslationService, AnsweringService {
     private struct Answer: Decodable {
         struct Choice: Decodable {
             struct Message: Decodable {
@@ -77,7 +77,7 @@ public struct Gemma: DownloadedTranslationService {
 
     public func prepare() async {
         guard store.isInstalled(package) else { return }
-        try? await server.use { _ = try await ask($0, about: "", longest: 1) }
+        try? await server.use { _ = try await ask($0, AIQuestion(instructions: TranslationRequest.instructions, text: TranslationRequest.wrapped(""), longestAnswer: 1)) }
     }
 
     public func translate(_ text: String, with _: TranslationModel) async throws -> String {
@@ -86,10 +86,20 @@ public struct Gemma: DownloadedTranslationService {
         return english
     }
 
+    public var longestQuestion: Int { 6000 }
+
+    public func answer(_ question: AIQuestion, with _: TranslationModel) async throws -> String {
+        try await answer(question)
+    }
+
     func answer(to text: String) async throws -> String {
+        try await answer(AIQuestion(instructions: TranslationRequest.instructions, text: TranslationRequest.wrapped(text), longestAnswer: 200 + text.count))
+    }
+
+    private func answer(_ question: AIQuestion) async throws -> String {
         guard store.isInstalled(package) else { throw TranslationProblem.signedOut }
         do {
-            let choice = try await server.use { try await ask($0, about: text, longest: 200 + text.count) }
+            let choice = try await server.use { try await ask($0, question) }
             guard choice.finish_reason == "stop", choice.message.reasoning_content?.isEmpty ?? true, let content = choice.message.content else {
                 throw TranslationProblem.failed
             }
@@ -102,16 +112,16 @@ public struct Gemma: DownloadedTranslationService {
         }
     }
 
-    private func ask(_ connection: LlamaServer.Connection, about text: String, longest: Int) async throws -> Answer.Choice {
+    private func ask(_ connection: LlamaServer.Connection, _ question: AIQuestion) async throws -> Answer.Choice {
         var request = URLRequest(url: connection.url.appending(path: "v1/chat/completions"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(connection.key)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(Question(
             messages: [
-                .init(role: "system", content: TranslationRequest.instructions), .init(role: "user", content: TranslationRequest.wrapped(text)),
+                .init(role: "system", content: question.instructions), .init(role: "user", content: question.text),
             ],
-            max_tokens: longest
+            max_tokens: question.longestAnswer
         ))
         let (data, response) = try await Self.web.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200, let choice = try JSONDecoder().decode(Answer.self, from: data).choices.first else {

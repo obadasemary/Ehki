@@ -162,6 +162,8 @@ enum Demo {
                     try? FileManager.default.createDirectory(at: URL(filePath: output), withIntermediateDirectories: true)
                     await shootGemma("\(AppLanguage.code)-\(name == .aqua ? "light" : "dark")", into: URL(filePath: output))
                 }
+            } else if ProcessInfo.processInfo.environment["EHKI_MEETINGS"] != nil {
+                await shootMeetings(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_NUMBERS"] != nil {
                 await shootNumbers(into: URL(filePath: output))
             } else {
@@ -420,7 +422,7 @@ enum Demo {
         await save(list, width: 612, height: 680, to: folder.appending(path: "pills-english-\(suffix).png"))
     }
 
-    private static func fake(_ package: ModelPackage, in folder: URL) {
+    static func fake(_ package: ModelPackage, in folder: URL) {
         let folder = folder.appending(path: "Models/\(package.folder)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in package.files {
@@ -534,7 +536,7 @@ enum Demo {
     }
 }
 
-private struct PageFrame<Content: View>: View {
+struct PageFrame<Content: View>: View {
     let model: AppModel
     @ViewBuilder let content: Content
 

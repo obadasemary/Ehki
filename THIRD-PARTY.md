@@ -17,6 +17,7 @@ The built app carries these licence texts in `Contents/Resources/Licenses`. The 
 | [ggml](https://github.com/ggml-org/ggml) and [miniz](https://github.com/richgel999/miniz) | MIT | Inside transcribe.cpp; ggml is inside llama.cpp too | `ggml.txt`, `miniz.txt` |
 | YaRN, tinyBLAS and Arm Optimized Routines | MIT | Inside ggml | `ggml parts.txt` |
 | [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT, with parts under BSD-2-Clause, MIT and zlib | Checks for updates and installs them | `Sparkle.txt` |
+| [Anarlog](https://github.com/fastrepl/anarlog), by Fastrepl | MIT | Parts of its meeting recorder were adapted: reading the sound of the Mac, and telling headphones from speakers | `Anarlog.txt` |
 
 The llama.cpp logos come from [llama-brand](https://github.com/ggml-org/llama-brand), whose owners also allow passing them on inside software, including for money, to refer to llama.cpp.
 

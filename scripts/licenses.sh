@@ -20,7 +20,8 @@ miniz.txt|$TRANSCRIBE/LICENSE.miniz|RAD Game Tools
 Sparkle.txt|.build/artifacts/sparkle/Sparkle/LICENSE|EXTERNAL LICENSES
 QwenCleo-ASR.txt|Licenses/QwenCleo-ASR.txt|Apache License
 Cohere Transcribe 2.txt|Licenses/Cohere Transcribe 2.txt|Apache License
-Gemma 4.txt|Licenses/Gemma 4.txt|Apache License"
+Gemma 4.txt|Licenses/Gemma 4.txt|Apache License
+Anarlog.txt|Licenses/Anarlog.txt|Fastrepl"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

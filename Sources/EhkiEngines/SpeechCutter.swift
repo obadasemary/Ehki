@@ -19,14 +19,20 @@ public struct SpeechCutter: Equatable, Sendable {
     public init() {}
 
     public func pieces(from probabilities: [Float], sampleCount: Int) -> [Range<Int>] {
+        allPieces(from: probabilities, sampleCount: sampleCount).filter { isClearSpeech(in: $0, probabilities) }
+    }
+
+    public func allPieces(from probabilities: [Float], sampleCount: Int) -> [Range<Int>] {
         let stretches = stretches(in: probabilities)
             .filter { Self.samples($0.count) > samples(shortestDoubtful) || isCertain(probabilities[$0]) }
             .flatMap { split($0, probabilities) }
             .map { Self.samples($0.lowerBound)..<min(sampleCount, Self.samples($0.upperBound)) }
             .filter { !$0.isEmpty }
-        return joined(padded(stretches, sampleCount)).filter {
-            isCertain(probabilities[$0.lowerBound / Self.frame..<min(probabilities.count, $0.upperBound / Self.frame + 1)])
-        }
+        return joined(padded(stretches, sampleCount))
+    }
+
+    public func isClearSpeech(in piece: Range<Int>, _ probabilities: [Float]) -> Bool {
+        isCertain(probabilities[(piece.lowerBound / Self.frame..<piece.upperBound / Self.frame + 1).clamped(to: probabilities.indices)])
     }
 
     private func stretches(in probabilities: [Float]) -> [Range<Int>] {

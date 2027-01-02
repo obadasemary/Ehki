@@ -2,7 +2,7 @@ import EhkiCore
 import Foundation
 import Synchronization
 
-public actor Antigravity: ProgramTranslationService {
+public actor Antigravity: ProgramTranslationService, AnsweringService {
     private struct Settings: Encodable {
         struct Permissions: Encodable {
             let deny = ["read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "command(*)", "unsandboxed(*)", "mcp(*)"]
@@ -24,18 +24,22 @@ public actor Antigravity: ProgramTranslationService {
     static let agent = "ehki-translator"
     private static let program = "agy"
 
-    static let agentFile = """
-    ---
-    name: \(agent)
-    description: Translates one dictation into English for Ehki.
-    mainAgent: true
-    subagent: false
-    excludeDefaultComponents: true
-    ---
+    static let agentFile = agentFile(saying: TranslationRequest.instructions)
 
-    \(TranslationRequest.instructions)
+    private static func agentFile(saying instructions: String) -> String {
+        """
+        ---
+        name: \(agent)
+        description: Translates one dictation into English for Ehki.
+        mainAgent: true
+        subagent: false
+        excludeDefaultComponents: true
+        ---
 
-    """
+        \(instructions)
+
+        """
+    }
 
     private let runner: any ProgramRunner
     private let folder: ProgramFolder
@@ -87,8 +91,20 @@ public actor Antigravity: ProgramTranslationService {
     }
 
     public func translate(_ text: String, with model: TranslationModel) async throws -> String {
+        try await ask(TranslationRequest.instructions, ProgramText.question(text), model, in: "work", limit: .seconds(120))
+    }
+
+    public nonisolated var longestQuestion: Int { AIQuestion.longestOnline }
+
+    public func answer(_ question: AIQuestion, with model: TranslationModel) async throws -> String {
+        try await ask(question.instructions, ProgramText.safe(question.text), model, in: "notes", limit: .seconds(300))
+    }
+
+    private func ask(
+        _ instructions: String, _ input: String, _ model: TranslationModel, in place: String, limit: Duration
+    ) async throws -> String {
         guard let program = runner.find(Self.program) else { throw TranslationProblem.signedOut }
-        let work = try workspace()
+        let work = try workspace(instructions, in: place)
         let log = try logs().appending(path: UUID().uuidString + ".log")
         let heard = AntigravityAnswer()
         let call = try ProgramCall(
@@ -99,8 +115,8 @@ public actor Antigravity: ProgramTranslationService {
                 "--settings", String(decoding: JSONEncoder().encode(Settings()), as: UTF8.self), "--no-server", "--disable-slash-commands",
                 "--log-file", log.path,
             ],
-            input: JSONEncoder().encode(Question(message: .init(content: ProgramText.question(text)))) + Data("\n".utf8), folder: work,
-            limit: .seconds(120)
+            input: JSONEncoder().encode(Question(message: .init(content: input))) + Data("\n".utf8), folder: work,
+            limit: limit
         )
         running += 1
         let end: Result<ProgramAnswer, any Error>
@@ -144,12 +160,12 @@ public actor Antigravity: ProgramTranslationService {
         }
     }
 
-    private func workspace() throws -> URL {
-        let work = try folder.empty("work")
+    private func workspace(_ instructions: String, in place: String) throws -> URL {
+        let work = try folder.empty(place)
         let agents = work.appending(path: ".agents/agents")
         do {
             try FileManager.default.createDirectory(at: agents, withIntermediateDirectories: true)
-            try Data(Self.agentFile.utf8).write(to: agents.appending(path: Self.agent + ".md"))
+            try Data(Self.agentFile(saying: instructions).utf8).write(to: agents.appending(path: Self.agent + ".md"))
         } catch {
             throw TranslationProblem.failed
         }

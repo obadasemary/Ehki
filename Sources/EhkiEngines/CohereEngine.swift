@@ -55,16 +55,23 @@ public struct CohereEngine: Sendable {
         var failures = 0
         for range in try await voiceCheck.pieces(of: source) where range.upperBound > first {
             try Task.checkCancellation()
-            let heard = try await hear(source.samples(in: range))
+            let heard = try await hear(range, of: source)
             failures = heard == nil ? failures + 1 : 0
             guard failures < Self.failuresInARow else { throw EngineError.serverStopped }
-            let answer = heard ?? Answer(text: "", isCertain: false, isComplete: false)
-            guard !answer.text.isEmpty || !answer.isComplete else { continue }
-            found(HeardPiece(
-                start: Double(range.lowerBound) / Double(Audio.sampleRate), end: Double(range.upperBound) / Double(Audio.sampleRate),
-                text: answer.text, isCertain: answer.isCertain, isComplete: answer.isComplete
-            ))
+            let piece = heard ?? Self.piece(range, Answer(text: "", isCertain: false, isComplete: false))
+            if !piece.text.isEmpty || !piece.isComplete { found(piece) }
         }
+    }
+
+    public func hear(_ range: Range<Int>, of source: some AudioSource) async throws -> HeardPiece? {
+        try await hear(source.samples(in: range)).map { Self.piece(range, $0) }
+    }
+
+    private static func piece(_ range: Range<Int>, _ answer: Answer) -> HeardPiece {
+        HeardPiece(
+            start: Double(range.lowerBound) / Double(Audio.sampleRate), end: Double(range.upperBound) / Double(Audio.sampleRate),
+            text: answer.text, isCertain: answer.isCertain, isComplete: answer.isComplete
+        )
     }
 
     private func hear(_ samples: [Float]) async throws -> Answer? {

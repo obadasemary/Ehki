@@ -1,1 +1,2 @@
-"NSMicrophoneUsageDescription" = "Ehkiが音声を聞くのは、あなたが開始したときだけです。話した内容を入力したり、マイクをテストしたりするために使います。声はこのMacの外に出ません。";
+"NSMicrophoneUsageDescription" = "Ehkiが音声を聞くのは、あなたが開始したときだけです。話した内容の入力、会議の録音、マイクのテストに使います。声はこのMacの外に出ません。";
+"NSAudioCaptureUsageDescription" = "会議を録音するとき、ほかの人の発言も文字起こしに含めるため、EhkiはこのMacの音も録音します。音声はこのMacの外に出ません。";

@@ -1,1 +1,2 @@
-"NSMicrophoneUsageDescription" = "Ehki 只在你启动时聆听，用于写下你说的话或测试麦克风。你的声音只留在这台 Mac 上。";
+"NSMicrophoneUsageDescription" = "Ehki 只在你启动时聆听，用于写下你说的话、录制会议或测试麦克风。你的声音只留在这台 Mac 上。";
+"NSAudioCaptureUsageDescription" = "录制会议时，Ehki 也会录下这台 Mac 的声音，让其他人的话出现在文字稿中。声音只留在这台 Mac 上。";

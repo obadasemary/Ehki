@@ -1,1 +1,2 @@
-"NSMicrophoneUsageDescription" = "Ehki yalnızca siz başlattığınızda, söylediklerinizi yazmak veya mikrofonu test etmek için dinler. Sesiniz bu Mac’te kalır.";
+"NSMicrophoneUsageDescription" = "Ehki yalnızca siz başlattığınızda, söylediklerinizi yazmak, bir toplantıyı kaydetmek veya mikrofonu test etmek için dinler. Sesiniz bu Mac’te kalır.";
+"NSAudioCaptureUsageDescription" = "Bir toplantıyı kaydettiğinizde Ehki, diğerleri de dökümde olsun diye bu Mac’in sesini de kaydeder. Ses bu Mac’te kalır.";

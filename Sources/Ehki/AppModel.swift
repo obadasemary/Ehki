@@ -28,6 +28,7 @@ final class AppModel {
     let cohere: CohereDictation
     private(set) var session: DictationSession!
     private(set) var firstRun: FirstRun!
+    private(set) var meetings: Meetings!
     @ObservationIgnored private(set) var level: Float = 0
     private(set) var startedAt: Date?
     private(set) var downloads: [Listener: Download] = [:]
@@ -48,6 +49,7 @@ final class AppModel {
     private var lastKeys: SpeakingKeys?
     private(set) var keys: KeyMonitor!
     private var pill: PillController!
+    private var meetingPill: MeetingPillController!
     private(set) var edgeMark: EdgeMarkController!
     private var limit: Task<Void, Never>?
     private var pendingBegin: Task<Void, Never>?
@@ -99,11 +101,13 @@ final class AppModel {
         session.onWrite = { [weak self] in self?.save($0) }
         session.onPhase = { [weak self] _ in self?.phaseChanged() }
         firstRun = FirstRun(model: self)
+        meetings = Meetings(model: self)
         windows.onClose = { [weak self] in self?.firstRun.windowClosed() }
         keys = KeyMonitor(choices: settings.speakingKeys, isPressed: isPressed) { [weak self] key, time in
             DispatchQueue.main.async { self?.receive(key, at: time) }
         }
         pill = PillController(model: self)
+        meetingPill = MeetingPillController(model: self)
         edgeMark = EdgeMarkController(model: self)
         for listener in Listener.allCases { checkInstalled(listener) }
     }
@@ -133,6 +137,7 @@ final class AppModel {
     func start() {
         history.start()
         Task { await translation.start() }
+        Task { await meetings.start() }
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.startNewDay() }
         }
@@ -142,6 +147,7 @@ final class AppModel {
             }
         }
         pill.start()
+        meetingPill.start()
         keepListenerLoaded()
         Task { [tinyASR] in try? await tinyASR.prepare() }
         Task {
@@ -159,6 +165,7 @@ final class AppModel {
 
     func startNewDay() {
         history.apply(settings.historyLimit)
+        meetings.removeOldAudio()
     }
 
     func keepHistory(_ limit: HistoryLimit) {
@@ -355,6 +362,7 @@ final class AppModel {
     }
 
     private func phaseChanged() {
+        meetings.dictationChanged(session.isListening)
         keys.takesEscape = session.isBusy
         firstRun.hear(session.phase, inBox: inserter.lastPlace.appBundleID == Bundle.main.bundleIdentifier)
         guard !session.isListening else { return }
@@ -412,6 +420,7 @@ final class AppModel {
         session.cancel()
         await inserter.waitUntilDone()
         await history.waitUntilDone()
+        await meetings.finishBeforeQuitting()
         await qwenCleo.server.stop()
         await cohere.helper.stop()
         await translation.stop()

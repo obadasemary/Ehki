@@ -14,7 +14,7 @@ Tests that need a downloaded model or a private recording skip themselves.
 
 ## What matters here
 
-- **Sound stays on the Mac.** It is never written to a file or sent.
+- **Sound stays on the Mac.** It is never sent, and it is written to a file only for a meeting that the person started.
 - **No dictated text in the log.**
 - **Nobody's words are changed in meaning.** Cleanup is fixed rules only. Translation is the one exception, and only for people who turned it on.
 - **Tests never call OpenAI.** They use the fake server in `Tests/EhkiTranslationTests`.
