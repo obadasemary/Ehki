@@ -7,7 +7,7 @@ Plan only, 2 January 2027. Work starts after the first Mac release. Nothing here
 ## Decided by Obada, 2 January 2027
 
 - **iPhone and iPad**, as one app with its keyboard. The research below was done for iPhone only.
-- **Accounts are for sync only**, with no Ehki sign-in for now. Apple through iCloud comes first, Google after it. See [#34](https://github.com/obadasemary/Ehki/issues/34).
+- **Accounts are for sync only**, with no Ehki sign-in for now. Apple through iCloud comes first, Google after it. Numbers are shared too. See [#34](https://github.com/obadasemary/Ehki/issues/34).
 - **Speaking inside the keyboard is the main way.** Try every public way to keep it working before sending anyone to the app. The order is in [Keeping it in the keyboard](#keeping-it-in-the-keyboard).
 - **The person chooses the listener, as on the Mac.** See [Choosing a listener](#choosing-a-listener).
 
@@ -204,7 +204,16 @@ Only the app talks to iCloud. It leaves a copy of words and settings in shared s
 
 **Why history needs its own key:** [encrypted fields](https://developer.apple.com/documentation/cloudkit/encrypting-user-data) are end-to-end encrypted [only if the person turned on Advanced Data Protection](https://support.apple.com/en-us/102651) (5 Jan 2026). Most people may not have. iCloud Keychain is always end-to-end encrypted, so a [history key shared there](https://developer.apple.com/documentation/security/ksecattrsynchronizable) keeps Apple out for everyone. The cost: if iCloud Keychain is off, history sync stays off, and if the key is lost, the iCloud copy is rebuilt from a device. This key is separate from each device's local one.
 
-**Shared:** words, word packs, language, "write in English", listener choice where the device supports it. **Not shared:** Mac keys, microphone, Dock choice, models, recordings.
+**Shared:** words, word packs, language, "write in English", listener choice where the device supports it, and daily numbers. **Not shared:** Mac keys, microphone, Dock choice, models, recordings.
+
+### Numbers from every device
+
+Obada wants the numbers on the phone and the Mac to be one. Today Ehki counts them from the history on each Mac, and history stays on its device unless the person shares it. So each device also sends a small daily total: words, dictations, speaking and waiting time, and Arabic and English letters. It holds no text and no app names.
+
+- Each device writes only its own days, so two devices never overwrite each other. The Numbers page adds them up, and can show one device alone.
+- If history is shared too, each device still counts only what was spoken on it, so nothing is counted twice.
+- "Delete all history, everywhere" also deletes the daily totals.
+- Totals use the same encrypted fields as words.
 
 ### What the Mac app needs
 
