@@ -39,3 +39,7 @@ In the simulator, a Debug build opens one screen with made-up data when it start
 The app writes a small copy of your words and choices to the app group, and the keyboard reads it. What you dictate with the keyboard waits there, sealed with a key, until you open Ehki. Then it moves to the history and the waiting copy is deleted. Only the app talks to iCloud.
 
 `make test` checks the rules and the nine languages.
+
+## The App Store page
+
+`store/listing.py` holds the page's texts in nine languages and checks Apple's length limits. The privacy policy is [docs/privacy.md](../docs/privacy.md).
