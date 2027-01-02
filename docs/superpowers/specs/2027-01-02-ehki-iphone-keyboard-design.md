@@ -252,6 +252,8 @@ Test TinyASR Arabic first, without live text, then Apple's listener. Try Nano on
 
 **Result, 2 January 2027, on an iPhone 15 Pro Max and an iPad Pro 11 (M4):** go for both ways. Recording started 52 of 52 times on each device, and text came in under 2 seconds. Open points: the app session worked after 5 minutes, but was tried once on each device and not ten times; 60 seconds of live speech in the keyboard, older devices, and TinyASR on Ehki's own Egyptian check are untested. One closure in the first build was not seen again after a fix. Numbers: [results](../../../tools/phone-trial/results.md).
 
+**Cohere 2B, same day and devices:** it runs well in the app on both, with the same words as on the Mac. In the background iOS refuses the graphics chip. On the processor an iPad needs about 3 seconds for 10 seconds of speech, an iPhone about 10. So the iPhone keyboard stays on TinyASR, and the app can listen again with Cohere. On an iPad, Cohere through an open session is possible. Numbers: [results](../../../tools/phone-trial/cohere-results.md).
+
 **If nothing fits:** build Way B only. **If the app session fails:** stop and rethink, because there would be no safe base.
 
 ### Then

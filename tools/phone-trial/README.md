@@ -29,6 +29,18 @@ TRIAL_IDENTITY=<certificate SHA-1> TRIAL_PROFILE=<development profile> ./build.s
 
 Opening the app with `--app-clips` runs the clip in the app itself. `--clips tiny,tinySlim,apple` starts the memory test for the listeners named, and `--live` picks the listener for live voice. Memory numbers from the simulator say nothing about the limit on a device.
 
+## Cohere 2B
+
+A second app, `Cohere/`, runs the Mac app's Cohere model on the device. It asks for no permission and needs no taps: it starts from launch arguments, closes itself, and writes its numbers to a file. See [the results](cohere-results.md).
+
+```sh
+EHKI_ENGINE=<folder with TranscribeCpp.xcframework> ./cohere.sh mac
+EHKI_ENGINE=<folder> TRIAL_IDENTITY=<certificate SHA-1> TRIAL_PROFILE=<development profile> ./cohere.sh device
+./cohere-run.sh <device identifier>
+```
+
+`cohere-run.sh` needs the device unlocked and free for about 10 minutes. It copies the model if it is missing, loads it, puts a second copy of the trial in front, dictates at a normal pace from behind, collects the numbers into `build/results/`, lists the names of any new system reports about the trial, then removes both apps and the model. Add `--keep` to leave them. If the device is locked it starts nothing.
+
 ## Remove it
 
 Press "امسح كل الأرقام" first, because keychain items outlive the app. Then delete Ehki Trial; its keyboard goes with it.

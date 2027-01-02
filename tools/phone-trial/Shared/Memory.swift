@@ -14,8 +14,11 @@ struct Memory {
             }
         }
         guard result == KERN_SUCCESS else { return Memory(used: 0, free: 0, peak: 0) }
-        var free = Double(os_proc_available_memory())
-        if free == 0 { free = Double(info.limit_bytes_remaining) }
+        var free = Double(info.limit_bytes_remaining)
+        #if os(iOS)
+        let available = Double(os_proc_available_memory())
+        if available > 0 { free = available }
+        #endif
         let unit = 1_048_576.0
         return Memory(used: Double(info.phys_footprint) / unit, free: free / unit, peak: Double(info.ledger_phys_footprint_peak) / unit)
     }
