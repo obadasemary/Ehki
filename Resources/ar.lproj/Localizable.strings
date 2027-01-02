@@ -439,7 +439,7 @@
 "Name of the meeting" = "اسم الاجتماع";
 "Start recording" = "ابدأ التسجيل";
 "With headphones" = "بالسماعات";
-"Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours." = "البس سماعات. من غيرها كلام الباقيين بيوصل للميكروفون بتاعك، وممكن يتكتب على إنه كلامك.";
+"Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost." = "السماعات أحسن. من غيرها، احكي بيحاول يشيل صوت الباقيين من صوتك بعد المكالمة. بس ممكن برضه شوية من كلامهم يتكتب على إنه كلامك، وكام كلمة من كلامك تضيع.";
 "Tell the others first" = "قول للباقيين الأول";
 "Copied" = "اتنسخ";
 "macOS does not let Ehki hear the others. Only your microphone is recorded." = "‏macOS مش سامح لاحكي يسمع الباقيين. الميكروفون بتاعك بس هو اللي بيتسجل.";

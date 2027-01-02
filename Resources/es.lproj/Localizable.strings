@@ -439,7 +439,7 @@
 "Name of the meeting" = "Nombre de la reunión";
 "Start recording" = "Empezar a grabar";
 "With headphones" = "Con auriculares";
-"Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours." = "Usa auriculares. Con altavoces, las palabras de los demás también llegan a tu micrófono y pueden escribirse como tuyas.";
+"Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost." = "Lo mejor es usar auriculares. Con altavoces, Ehki intenta quitar las voces de los demás de tu sonido después de la llamada. Aun así, algunas de sus palabras pueden escribirse como tuyas y se pueden perder unas pocas tuyas.";
 "Tell the others first" = "Avisa primero a los demás";
 "Copied" = "Copiado";
 "macOS does not let Ehki hear the others. Only your microphone is recorded." = "macOS no deja que Ehki oiga a los demás. Solo se graba tu micrófono.";

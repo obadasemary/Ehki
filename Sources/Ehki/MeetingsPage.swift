@@ -213,7 +213,7 @@ private struct StartCard: View {
                 if usesHeadphones == true { Text("With headphones").font(.system(size: 13)).foregroundStyle(Palette.dim) }
             }
             if usesHeadphones == false {
-                Label { Text("Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours.").fixedSize(horizontal: false, vertical: true) } icon: {
+                Label { Text("Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost.").fixedSize(horizontal: false, vertical: true) } icon: {
                     Image(systemName: "headphones")
                 }
                 .font(.system(size: 13)).foregroundStyle(Palette.warning)

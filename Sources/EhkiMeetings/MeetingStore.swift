@@ -17,6 +17,21 @@ public struct MeetingFiles: Sendable {
     func records(_ name: String) -> SealedRecords { SealedRecords(key: key, meeting: meeting, name: name) }
 
     public func read(_ track: Track) -> MeetingSound { MeetingSound(url: sound(track), records: records(track.rawValue)) }
+
+    private static let cleanName = "me.clean"
+    private var clean: URL { audio.appending(path: "\(Self.cleanName).sound", directoryHint: .notDirectory) }
+
+    func withoutEcho(betweenParts: () async throws -> Void) async throws -> MeetingSound {
+        let records = records(Self.cleanName)
+        try removeClean()
+        let writer = try SoundWriter(url: clean, records: records)
+        let hadEcho = try await EchoRemover().clean(read(.me), from: read(.others), betweenParts: betweenParts) { try writer.write($0) }
+        try writer.close()
+        return hadEcho ? MeetingSound(url: clean, records: records) : read(.me)
+    }
+
+    func removeClean() throws { if FileManager.default.fileExists(atPath: clean.path) { try FileManager.default.removeItem(at: clean) } }
+
     public func events() -> [CaptureEvent] { CaptureLog.read(log, records: records(Self.logName)) }
 
     public func length() -> Double {

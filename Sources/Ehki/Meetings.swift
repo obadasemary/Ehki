@@ -58,6 +58,7 @@ final class Meetings {
     private var watching: Task<Void, Never>?
     private var writer: Task<Void, Never>?
     private var notes: [Meeting.ID: Task<Void, Never>] = [:]
+    private var looks = 0
     private var isDictating = false
     private var isQuitting = false
     private var activity: (any NSObjectProtocol)?
@@ -267,10 +268,18 @@ extension Meetings {
         default: false
         }
         if isRefused != isOtherSideRefused { isOtherSideRefused = isRefused }
+        noticeUnplugging()
         if let failure = state.failure {
             problem = failure == .diskFull ? .diskFull : .cannotSave
             Task { await stop("\(failure)") }
         }
+    }
+
+    private func noticeUnplugging() {
+        looks += 1
+        guard looks.isMultiple(of: 20), let id = current?.id, current?.usedHeadphones == true, sound.usesHeadphones() != true else { return }
+        current?.usedHeadphones = false
+        Task { await change(id) { $0.usedHeadphones = false } }
     }
 
     func dictationChanged(_ isListening: Bool) {

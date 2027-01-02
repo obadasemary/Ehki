@@ -36,10 +36,11 @@ public struct MeetingWriter: Sendable {
             meeting.lines = []
             meeting.marks = rules.marks(from: files.events(), length: meeting.length)
         }
+        let mayEcho = meeting.usedHeadphones != true
         for (place, track) in Track.allCases.enumerated() where !meeting.progress.finished.contains(track.rawValue) {
             func part(_ share: Double) -> Double { (Double(place) + share) / Double(Track.allCases.count) }
             try await waitForTurn()
-            let sound = files.read(track)
+            let sound = track == .me && mayEcho ? try await files.withoutEcho(betweenParts: waitForTurn) : files.read(track)
             let count = try sound.sampleCount
             let chances = try await listener.voice(in: sound)
             let pieces = rules.pieces(from: chances, sampleCount: count)
@@ -75,6 +76,11 @@ public struct MeetingWriter: Sendable {
             meeting.progress.finished.insert(track.rawValue)
             meeting.putInOrder()
             try await save(meeting, part(1))
+        }
+        if mayEcho {
+            try files.removeClean()
+            meeting.lines = try RepeatedLines().remove(from: meeting.lines, me: files.read(.me), others: files.read(.others))
+            meeting.putInOrder()
         }
         return meeting
     }

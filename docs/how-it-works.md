@@ -57,10 +57,11 @@ Another one can be added with one more `TranslationService`.
 This is a trial. Nothing starts by itself.
 
 ```
-microphone + sound of the Mac → two encrypted files → pieces of up to 12 seconds → Cohere 2B → transcript → (notes, if you chose who writes them)
+microphone + sound of the Mac → two encrypted files → echo removed, without headphones → pieces of up to 12 seconds → Cohere 2B → transcript → (notes, if you chose who writes them)
 ```
 
 - **Recording.** Your microphone is one track and the sound of the Mac is the other, on one clock. Both are written about every second, so a crash loses little. Everything the Mac plays is recorded, not only the call. While you dictate, your track is silent.
+- **Without headphones.** The others also reach your microphone. After the call Ehki compares the two tracks, takes their voices out of a copy of yours, and writes your words from that copy. The recording itself is not changed, and the copy is deleted once the transcript is written. Then a line of yours with the same words as theirs, said while they were talking, is kept only as theirs. Lines under 4 words are never removed. With headphones, or when no echo is found, your sound is left as it is. It is [tested on made calls](research/2027-01-02-echo.md), not yet on a real one.
 - **Transcript.** It is written after the meeting. A piece that may not be speech is kept and marked **Not sure**. Sound that was not written is shown as a gap. These two rules come from [one lecture test](research/2027-01-02-lecture-test.md) and are not proven on calls.
 - **Notes.** The model collects points first, and each must copy words from one line. Ehki drops a point whose words are not in that line. A date or a number must be in the copied words. A decision needs a later line that agrees. The owner of a task is a suggestion until you accept it. This lowers mistakes and does not remove them.
 - **Deleting.** The sound is deleted 7 days after the transcript is ready, or earlier if you ask. Time Machine skips the sound. Exported Markdown is not encrypted.

@@ -85,7 +85,7 @@ ChatGPT uses OpenAI's [ChatGPT plan usage for open-source apps](https://develope
 
 Ehki can record a call on your Mac, you and the others as two tracks, and write the full transcript with Cohere 2B after it ends. It can then write a summary, decisions, tasks and open questions, with Gemma 4 on your Mac or an account you choose. Each point opens the line it came from.
 
-It can miss short replies, can write a word nobody said, and is weakest when Arabic and English are mixed. Use headphones, and tell the others before you record. [How it works](docs/how-it-works.md#meetings).
+It can miss short replies, can write a word nobody said, and is weakest when Arabic and English are mixed. Headphones work best: without them Ehki tries to take the others' voices out of your microphone after the call, which is [tested only on made calls](docs/research/2027-01-02-echo.md). Tell the others before you record. [How it works](docs/how-it-works.md#meetings).
 
 ## What is next
 

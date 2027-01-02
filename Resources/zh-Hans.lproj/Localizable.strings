@@ -439,7 +439,7 @@
 "Name of the meeting" = "会议名称";
 "Start recording" = "开始录音";
 "With headphones" = "使用耳机";
-"Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours." = "请用耳机。用扬声器时，其他人的话也会进入你的麦克风，可能被写成你说的。";
+"Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost." = "用耳机效果最好。用扬声器时，Ehki 会在通话后尽量把其他人的声音从你的录音里去掉。不过，他们的一些话仍可能被写成你说的，你的话也可能丢掉几个词。";
 "Tell the others first" = "先告诉其他人";
 "Copied" = "已拷贝";
 "macOS does not let Ehki hear the others. Only your microphone is recorded." = "macOS 不允许 Ehki 听到其他人。现在只录你的麦克风。";

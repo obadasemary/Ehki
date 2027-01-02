@@ -439,7 +439,7 @@
 "Name of the meeting" = "Name of the meeting";
 "Start recording" = "Start recording";
 "With headphones" = "With headphones";
-"Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours." = "Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours.";
+"Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost." = "Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost.";
 "Tell the others first" = "Tell the others first";
 "Copied" = "Copied";
 "macOS does not let Ehki hear the others. Only your microphone is recorded." = "macOS does not let Ehki hear the others. Only your microphone is recorded.";

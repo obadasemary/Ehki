@@ -30,7 +30,9 @@ private final class MadeCall: CaptureSource, @unchecked Sendable {
     var isOpen: Bool { lock.withLock { sink != nil } }
     var timesStopped: Int { lock.withLock { stops } }
     func now() -> Double { lock.withLock { time } }
-    func usesHeadphones() -> Bool? { true }
+    private var hasHeadphones = true
+    func usesHeadphones() -> Bool? { lock.withLock { hasHeadphones } }
+    func unplug() { lock.withLock { hasHeadphones = false } }
     func playTestSound() async { play(0.5, me: 0.001, others: testSound) }
 
     func open(microphone _: String?, _ sink: Sink) -> any Capturing {
@@ -206,6 +208,17 @@ final class MeetingsTests {
         await model.meetings.stop()
         let meeting = try #require(model.meetings.all.first)
         #expect(abs(meeting.length - 4) < 0.3)
+    }
+
+    @Test func unpluggingHeadphonesDuringAMeetingIsRemembered() async throws {
+        let call = MadeCall()
+        let model = await make(call)
+        model.meetings.record()
+        #expect(model.meetings.current?.usedHeadphones == true)
+        call.unplug()
+        try await until("it is noticed") { model.meetings.current?.usedHeadphones == false && model.meetings.all.first?.usedHeadphones == false }
+        await model.meetings.stop()
+        #expect(model.meetings.all.first?.usedHeadphones == false)
     }
 
     @Test func aRefusedOtherSideIsSaid() async throws {

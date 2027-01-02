@@ -439,7 +439,7 @@
 "Name of the meeting" = "会議の名前";
 "Start recording" = "録音を開始";
 "With headphones" = "ヘッドフォン使用中";
-"Use headphones. On speakers, the others’ words also reach your microphone and can be written as yours." = "ヘッドフォンを使ってください。スピーカーでは、ほかの人の声もマイクに入り、あなたの発言として書かれることがあります。";
+"Headphones work best. On speakers, Ehki tries to take the others’ voices out of your sound after the call. Some of their words can still be written as yours, and a few of yours can be lost." = "ヘッドフォンがいちばん確実です。スピーカーでは、通話のあとにEhkiがあなたの音声からほかの人の声を取り除こうとします。それでも、ほかの人の言葉があなたの発言として書かれたり、あなたの言葉が少し抜けたりすることがあります。";
 "Tell the others first" = "先にほかの人に伝えましょう";
 "Copied" = "コピーしました";
 "macOS does not let Ehki hear the others. Only your microphone is recorded." = "macOSの許可がないため、Ehkiはほかの人の声を聞けません。あなたのマイクだけが録音されています。";
