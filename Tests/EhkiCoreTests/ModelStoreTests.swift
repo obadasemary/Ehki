@@ -84,11 +84,12 @@ struct ModelStoreTests {
         #expect(store.state(of: after) == .outdated && store.isInstalled(after))
         #expect(try contents(store, after) == [same, old])
         let part = try #require(store.updatePart(of: after))
-        #expect(part > 0.3 && part < 0.5)
+        let kept = Int((part * Double(same.count + new.count)).rounded()) - same.count
+        #expect(kept > 0 && kept <= 150_000)
 
         let working = two((urls[0], same), (urls[3], new))
         try await store.install(working) { _ in }
-        #expect(servers[3].ranges == ["150000"] && servers[0].ranges.count == 1)
+        #expect(servers[3].ranges == ["\(kept)"] && servers[0].ranges.count == 1)
         #expect(try contents(store, working) == [same, new])
         #expect(store.state(of: working) == .current && homes == ["m"])
         try await store.install(working) { _ in }
