@@ -11,6 +11,7 @@ final class FirstRun {
     private(set) var isMicrophoneRefused = false
     private(set) var expectsMessage = false
     private var hasArrived = false
+    private var wantsLanguage = false
     private var askedBefore = false
     @ObservationIgnored private var returning: Task<Void, Never>?
     @ObservationIgnored private unowned let model: AppModel
@@ -21,6 +22,9 @@ final class FirstRun {
     }
 
     var isShowing: Bool { !model.settings.finishedSetup || isReplaying || hasArrived }
+    var isChoosingLanguage: Bool {
+        !model.settings.finishedSetup && !isReplaying && !hasArrived && (wantsLanguage || !model.settings.choseLanguage)
+    }
     var step: FirstRunFlow.Step { isReplaying ? .look : flow.step }
     var canGoOn: Bool { flow.canGoOn(canListen: model.canListen, canType: model.canType) }
 
@@ -84,6 +88,14 @@ final class FirstRun {
     func windowClosed() {
         leave()
     }
+
+    func choose(_ language: InterfaceLanguage, running: String = AppLanguage.code) {
+        wantsLanguage = false
+        model.settings.interfaceLanguage = language
+        if language.rawValue != running { model.place.reopen() }
+    }
+
+    func chooseLanguageAgain() { wantsLanguage = true }
 
     func goOn() { flow.goOn(canListen: model.canListen, canType: model.canType) }
 

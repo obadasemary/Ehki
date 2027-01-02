@@ -7,9 +7,19 @@ struct FirstRunPage: View {
     private var firstRun: FirstRun { model.firstRun }
 
     var body: some View {
+        if firstRun.isChoosingLanguage { LanguageStep(model: model) } else { steps }
+    }
+
+    private var steps: some View {
         VStack(spacing: 0) {
             if !firstRun.isReplaying { StepRow(current: firstRun.step).frame(maxWidth: 628).padding(.top, 4).padding(.bottom, 10) }
-            if firstRun.step == .look { LookStep(model: model) } else { setup }
+            if firstRun.step == .look {
+                LookStep(model: model).overlay(alignment: .topTrailing) {
+                    if !firstRun.isReplaying { LanguageButton(model: model).padding(.trailing, 20).padding(.top, 6) }
+                }
+            } else {
+                setup
+            }
         }
         .frame(maxWidth: .infinity)
     }

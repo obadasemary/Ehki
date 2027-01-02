@@ -103,6 +103,37 @@ final class FirstRunTests {
         #expect(model.firstRun.step == .tryIt)
     }
 
+    @Test func theLanguageComesBeforeAnythingElse() {
+        let model = model(listen: false, type: false)
+        #expect(model.firstRun.isChoosingLanguage)
+        model.firstRun.choose(.english, running: "en")
+        #expect(!model.firstRun.isChoosingLanguage)
+        #expect(model.firstRun.step == .look)
+        #expect(!mac.calls.contains("reopen"))
+    }
+
+    @Test func anotherLanguageReopensEhkiAndIsNotAskedAgain() {
+        let first = model(listen: false, type: false)
+        first.firstRun.choose(.arabic, running: "en")
+        #expect(mac.calls.filter { $0 == "reopen" }.count == 1)
+        #expect(UserDefaults(suiteName: suite)?.stringArray(forKey: "AppleLanguages") == ["ar"])
+        let second = model(listen: false, type: false)
+        #expect(!second.firstRun.isChoosingLanguage)
+        #expect(second.settings.interfaceLanguage == .arabic)
+        second.firstRun.chooseLanguageAgain()
+        #expect(second.firstRun.isChoosingLanguage)
+        second.firstRun.choose(.arabic, running: "ar")
+        #expect(!second.firstRun.isChoosingLanguage)
+        #expect(mac.calls.filter { $0 == "reopen" }.count == 1)
+    }
+
+    @Test func someoneWhoFinishedIsNotAskedForALanguage() {
+        let model = model(listen: true, type: true, finished: true)
+        #expect(!model.firstRun.isChoosingLanguage)
+        model.firstRun.replay()
+        #expect(!model.firstRun.isChoosingLanguage)
+    }
+
     @Test func askingOpensOneWindowAndHidesEhkis() {
         let model = model(listen: true, type: false)
         model.windows.show(model)

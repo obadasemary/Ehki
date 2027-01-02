@@ -57,6 +57,7 @@ final class AppSettings {
     var keepsCohereLoaded: Bool { didSet { defaults.set(keepsCohereLoaded, forKey: "keepsCohereLoaded") } }
     var interfaceLanguage: InterfaceLanguage {
         didSet {
+            choseLanguage = true
             defaults.set(interfaceLanguage.rawValue, forKey: "interfaceLanguage")
             if interfaceLanguage == .system {
                 defaults.removeObject(forKey: "AppleLanguages")
@@ -65,6 +66,7 @@ final class AppSettings {
             }
         }
     }
+    private(set) var choseLanguage: Bool
     var theme: ThemeName { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
     var lightOrDark: LightOrDark { didSet { defaults.set(lightOrDark.rawValue, forKey: "lightOrDark") } }
     var hidesFromDock: Bool { didSet { defaults.set(hidesFromDock, forKey: "hidesFromDock") } }
@@ -87,6 +89,7 @@ final class AppSettings {
         keepsQwenCleoLoaded = defaults.bool(forKey: "keepsQwenCleoLoaded")
         keepsCohereLoaded = defaults.bool(forKey: "keepsCohereLoaded")
         interfaceLanguage = defaults.string(forKey: "interfaceLanguage").flatMap(InterfaceLanguage.init) ?? .system
+        choseLanguage = defaults.string(forKey: "interfaceLanguage") != nil
         theme = defaults.string(forKey: "theme").flatMap(ThemeName.init) ?? .nabra
         lightOrDark = defaults.string(forKey: "lightOrDark").flatMap(LightOrDark.init) ?? .system
         hidesFromDock = defaults.bool(forKey: "hidesFromDock")
