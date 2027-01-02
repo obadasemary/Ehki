@@ -16,7 +16,7 @@
 - **Kept in your iCloud, if you want.** Words, settings, numbers, history and the text of meetings come back on a new Mac, and stay the same on all your Macs. Sound never goes there. Off until you turn it on.
 - **Private.** No Ehki account, no analytics, no server of ours.
 
-> Early version. There is no ready download yet, so you build it yourself. It needs an Apple silicon Mac with macOS 15 or later.
+> **[Download Ehki for Mac](https://github.com/obadasemary/Ehki/releases/latest)**. First version. It needs an Apple silicon Mac with macOS 15 or later.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-en-dark.png">
@@ -24,6 +24,13 @@
 </picture>
 
 ## Install
+
+1. Download `Ehki-0.1.0.dmg` from the [latest release](https://github.com/obadasemary/Ehki/releases/latest), open it, and drag Ehki to Applications.
+2. Open Ehki and allow two things: **Microphone**, to hear you, and **Accessibility**, to notice your key and write for you.
+
+Apple checked this copy, and Ehki offers new versions by itself.
+
+### Build it yourself
 
 You need Xcode 26 and [Rust](https://rustup.rs).
 
@@ -34,9 +41,7 @@ make engines    # once: builds TinyASR, downloads llama.cpp and transcribe.cpp, 
 make install    # builds Ehki and puts it in /Applications
 ```
 
-Open Ehki and allow two things: **Microphone**, to hear you, and **Accessibility**, to notice your key and write for you.
-
-Without a Developer ID certificate, macOS asks for both again after every build. If you have one, use `EHKI_TEAM=<your team ID> make install`.
+Without a Developer ID certificate, macOS asks for both permissions again after every build. If you have one, use `EHKI_TEAM=<your team ID> make install`.
 
 ## Use it
 

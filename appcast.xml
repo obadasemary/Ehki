@@ -2,5 +2,31 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Ehki</title>
+    <item>
+      <title>Ehki 0.1.0</title>
+      <link>https://github.com/obadasemary/Ehki/releases/tag/v0.1.0</link>
+      <sparkle:version>60</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description xml:lang="en" sparkle:format="markdown">The first version of Ehki.
+
+- Hold a key, speak Egyptian Arabic or English, and the text lands where the cursor is.
+- Your voice stays on this Mac.
+- Write in English: say it in Arabic and get English, with the translator you choose.
+- History, numbers, your own words, and five themes.
+- Meetings, as a trial.
+- A copy in your own iCloud, if you turn it on: words, settings, numbers, history and the text of meetings. Never sound.</description>
+      <description xml:lang="ar" sparkle:format="markdown">أول نسخة من احكي.
+
+- دوس على زرار واتكلم مصري أو إنجليزي، والكلام يتكتب مكان المؤشر.
+- صوتك بيفضل على الماك ده.
+- «اكتب بالإنجليزي»: قولها بالعربي وتطلع إنجليزي، بالمترجم اللي تختاره.
+- سجل، وأرقام، وكلماتك الخاصة، و5 ثيمات.
+- الاجتماعات، نسخة تجريبية.
+- نسخة في iCloud بتاعك، لو شغلتها: الكلمات والإعدادات والأرقام والسجل وكلام الاجتماعات المكتوب. الصوت لأ.</description>
+      <pubDate>Sat, 02 Jan 2027 12:53:40 -0000</pubDate>
+      <enclosure url="https://github.com/obadasemary/Ehki/releases/download/v0.1.0/Ehki-0.1.0.zip" sparkle:edSignature="OsNPjcP21fr1emAql94uqa72eGZx/dT7K3fPuHdbQ6R+oWyhRLaQ4qGTYo/j7wmEW6TYsPw8K8k4nU9qgWzbBQ==" length="96232713" type="application/octet-stream" />
+    </item>
   </channel>
 </rss>
