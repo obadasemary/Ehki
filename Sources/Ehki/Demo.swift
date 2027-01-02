@@ -134,7 +134,7 @@ enum Demo {
         if ProcessInfo.processInfo.environment["EHKI_MOTION"] != nil {
             stayInBackground()
             Task {
-                await measureMotion(model)
+                if introWish != nil { await measureIntro() } else { await measureMotion(model) }
                 quit()
             }
             return
@@ -151,7 +151,9 @@ enum Demo {
                 if isFirstRun { await tryPanel() } else { await tryWindow(into: URL(filePath: output)) }
                 quit()
             }
-            if isFirstRun {
+            if introWish != nil {
+                await showIntro(into: URL(filePath: output))
+            } else if isFirstRun {
                 await shootFirstRun(into: URL(filePath: output))
             } else if ProcessInfo.processInfo.environment["EHKI_LOOK"] != nil {
                 if ProcessInfo.processInfo.environment["EHKI_LOOK"] == "menubar" { await shootMenuBar(model, into: URL(filePath: output)) }

@@ -3,6 +3,7 @@ import AppKit
 import EhkiCore
 import EhkiLibrary
 import Foundation
+import SwiftUI
 import Testing
 
 private actor Microphone: Recording {
@@ -261,6 +262,16 @@ final class FirstRunTests {
         model.firstRun.replay()
         model.windows.show(model, .settings)
         #expect(!model.firstRun.isShowing && model.navigation.page == .settings)
+    }
+
+    @Test func theIntroductionAsksForNothingAndOpensNothing() {
+        let model = model(listen: false, type: false)
+        #expect(model.firstRun.step == .look)
+        let view = NSHostingView(rootView: FirstRunPage(model: model).themed(model.settings))
+        view.frame = NSRect(x: 0, y: 0, width: 800, height: 680)
+        view.layoutSubtreeIfNeeded()
+        #expect(mac.calls.isEmpty)
+        #expect(!model.settings.finishedSetup)
     }
 
     @Test func replayingDuringSetupGoesToItsFirstStep() {

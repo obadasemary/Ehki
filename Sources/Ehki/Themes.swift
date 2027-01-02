@@ -145,6 +145,11 @@ private struct WindowReader: NSViewRepresentable {
                     [weak self] _ in MainActor.assumeIsolated { self?.report() }
                 }
             }
+            guard window != nil else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.report()
+            }
         }
 
         private func report() {

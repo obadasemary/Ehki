@@ -84,7 +84,7 @@ struct PillMark: View {
                 Canvas { context, space in
                     context.withCGContext { context in
                         context.fitMark(in: space, reach: 46)
-                        draw(sign, in: context)
+                        Self.draw(sign, colors, in: context)
                     }
                 }
             }
@@ -109,7 +109,7 @@ struct PillMark: View {
         }
     }
 
-    private func draw(_ sign: MarkState, in context: CGContext) {
+    static func draw(_ sign: MarkState, _ colors: ThemeColors, in context: CGContext) {
         let voice = MarkInk.color(colors.voice)
         switch sign {
         case .done:

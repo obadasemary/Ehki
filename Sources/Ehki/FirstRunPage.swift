@@ -9,9 +9,16 @@ struct FirstRunPage: View {
     var body: some View {
         VStack(spacing: 0) {
             if !firstRun.isReplaying { StepRow(current: firstRun.step).frame(maxWidth: 628).padding(.top, 4).padding(.bottom, 10) }
+            if firstRun.step == .look { LookStep(model: model) } else { setup }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var setup: some View {
+        VStack(spacing: 0) {
             Group {
                 switch firstRun.step {
-                case .look: LookStep(model: model)
+                case .look: EmptyView()
                 case .microphone: MicrophoneStep(model: model)
                 case .accessibility: AccessibilityStep(model: model)
                 case .tryIt: TryItStep(model: model)
@@ -21,16 +28,13 @@ struct FirstRunPage: View {
             Palette.line.frame(height: 1)
             buttons
         }
-        .frame(maxWidth: .infinity)
     }
 
     private var buttons: some View {
         HStack {
-            if firstRun.step != .look, firstRun.flow.trial != .arrived { Button("Back") { firstRun.goBack() }.buttonStyle(.ehki) }
+            if firstRun.flow.trial != .arrived { Button("Back") { firstRun.goBack() }.buttonStyle(.ehki) }
             Spacer()
-            if firstRun.isReplaying {
-                Button("Done") { firstRun.leave() }.buttonStyle(.ehkiMain).keyboardShortcut(.defaultAction)
-            } else if firstRun.step != .tryIt {
+            if firstRun.step != .tryIt {
                 Button("Continue") { firstRun.goOn() }.buttonStyle(.ehkiMain).keyboardShortcut(.defaultAction).disabled(!firstRun.canGoOn)
             } else if firstRun.flow.trial == .arrived {
                 Button("Start using Ehki") { firstRun.finish() }.buttonStyle(.ehkiMain).keyboardShortcut(.defaultAction)
@@ -43,7 +47,7 @@ struct FirstRunPage: View {
     }
 }
 
-private struct StepRow: View {
+struct StepRow: View {
     let current: FirstRunFlow.Step
 
     var body: some View {

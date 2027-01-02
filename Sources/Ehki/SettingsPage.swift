@@ -22,7 +22,7 @@ struct SettingsPage: View {
                 PrivacySettings(model: model)
                 SectionTitle("About")
                 UpdateSettings(updates: model.updates)
-                About()
+                About(model: model)
             }
             .onChange(of: model.navigation.wantsListeners, initial: true) { _, wants in
                 guard wants else { return }
@@ -215,12 +215,14 @@ private struct UpdateSettings: View {
 }
 
 struct About: View {
+    let model: AppModel
     @Environment(\.isNarrow) private var isNarrow
 
     var body: some View {
         let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
         layout {
             details
+            Button("How Ehki works") { model.firstRun.replay() }.buttonStyle(.ehkiSmall)
             Button("Open source licenses") {
                 NSWorkspace.shared.open(Bundle.main.resourceURL!.appending(path: "Licenses"))
             }

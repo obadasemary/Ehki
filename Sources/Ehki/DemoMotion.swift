@@ -102,7 +102,7 @@ extension Demo {
         shoot("4-after")
     }
 
-    private static func measure(_ name: String, _ seconds: Double, settle: Double = 1.5) async {
+    static func measure(_ name: String, _ seconds: Double, settle: Double = 1.5) async {
         try? await Task.sleep(for: .seconds(settle))
         let (start, clock) = (processorTime, ContinuousClock.now)
         try? await Task.sleep(for: .seconds(seconds))
