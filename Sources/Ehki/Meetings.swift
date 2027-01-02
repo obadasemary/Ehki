@@ -270,7 +270,8 @@ extension Meetings {
 
     private func look() {
         guard let recorder, !isStopping else { return }
-        let state = recorder.state
+        var state = recorder.state
+        state.isPaused = live.isPaused
         if state != live { live = state }
         let isRefused = switch capture?.opening() {
         case .open(isAllowed: false), .unanswered: true
